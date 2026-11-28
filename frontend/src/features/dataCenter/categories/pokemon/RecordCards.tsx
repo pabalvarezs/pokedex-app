@@ -35,6 +35,8 @@ function RecordCard({
   orphan,
 }: RecordCardProps) {
   const [leader, ...contenders] = entries;
+  /** Con pocos puestos, el podio crece para llenar la tarjeta. */
+  const few = entries.length > 0 && entries.length <= 3;
 
   return (
     <article
@@ -70,12 +72,18 @@ function RecordCard({
       ) : (
         <>
           {/* Único protagonista de la tarjeta: arte, nombre y cifra del récord. */}
-          <div className="relative px-3 pb-3 pt-3">
+          <div
+            className={cn(
+              "relative px-3 pb-3 pt-3",
+              few && "flex flex-1 flex-col justify-center"
+            )}
+          >
             <div
               aria-hidden="true"
               className={cn(
                 "pointer-events-none absolute left-1/2 top-4 h-24 w-24 -translate-x-1/2 rounded-full blur-2xl sm:h-28 sm:w-28",
-                orphan && "lg:h-32 lg:w-32 xl:h-28 xl:w-28"
+                few && "h-[192px] w-[192px] sm:h-[224px] sm:w-[224px]",
+                orphan && !few && "lg:h-32 lg:w-32 xl:h-28 xl:w-28"
               )}
               style={{ backgroundColor: `${accent}22` }}
             />
@@ -83,7 +91,8 @@ function RecordCard({
               <div
                 className={cn(
                   "grid h-28 w-28 place-items-center sm:h-32 sm:w-32",
-                  orphan && "lg:h-40 lg:w-40 xl:h-32 xl:w-32",
+                  few && "h-[224px] w-[224px] sm:h-[240px] sm:w-[240px]",
+                  orphan && !few && "lg:h-40 lg:w-40 xl:h-32 xl:w-32",
                   "motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5"
                 )}
               >
@@ -97,20 +106,34 @@ function RecordCard({
               </div>
               <Link
                 to={`/pokemon/${leader.id}`}
-                className="mt-1 block max-w-full truncate text-value font-extrabold capitalize text-ink-900 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                className={cn(
+                  "mt-1 block max-w-full truncate text-value font-extrabold capitalize text-ink-900 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400",
+                  few && "text-[22px]"
+                )}
               >
                 {leader.name}
               </Link>
               <p
-                className="mt-0.5 text-display font-black leading-none tabular-nums"
+                className={cn(
+                  "mt-0.5 text-display font-black leading-none tabular-nums",
+                  few && "text-[2.75rem] sm:text-[3rem]"
+                )}
                 style={{ color: accent }}
               >
                 {formatNumber(leader.value)}
-                <span className="ml-1 text-value font-extrabold">{unit}</span>
+                <span
+                  className={cn(
+                    "ml-1 text-value font-extrabold",
+                    few && "text-[22px]"
+                  )}
+                >
+                  {unit}
+                </span>
               </p>
               <span
                 className={cn(
                   "mt-2 inline-flex items-center gap-1 rounded-full border border-line bg-white/85 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-ink-700 shadow-sm",
+                  few && "px-3 py-1 text-xs",
                   leader.tied && "border-dashed"
                 )}
               >
@@ -126,11 +149,19 @@ function RecordCard({
 
           {/* Resto de puestos: filas compactas, sin competir con el podio. */}
           {contenders.length > 0 && (
-            <ul className="max-h-56 overflow-y-auto border-t border-line-soft px-2 pb-2 pr-1.5">
+            <ul
+              className={cn(
+                "max-h-56 overflow-y-auto border-t border-line-soft px-2 pb-2 pr-1.5",
+                few && "px-3 pb-3"
+              )}
+            >
               {contenders.map((entry) => (
                 <li
                   key={entry.id}
-                  className="flex items-center gap-1.5 border-b border-line-soft py-1.5 last:border-b-0"
+                  className={cn(
+                    "flex items-center gap-1.5 border-b border-line-soft py-1.5 last:border-b-0",
+                    few && "gap-2 py-2"
+                  )}
                 >
                   <span className="w-6 shrink-0 text-center text-[10px] font-black tabular-nums text-ink-500">
                     #{entry.rank}
@@ -139,16 +170,24 @@ function RecordCard({
                     id={entry.id}
                     name={entry.name}
                     src={entry.artwork ?? entry.sprite}
-                    className="h-8 w-8 shrink-0 object-contain"
+                    className={cn("h-8 w-8 shrink-0 object-contain", few && "h-12 w-12")}
                   />
                   <div className="min-w-0 flex-1">
                     <Link
                       to={`/pokemon/${entry.id}`}
-                      className="block truncate text-[11px] font-extrabold capitalize leading-tight text-ink-900 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                      className={cn(
+                        "block truncate text-[11px] font-extrabold capitalize leading-tight text-ink-900 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400",
+                        few && "text-sm"
+                      )}
                     >
                       {entry.name}
                     </Link>
-                    <p className="truncate text-[9px] font-semibold leading-tight text-ink-500">
+                    <p
+                      className={cn(
+                        "truncate text-[9px] font-semibold leading-tight text-ink-500",
+                        few && "text-xs"
+                      )}
+                    >
                       #{String(entry.id).padStart(3, "0")}
                       {entry.tied ? " · empatado" : ""}
                     </p>
@@ -185,7 +224,7 @@ export default function RecordCards({ records }: { records: PhysicalRecords }) {
   return (
     <section aria-label="Récords físicos">
       <h2 className="mb-3 text-sm font-black text-ink-900">Récords físicos</h2>
-      {/* Flex + justify-center: la fila que queda incompleta se centra sola. */}
+      {/* Flex + justify-center: fila incompleta centrada; las tarjetas se igualan en alto. */}
       <div className="flex flex-wrap justify-center gap-4">
         {CARDS.map((card, index) => (
           <RecordCard
