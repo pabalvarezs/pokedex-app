@@ -10,7 +10,572 @@
  * Para añadir una variante nueva no hay que tocar el frontend: si PokéAPI la
  * publica dentro de `varieties`, aparecerá automáticamente.
  */
+import { currentLanguage, localizedNameOr, msg } from "./i18n";
 import { gmaxVariantLabel } from "./gmaxLabels";
+
+/**
+ * Traducciones temporalmente locales de los textos propios del catálogo de
+ * variantes. La clave es el texto español canónico, igual que en `i18n.msg`:
+ * en español se devuelve la clave tal cual y en inglés se usa esta tabla antes
+ * de caer en las traducciones genéricas ya existentes.
+ */
+const EN_VARIANT_MESSAGES: Record<string, string> = {
+  // --- Categorías ---
+  "Formas regionales": "Regional forms",
+  Megaevoluciones: "Mega Evolutions",
+  "Formas primigenias": "Primal forms",
+  Gigamax: "Gigantamax",
+  "Formas de combate": "Battle forms",
+  "Variantes estéticas": "Cosmetic variants",
+  "Atuendos y accesorios": "Attires and accessories",
+  "Variantes de género": "Gender variants",
+  "Formas alternativas": "Alternative forms",
+  "Formas totémicas": "Totem forms",
+  "Variantes especiales": "Special variants",
+  "Formas no jugables": "Non-playable forms",
+  Regional: "Regional",
+  Mega: "Mega",
+  Primigenia: "Primal",
+  Combate: "Battle",
+  Estética: "Cosmetic",
+  Atuendo: "Attire",
+  Género: "Gender",
+  Alternativa: "Alternative",
+  Totem: "Totem",
+  Especial: "Special",
+  "No jugable": "Non-playable",
+  "Variante adaptada al ecosistema de una región concreta; puede cambiar tipo, estadísticas y habilidades.":
+    "Variant adapted to the ecosystem of a specific region; it may change type, stats and abilities.",
+  "Transformación temporal durante el combate gracias a la Megaenergía.":
+    "Temporary transformation during battle powered by Mega Energy.",
+  "Regresión primigenia que despierta el poder latente de un Pokémon legendario.":
+    "Primal regression that awakens the latent power of a Legendary Pokémon.",
+  "Forma Gigamax: el Pokémon crece y obtiene un movimiento G-Max exclusivo.":
+    "Gigantamax form: the Pokémon grows and gains an exclusive G-Max move.",
+  "Forma que se activa bajo una condición de combate y es reversible.":
+    "Form activated by a battle condition and reversible.",
+  "Cambio de apariencia sin alterar las características de combate.":
+    "Appearance change without altering battle stats.",
+  "Atuendo, gorra o accesorio especial que no altera las características.":
+    "Attire, cap or special accessory that does not alter stats.",
+  "Variante asociada al sexo del Pokémon, con apariencia diferenciada.":
+    "Variant associated with the Pokémon's gender, with a distinct appearance.",
+  "Forma alternativa permanente propia de la especie.":
+    "Permanent alternative form unique to the species.",
+  "Forma de mayor tamaño usada por Pokémon totémicos; no está pensada para el jugador.":
+    "Larger form used by Totem Pokémon; not intended for the player.",
+  "Presentación especial registrada para esta especie.":
+    "Special presentation recorded for this species.",
+  "Forma que solo aparece en la historia o como jefe; no se puede obtener.":
+    "Form that only appears in the story or as a boss; it cannot be obtained.",
+  "Forma nativa de la región": "Native form of the region",
+  "Requiere Megaenergía y la Megapiedra correspondiente":
+    "Requires Mega Energy and the corresponding Mega Stone",
+  "Requiere el objeto legendario correspondiente":
+    "Requires the corresponding Legendary item",
+  "Requiere el Factor Gigamax": "Requires the Gigantamax Factor",
+  "Se activa durante el combate": "Activated during battle",
+  "Rasgo visual al capturar": "Visual trait when caught",
+  "Distribución especial o evento": "Special distribution or event",
+  "Según el sexo del Pokémon": "Depending on the Pokémon's gender",
+  "Cambio de forma permanente": "Permanent form change",
+  "Encuentro de jefe totémico": "Totem boss encounter",
+  "Solo aparece en la historia": "Only appears in the story",
+
+  // --- Condiciones ---
+  "Evento de Pokémon Rubí Omega y Zafiro Alfa":
+    "Pokémon Omega Ruby and Alpha Sapphire event",
+  "Evento de Pokémon Sol y Luna": "Pokémon Sun and Moon event",
+  "Evento especial": "Special event",
+  "Factor Gigamax en combate": "Gigantamax Factor in battle",
+  "Equipar la Espada Oxidada": "Hold the Rusted Sword",
+  "Equipar el Escudo Oxidado": "Hold the Rusted Shield",
+  "Forma regional de Galar": "Regional form of Galar",
+  "Forma regional de Paldea": "Regional form of Paldea",
+  "Forma regional de": "Regional form of",
+  "Habilidad Modo Daruma con menos del 50% de PS":
+    "Daruma Mode Ability with less than 50% HP",
+  "Equipar el Prisma Azul": "Hold the Blue Orb",
+  "Equipar el Prisma Rojo": "Hold the Red Orb",
+  "Historia de Pokémon Espada y Escudo": "Pokémon Sword and Shield story",
+  "Fotodestrucción Apocalíptica con Ultranecrostal Z":
+    "Apocalyptic Photon Destruction with Ultranecrozium Z",
+  "Fusionarse con Solgaleo": "Fuse with Solgaleo",
+  "Fusionarse con Lunala": "Fuse with Lunala",
+  "Cambio Táctico al usar un ataque": "Stance Change when using an attack",
+  "Usar Canto Arcaico": "Use Ancient Song",
+  "Habilidad Banco con PS por encima del 25%":
+    "Schooling Ability with HP above 25%",
+  "Al romperse el disfraz": "When the disguise breaks",
+  "Habilidad Pájaro del Mar tras Surf o Buceo":
+    "Gulp Missile Ability after Surf or Dive",
+  "Al romperse la cabeza de hielo": "When the ice head breaks",
+  "Habilidad Mutapetito al final del turno":
+    "Hunger Switch Ability at the end of the turn",
+  "Habilidad Cambio Heroico al cambiar de forma":
+    "Zero to Hero Ability when changing form",
+  "Habilidad Fuerte Afecto tras debilitar a un rival":
+    "Battle Bond Ability after knocking out an opponent",
+  "Habilidad Fuerte Afecto": "Battle Bond Ability",
+  "Reconstituirse con el Cubo Zygarde": "Reassemble with the Zygarde Cube",
+  "Habilidad Agrupamiento con menos de la mitad de PS":
+    "Power Construct Ability with less than half of HP",
+  "Cambiar de forma en el meteorito": "Change form at the meteorite",
+  "Usar el electrodoméstico correspondiente": "Use the corresponding appliance",
+  "Usar el Cristal Adamante": "Use the Adamant Crystal",
+  "Usar el Cristal Lustroso": "Use the Lustrous Globe",
+  "Usar el Orbe Gris": "Use the Grey Orb",
+  "Usar la Flor Gracidea": "Use the Gracidea Flower",
+  "Usar el Espejo Veraz": "Use the Reveal Glass",
+  "Fusionarse con Zekrom": "Fuse with Zekrom",
+  "Fusionarse con Reshiram": "Fuse with Reshiram",
+  "Aprender Sable Místico": "Learn Secret Sword",
+  "Usar el Frasco Prisionero": "Use the Prison Bottle",
+  "Usar néctar amarillo": "Use yellow nectar",
+  "Usar néctar rosa": "Use pink nectar",
+  "Usar néctar morado": "Use purple nectar",
+  "Unirse con Glastrier": "Bond with Glastrier",
+  "Unirse con Spectrier": "Bond with Spectrier",
+  "Naturaleza al evolucionar": "Nature when evolving",
+  "Entrenar en la Torre de las Aguas": "Train at the Tower of Waters",
+  "Evolucionar de noche en Pokémon Sol/Ultra Sol":
+    "Evolve at night in Pokémon Sun/Ultra Sun",
+  "Evolucionar con Rocío Crepuscular": "Evolve with Twilight Dew",
+  "Forma de desplazamiento": "Travel form",
+  "Equipar la Máscara Manantial": "Hold the Wellspring Mask",
+  "Equipar la Máscara Hoguera": "Hold the Hearthflame Mask",
+  "Equipar la Máscara Cimiento": "Hold the Cornerstone Mask",
+  Teracristalización: "Terastallization",
+  "Teracristalización estelar": "Stellar Terastallization",
+  "Encuentro especial en El Tesoro Oculto del Área Cero":
+    "Special encounter in The Hidden Treasure of Area Zero",
+  "Forma errante": "Roaming form",
+  "Evento o Pokémon HOME": "Event or Pokémon HOME",
+  "Forma no distribuida": "Undistributed form",
+  "Evento de la película El secreto de la selva":
+    "The Secret of the Jungle movie event",
+  "Probabilidad al evolucionar": "Chance when evolving",
+  "Color de plumaje al capturar": "Plumage color when caught",
+  "Forma salvaje": "Wild form",
+  "Tamaño al capturar": "Size when caught",
+  "Según el lugar de evolución": "Depending on the evolution location",
+
+  // --- Descripciones de variantes ---
+  "Pikachu con un traje de cosplay que puede adoptar distintos disfraces para concursos.":
+    "Pikachu wearing a cosplay suit that can take on different costumes for contests.",
+  "Pikachu disfrazado de estrella de rock para los concursos de Hoenn.":
+    "Pikachu dressed as a rock star for the Hoenn contests.",
+  "Pikachu con un elegante atuendo de concurso.":
+    "Pikachu with an elegant contest outfit.",
+  "Pikachu con un atuendo de estrella del pop.": "Pikachu with a pop star outfit.",
+  "Pikachu con toga y birrete de doctorado.":
+    "Pikachu with a graduation gown and mortarboard.",
+  "Pikachu luchador con máscara de lucha libre.":
+    "Pikachu wrestler wearing a lucha libre mask.",
+  "Pikachu con la gorra clásica de la región de Kanto.":
+    "Pikachu with the classic cap from the Kanto region.",
+  "Pikachu con la gorra de la región de Hoenn.":
+    "Pikachu with the cap from the Hoenn region.",
+  "Pikachu con la gorra de la región de Sinnoh.":
+    "Pikachu with the cap from the Sinnoh region.",
+  "Pikachu con la gorra de la región de Teselia.":
+    "Pikachu with the cap from the Unova region.",
+  "Pikachu con la gorra de la región de Kalos.":
+    "Pikachu with the cap from the Kalos region.",
+  "Pikachu con la gorra de la región de Alola.":
+    "Pikachu with the cap from the Alola region.",
+  "Pikachu con la gorra de la serie Pokémon: Let's Go.":
+    "Pikachu with the cap from the Pokémon: Let's Go series.",
+  "Pikachu con la gorra conmemorativa del Mundial Pokémon.":
+    "Pikachu with the commemorative Pokémon World Championships cap.",
+  "Pikachu inicial de Pokémon: Let's Go, Pikachu! que no evoluciona y te acompaña.":
+    "Partner Pikachu from Pokémon: Let's Go, Pikachu! that does not evolve and accompanies you.",
+  "Eevee inicial de Pokémon: Let's Go, Eevee! que no evoluciona y te acompaña.":
+    "Partner Eevee from Pokémon: Let's Go, Eevee! that does not evolve and accompanies you.",
+  "Forma Gigamax de Pikachu. Gana un movimiento G-Max exclusivo mientras dura la transformación.":
+    "Gigantamax form of Pikachu. Gains an exclusive G-Max move while the transformation lasts.",
+  "Forma coronada que despierta con la Espada Oxidada; gana el tipo Acero y aumenta su poder.":
+    "Crowned form awakened with the Rusted Sword; gains the Steel type and increased power.",
+  "Forma coronada que despierta con el Escudo Oxidado; refuerza su defensa y gana el tipo Acero.":
+    "Crowned form awakened with the Rusted Shield; boosts its defense and gains the Steel type.",
+  "Variante regional de Galar, de tipo Lucha/Volador y con un estilo más ofensivo.":
+    "Galarian regional variant, Fighting/Flying-type with a more offensive style.",
+  "Variante regional de Galar, de tipo Psíquico/Volador y con un estilo más ofensivo.":
+    "Galarian regional variant, Psychic/Flying-type with a more offensive style.",
+  "Variante regional de Galar, de tipo Siniestro/Volador y con un estilo más ofensivo.":
+    "Galarian regional variant, Dark/Flying-type with a more offensive style.",
+  "Variante regional de Paldea de tipo Lucha.":
+    "Paldean regional variant of Fighting type.",
+  "Variante regional de Paldea de tipo Lucha/Fuego.":
+    "Paldean regional variant of Fighting/Fire type.",
+  "Variante regional de Paldea de tipo Lucha/Agua.":
+    "Paldean regional variant of Fighting/Water type.",
+  "Variante regional de Galar de tipo Hielo, con el modo daruma como habilidad oculta.":
+    "Galarian regional variant of Ice type, with Daruma Mode as its hidden Ability.",
+  "Modo daruma de Darmanitan de Galar, de tipo Hielo/Fuego y más ofensivo.":
+    "Daruma Mode of Galarian Darmanitan, Ice/Fire-type and more offensive.",
+  "Regresión primigenia de Kyogre; incrementa su poder y mantiene el tipo Agua.":
+    "Primal regression of Kyogre; increases its power and keeps the Water type.",
+  "Regresión primigenia de Groudon; añade el tipo Fuego y aumenta su poder.":
+    "Primal regression of Groudon; adds the Fire type and increases its power.",
+  "Forma de jefe que Eternatus adopta solo en la historia de Pokémon Espada y Escudo. No se puede obtener.":
+    "Boss form that Eternatus takes only in the Pokémon Sword and Shield story. It cannot be obtained.",
+  "Ultraexplosión de Necrozma; gana el tipo Dragón y la habilidad Fuerza Cerebral.":
+    "Necrozma's Ultra Burst; gains the Dragon type and the Brain Power Ability.",
+  "Fusión de Necrozma con Solgaleo; gana el tipo Acero y cambia su distribución de estadísticas.":
+    "Fusion of Necrozma with Solgaleo; gains the Steel type and changes its stat distribution.",
+  "Fusión de Necrozma con Lunala; gana el tipo Fantasma y cambia su distribución de estadísticas.":
+    "Fusion of Necrozma with Lunala; gains the Ghost type and changes its stat distribution.",
+  "Forma ofensiva de Aegislash; gana Ataque y Ataque Especial a costa de sus defensas.":
+    "Offensive form of Aegislash; gains Attack and Special Attack at the cost of its defenses.",
+  "Modo daruma de Darmanitan, de tipo Fuego/Psíquico y con estadísticas más defensivas.":
+    "Daruma Mode of Darmanitan, Fire/Psychic-type with more defensive stats.",
+  "Forma danza de Meloetta; cambia a tipo Normal/Lucha y prioriza el ataque físico.":
+    "Dance form of Meloetta; changes to Normal/Fighting type and favors physical attack.",
+  "Forma banco de Wishiwashi; aumenta todas sus estadísticas ofensivas y defensivas.":
+    "School form of Wishiwashi; boosts all its offensive and defensive stats.",
+  "Forma descubierta de Mimikyu tras romperse el disfraz; queda vulnerable a los ataques.":
+    "Busted form of Mimikyu after its disguise breaks; becomes vulnerable to attacks.",
+  "Cramorant con un pez en el pico tras usar Surf o Buceo; cambia su forma de ataque.":
+    "Cramorant with a fish in its beak after using Surf or Dive; changes its attack form.",
+  "Cramorant con una presa demasiado grande en el pico; cambia su forma de ataque.":
+    "Cramorant with prey too large for its beak; changes its attack form.",
+  "Eiscue pierde la cabeza de hielo y gana Velocidad a costa de su Defensa.":
+    "Eiscue loses its ice head and gains Speed at the cost of its Defense.",
+  "Modo voraz de Morpeko; cambia a tipo Siniestro y altera su movimiento exclusivo.":
+    "Hangry Mode of Morpeko; changes to Dark type and alters its exclusive move.",
+  "Forma héroe de Palafin; aumenta notablemente su Ataque y Velocidad.":
+    "Hero form of Palafin; greatly increases its Attack and Speed.",
+  "Metamorfosis afectiva de Greninja; aumenta Ataque, Ataque Especial y Velocidad.":
+    "Battle Bond transformation of Greninja; increases Attack, Special Attack and Speed.",
+  "Forma vinculada a la habilidad Fuerte Afecto; se transforma al debilitar a un rival.":
+    "Form linked to the Battle Bond Ability; transforms after knocking out an opponent.",
+  "Forma al 10% de Zygarde; más rápida y ofensiva que la forma al 50%.":
+    "10% form of Zygarde; faster and more offensive than the 50% form.",
+  "Zygarde al 10% que pasa a forma completa cuando sus PS bajan de la mitad.":
+    "10% Zygarde that changes to its Complete Forme when its HP drops below half.",
+  "Zygarde al 50% que pasa a forma completa cuando sus PS bajan de la mitad.":
+    "50% Zygarde that changes to its Complete Forme when its HP drops below half.",
+  "Forma completa de Zygarde; aumenta su PS y su poder defensivo.":
+    "Complete Forme of Zygarde; increases its HP and defensive power.",
+  "Forma de Deoxys centrada en el ataque; muy ofensiva y frágil.":
+    "Attack-focused form of Deoxys; very offensive and frail.",
+  "Forma de Deoxys centrada en la defensa; resistente y lenta.":
+    "Defense-focused form of Deoxys; resilient and slow.",
+  "Forma de Deoxys centrada en la velocidad.": "Speed-focused form of Deoxys.",
+  "Rotom dentro de un horno; cambia a tipo Fuego/Eléctrico.":
+    "Rotom inside an oven; changes to Fire/Electric type.",
+  "Rotom dentro de una lavadora; cambia a tipo Agua/Eléctrico.":
+    "Rotom inside a washing machine; changes to Water/Electric type.",
+  "Rotom dentro de un frigorífico; cambia a tipo Hielo/Eléctrico.":
+    "Rotom inside a refrigerator; changes to Ice/Electric type.",
+  "Rotom dentro de un ventilador; cambia a tipo Volador/Eléctrico.":
+    "Rotom inside a fan; changes to Flying/Electric type.",
+  "Rotom dentro de un cortacésped; cambia a tipo Planta/Eléctrico.":
+    "Rotom inside a lawn mower; changes to Grass/Electric type.",
+  "Forma origen de Dialga; refuerza su Ataque Especial y cambia su silueta.":
+    "Origin form of Dialga; boosts its Special Attack and changes its silhouette.",
+  "Forma origen de Palkia; refuerza su Ataque Especial y cambia su silueta.":
+    "Origin form of Palkia; boosts its Special Attack and changes its silhouette.",
+  "Forma origen de Giratina; prioriza la velocidad y el ataque especial.":
+    "Origin form of Giratina; favors speed and special attack.",
+  "Forma cielo de Shaymin; gana el tipo Volador y estadísticas ofensivas.":
+    "Sky form of Shaymin; gains the Flying type and offensive stats.",
+  "Forma tótem de Tornadus; cambia su distribución de estadísticas.":
+    "Therian form of Tornadus; changes its stat distribution.",
+  "Forma tótem de Thundurus; cambia su distribución de estadísticas.":
+    "Therian form of Thundurus; changes its stat distribution.",
+  "Forma tótem de Landorus; cambia su distribución de estadísticas.":
+    "Therian form of Landorus; changes its stat distribution.",
+  "Forma tótem de Enamorus; cambia su distribución de estadísticas.":
+    "Therian form of Enamorus; changes its stat distribution.",
+  "Fusión de Kyurem con Zekrom; gana el tipo Dragón/Eléctrico y más ataque.":
+    "Fusion of Kyurem with Zekrom; gains the Dragon/Electric type and more Attack.",
+  "Fusión de Kyurem con Reshiram; gana el tipo Dragón/Fuego y más ataque especial.":
+    "Fusion of Kyurem with Reshiram; gains the Dragon/Fire type and more Special Attack.",
+  "Forma resoluta de Keldeo; cambia su apariencia y refuerza su poder.":
+    "Resolute form of Keldeo; changes its appearance and boosts its power.",
+  "Forma desatada de Hoopa; gana el tipo Siniestro y estadísticas ofensivas.":
+    "Unbound form of Hoopa; gains the Dark type and offensive stats.",
+  "Oricorio con néctar amarillo; cambia a tipo Eléctrico.":
+    "Oricorio with yellow nectar; changes to Electric type.",
+  "Oricorio con néctar rosa; cambia a tipo Psíquico.":
+    "Oricorio with pink nectar; changes to Psychic type.",
+  "Oricorio con néctar morado; cambia a tipo Fantasma.":
+    "Oricorio with purple nectar; changes to Ghost type.",
+  "Calyrex unido a Glastrier; gana el tipo Psíquico/Hielo y más ataque.":
+    "Calyrex united with Glastrier; gains the Psychic/Ice type and more Attack.",
+  "Calyrex unido a Spectrier; gana el tipo Psíquico/Fantasma y más ataque especial.":
+    "Calyrex united with Spectrier; gains the Psychic/Ghost type and more Special Attack.",
+  "Forma grave de Toxtricity; cambia su apariencia y algunos movimientos.":
+    "Low Key form of Toxtricity; changes its appearance and some moves.",
+  "Forma fluida de Urshifu; prioriza la velocidad y el estilo de combate rápido.":
+    "Rapid Strike form of Urshifu; favors speed and a fast fighting style.",
+  "Forma nocturna de Lycanroc; más defensiva y con un estilo distinto.":
+    "Night form of Lycanroc; more defensive with a different style.",
+  "Forma crepuscular de Lycanroc; mezcla ataque y velocidad.":
+    "Dusk form of Lycanroc; mixes attack and speed.",
+  "Modo de desplazamiento limitado de Koraidon; no puede correr ni planear.":
+    "Limited build of Koraidon; it cannot run or glide.",
+  "Modo de carrera de Koraidon.": "Sprinting build of Koraidon.",
+  "Modo acuático de Koraidon.": "Aquatic build of Koraidon.",
+  "Modo de planeo de Koraidon.": "Gliding build of Koraidon.",
+  "Modo de bajo consumo de Miraidon; reduce su movilidad.":
+    "Low Power Mode of Miraidon; reduces its mobility.",
+  "Modo de conducción de Miraidon.": "Drive Mode of Miraidon.",
+  "Modo acuático de Miraidon.": "Aquatic Mode of Miraidon.",
+  "Modo de planeo de Miraidon.": "Glide Mode of Miraidon.",
+  "Ogerpon con la Máscara Manantial; cambia a tipo Planta/Agua.":
+    "Ogerpon with the Wellspring Mask; changes to Grass/Water type.",
+  "Ogerpon con la Máscara Hoguera; cambia a tipo Planta/Fuego.":
+    "Ogerpon with the Hearthflame Mask; changes to Grass/Fire type.",
+  "Ogerpon con la Máscara Cimiento; cambia a tipo Planta/Roca.":
+    "Ogerpon with the Cornerstone Mask; changes to Grass/Rock type.",
+  "Forma teracristalizada de Terapagos; concentra la energía del teracristal.":
+    "Terastallized form of Terapagos; concentrates the energy of the Terastal crystal.",
+  "Forma estelar de Terapagos; alcanza su máximo poder durante el combate.":
+    "Stellar form of Terapagos; reaches its maximum power during battle.",
+  "Forma única de Ursaluna capturable en la historia de El Tesoro Oculto del Área Cero.":
+    "Unique form of Ursaluna catchable in The Hidden Treasure of Area Zero story.",
+  "Forma errante de Gimmighoul; se mueve por el mundo y guarda monedas.":
+    "Roaming form of Gimmighoul; wanders the world and hoards coins.",
+  "Forma original de Magearna; cambia solo su apariencia y su color.":
+    "Original form of Magearna; only its appearance and color change.",
+  "Forma eterna de Floette; solo aparece en la historia y nunca se distribuyó oficialmente.":
+    "Eternal form of Floette; only appears in the story and was never officially distributed.",
+  "Zarude con una capa especial, protagonista de la película El secreto de la selva.":
+    "Zarude with a special cape, star of the movie The Secret of the Jungle.",
+  "Maushold formado por tres individuos; variante permanente de la especie.":
+    "Maushold made up of three individuals; permanent variant of the species.",
+  "Dudunsparce de tres segmentos; variante poco común de la especie.":
+    "Three-segment Dudunsparce; uncommon variant of the species.",
+  "Squawkabilly con plumaje azul; variante estética permanente.":
+    "Squawkabilly with blue plumage; permanent cosmetic variant.",
+  "Squawkabilly con plumaje amarillo; variante estética permanente.":
+    "Squawkabilly with yellow plumage; permanent cosmetic variant.",
+  "Squawkabilly con plumaje blanco; variante estética permanente.":
+    "Squawkabilly with white plumage; permanent cosmetic variant.",
+  "Basculin de raya azul; variante permanente con otra habilidad.":
+    "Blue Striped Basculin; permanent variant with a different Ability.",
+  "Basculin de raya blanca; variante permanente que puede evolucionar a Basculegion.":
+    "White Striped Basculin; permanent variant that can evolve into Basculegion.",
+  "Pumpkaboo de tamaño pequeño; cambia su distribución de PS.":
+    "Small Pumpkaboo; changes its HP distribution.",
+  "Pumpkaboo de tamaño grande; cambia su distribución de PS.":
+    "Large Pumpkaboo; changes its HP distribution.",
+  "Pumpkaboo de tamaño enorme; cambia su distribución de PS.":
+    "Super Pumpkaboo; changes its HP distribution.",
+  "Gourgeist de tamaño pequeño; cambia su distribución de PS.":
+    "Small Gourgeist; changes its HP distribution.",
+  "Gourgeist de tamaño grande; cambia su distribución de PS.":
+    "Large Gourgeist; changes its HP distribution.",
+  "Gourgeist de tamaño enorme; cambia su distribución de PS.":
+    "Super Gourgeist; changes its HP distribution.",
+  "Wormadam con tronco de arena; cambia a tipo Bicho/Tierra.":
+    "Wormadam with a sand cloak; changes to Bug/Ground type.",
+  "Wormadam con tronco de basura; cambia a tipo Bicho/Acero.":
+    "Wormadam with a trash cloak; changes to Bug/Steel type.",
+  "Indeedee hembra; cambia su distribución de estadísticas y algunos movimientos.":
+    "Female Indeedee; changes its stat distribution and some moves.",
+  "Meowstic hembra; cambia su distribución de estadísticas y algunos movimientos.":
+    "Female Meowstic; changes its stat distribution and some moves.",
+  "Basculegion hembra; cambia su distribución de estadísticas.":
+    "Female Basculegion; changes its stat distribution.",
+  "Oinkologne hembra; cambia su distribución de estadísticas.":
+    "Female Oinkologne; changes its stat distribution.",
+
+  // --- Piezas de nombres generados ---
+  de: "from",
+  "hembra": "female",
+  "macho": "male",
+  "(totem)": "(Totem)",
+  "meteorito": "meteor",
+
+  // --- Nombres curados de variantes ---
+  "Pikachu con gorra original": "Pikachu with Original Cap",
+  "Pikachu con gorra de Hoenn": "Pikachu with Hoenn Cap",
+  "Pikachu con gorra de Sinnoh": "Pikachu with Sinnoh Cap",
+  "Pikachu con gorra de Teselia": "Pikachu with Unova Cap",
+  "Pikachu con gorra de Kalos": "Pikachu with Kalos Cap",
+  "Pikachu con gorra de Alola": "Pikachu with Alola Cap",
+  "Pikachu con gorra de compañero": "Pikachu with Partner Cap",
+  "Pikachu con gorra del Mundial": "Pikachu with World Cap",
+  "Pikachu de compañero": "Partner Pikachu",
+  "Eevee de compañero": "Partner Eevee",
+  "Gigamax Pikachu": "Gigantamax Pikachu",
+  "Zacian coronado": "Crowned Zacian",
+  "Zamazenta coronado": "Crowned Zamazenta",
+  "Zapdos de Galar": "Galarian Zapdos",
+  "Articuno de Galar": "Galarian Articuno",
+  "Moltres de Galar": "Galarian Moltres",
+  "Tauros de Paldea (raza combatiente)": "Paldean Tauros (Combat Breed)",
+  "Tauros de Paldea (raza ardiente)": "Paldean Tauros (Blaze Breed)",
+  "Tauros de Paldea (raza acuática)": "Paldean Tauros (Aqua Breed)",
+  "Darmanitan de Galar": "Galarian Darmanitan",
+  "Darmanitan de Galar daruma": "Galarian Darmanitan Daruma Mode",
+  "Kyogre primigenio": "Primal Kyogre",
+  "Groudon primigenio": "Primal Groudon",
+  "Ultra-Necrozma": "Ultra Necrozma",
+  "Necrozma melena crepuscular": "Dusk Mane Necrozma",
+  "Necrozma alas del alba": "Dawn Wings Necrozma",
+  "Aegislash filo": "Blade Aegislash",
+  "Darmanitan daruma": "Darmanitan Daruma Mode",
+  "Meloetta danza": "Pirouette Meloetta",
+  "Wishiwashi banco": "School Wishiwashi",
+  "Mimikyu descubierto": "Busted Mimikyu",
+  "Cramorant engullendo": "Gulping Cramorant",
+  "Cramorant atragantado": "Gorging Cramorant",
+  "Eiscue sin hielo": "Noice Face Eiscue",
+  "Morpeko voraz": "Hangry Morpeko",
+  "Palafin héroe": "Hero Palafin",
+  "Greninja Ash": "Ash Greninja",
+  "Greninja vínculo batalla": "Battle Bond Greninja",
+  "Zygarde 10% (agrupamiento)": "Zygarde 10% (Power Construct)",
+  "Zygarde 50% (agrupamiento)": "Zygarde 50% (Power Construct)",
+  "Zygarde completo": "Zygarde Complete Forme",
+  "Deoxys ataque": "Attack Deoxys",
+  "Deoxys defensa": "Defense Deoxys",
+  "Deoxys velocidad": "Speed Deoxys",
+  "Rotom calor": "Heat Rotom",
+  "Rotom lavado": "Wash Rotom",
+  "Rotom frío": "Frost Rotom",
+  "Rotom ventilador": "Fan Rotom",
+  "Rotom cortacésped": "Mow Rotom",
+  "Dialga origen": "Origin Dialga",
+  "Palkia origen": "Origin Palkia",
+  "Giratina origen": "Origin Giratina",
+  "Shaymin cielo": "Sky Shaymin",
+  "Tornadus forma tótem": "Therian Tornadus",
+  "Thundurus forma tótem": "Therian Thundurus",
+  "Landorus forma tótem": "Therian Landorus",
+  "Enamorus forma tótem": "Therian Enamorus",
+  "Kyurem negro": "Black Kyurem",
+  "Kyurem blanco": "White Kyurem",
+  "Keldeo resoluto": "Resolute Keldeo",
+  "Hoopa desatado": "Unbound Hoopa",
+  "Oricorio pompón": "Pom-Pom Oricorio",
+  "Oricorio Plumé": "Pa'u Oricorio",
+  "Oricorio Sensu": "Sensu Oricorio",
+  "Calyrex jinete glacial": "Ice Rider Calyrex",
+  "Calyrex jinete espectral": "Shadow Rider Calyrex",
+  "Toxtricity grave": "Low Key Toxtricity",
+  "Urshifu fluida": "Rapid Strike Urshifu",
+  "Lycanroc nocturno": "Midnight Lycanroc",
+  "Lycanroc crepuscular": "Dusk Lycanroc",
+  "Koraidon modo limitado": "Koraidon Limited Build",
+  "Koraidon modo carrera": "Koraidon Sprinting Build",
+  "Koraidon modo acuático": "Koraidon Aquatic Build",
+  "Koraidon modo planeo": "Koraidon Gliding Build",
+  "Miraidon modo bajo consumo": "Miraidon Low Power Mode",
+  "Miraidon modo conducción": "Miraidon Drive Mode",
+  "Miraidon modo acuático": "Miraidon Aquatic Mode",
+  "Miraidon modo planeo": "Miraidon Glide Mode",
+  "Ogerpon máscara manantial": "Wellspring Mask Ogerpon",
+  "Ogerpon máscara hoguera": "Hearthflame Mask Ogerpon",
+  "Ogerpon máscara cimiento": "Cornerstone Mask Ogerpon",
+  "Terapagos teracristal": "Terastal Terapagos",
+  "Terapagos estelar": "Stellar Terapagos",
+  "Ursaluna luna carmesí": "Bloodmoon Ursaluna",
+  "Gimmighoul errante": "Roaming Gimmighoul",
+  "Magearna original": "Original Magearna",
+  "Floette eterna": "Eternal Floette",
+  "Zarude papá": "Dada Zarude",
+  "Maushold familia de tres": "Family of Three Maushold",
+  "Dudunsparce tres segmentos": "Three-Segment Dudunsparce",
+  "Squawkabilly plumaje azul": "Blue Plumage Squawkabilly",
+  "Squawkabilly plumaje amarillo": "Yellow Plumage Squawkabilly",
+  "Squawkabilly plumaje blanco": "White Plumage Squawkabilly",
+  "Basculin raya azul": "Blue Striped Basculin",
+  "Basculin raya blanca": "White Striped Basculin",
+  "Pumpkaboo pequeño": "Small Pumpkaboo",
+  "Pumpkaboo grande": "Large Pumpkaboo",
+  "Pumpkaboo enorme": "Super Pumpkaboo",
+  "Gourgeist pequeño": "Small Gourgeist",
+  "Gourgeist grande": "Large Gourgeist",
+  "Gourgeist enorme": "Super Gourgeist",
+  "Wormadam tronco arena": "Sandy Cloak Wormadam",
+  "Wormadam tronco basura": "Trash Cloak Wormadam",
+  "Indeedee hembra": "Female Indeedee",
+  "Meowstic hembra": "Female Meowstic",
+  "Basculegion hembra": "Female Basculegion",
+  "Oinkologne hembra": "Female Oinkologne",
+  "Raticate de Alola (totem)": "Alolan Raticate (Totem)",
+  "Marowak (totem)": "Marowak (Totem)",
+  "Mimikyu (totem)": "Mimikyu (Totem)",
+  "Mimikyu descubierto (totem)": "Busted Mimikyu (Totem)",
+
+  // --- Pokémon paradoja ---
+  Colmilargo: "Great Tusk",
+  Colagrito: "Scream Tail",
+  Furioseta: "Brute Bonnet",
+  Melenaleteo: "Flutter Mane",
+  Reptalada: "Slither Wing",
+  Pelarena: "Sandy Shocks",
+  Bramaluna: "Roaring Moon",
+  Ferrodada: "Iron Treads",
+  Ferrosaco: "Iron Bundle",
+  Ferropalmas: "Iron Hands",
+  Ferrocuello: "Iron Jugulis",
+  "Ferropúas": "Iron Thorns",
+  "Ferropaladín": "Iron Valiant",
+  Ondulagua: "Walking Wake",
+  Flamariete: "Raging Bolt",
+  Electrofuria: "Gouging Fire",
+  Ferroverdor: "Iron Leaves",
+  Ferrotesta: "Iron Crown",
+  Ferromole: "Iron Boulder",
+  Ferrofilo: "Iron Blade",
+  "Pokémon paradoja del pasado relacionado con Donphan.":
+    "Past paradox Pokémon related to Donphan.",
+  "Pokémon paradoja del pasado relacionado con Jigglypuff.":
+    "Past paradox Pokémon related to Jigglypuff.",
+  "Pokémon paradoja del pasado relacionado con Amoonguss.":
+    "Past paradox Pokémon related to Amoonguss.",
+  "Pokémon paradoja del pasado relacionado con Misdreavus.":
+    "Past paradox Pokémon related to Misdreavus.",
+  "Pokémon paradoja del pasado relacionado con Volcarona.":
+    "Past paradox Pokémon related to Volcarona.",
+  "Pokémon paradoja del pasado relacionado con Magneton.":
+    "Past paradox Pokémon related to Magneton.",
+  "Pokémon paradoja del pasado relacionado con Salamence.":
+    "Past paradox Pokémon related to Salamence.",
+  "Pokémon paradoja del futuro relacionado con Donphan.":
+    "Future paradox Pokémon related to Donphan.",
+  "Pokémon paradoja del futuro relacionado con Delibird.":
+    "Future paradox Pokémon related to Delibird.",
+  "Pokémon paradoja del futuro relacionado con Hariyama.":
+    "Future paradox Pokémon related to Hariyama.",
+  "Pokémon paradoja del futuro relacionado con Hydreigon.":
+    "Future paradox Pokémon related to Hydreigon.",
+  "Pokémon paradoja del futuro relacionado con Tyranitar.":
+    "Future paradox Pokémon related to Tyranitar.",
+  "Pokémon paradoja del futuro relacionado con Gardevoir/Gallade.":
+    "Future paradox Pokémon related to Gardevoir/Gallade.",
+  "Pokémon paradoja del pasado; guarda similitudes con Cyclizar.":
+    "Past paradox Pokémon; shares similarities with Cyclizar.",
+  "Pokémon paradoja del futuro; guarda similitudes con Cyclizar.":
+    "Future paradox Pokémon; shares similarities with Cyclizar.",
+  "Pokémon paradoja del pasado relacionado con Suicune.":
+    "Past paradox Pokémon related to Suicune.",
+  "Pokémon paradoja del pasado relacionado con Entei.":
+    "Past paradox Pokémon related to Entei.",
+  "Pokémon paradoja del pasado relacionado con Raikou.":
+    "Past paradox Pokémon related to Raikou.",
+  "Pokémon paradoja del futuro relacionado con Virizion.":
+    "Future paradox Pokémon related to Virizion.",
+  "Pokémon paradoja del futuro relacionado con Metagross.":
+    "Future paradox Pokémon related to Metagross.",
+  "Pokémon paradoja del futuro relacionado con Rotom.":
+    "Future paradox Pokémon related to Rotom.",
+  "Pokémon paradoja del futuro relacionado con Weavile.":
+    "Future paradox Pokémon related to Weavile.",
+  "Pokémon paradoja.": "Paradox Pokémon.",
+};
+
+function t(spanish: string): string {
+  if (currentLanguage() === "es") return spanish;
+  return EN_VARIANT_MESSAGES[spanish] ?? msg(spanish);
+}
 
 export type VariantTone =
   | "teal"
@@ -328,7 +893,17 @@ const CATEGORY_BY_KEY = new Map(
 export function getVariantCategory(
   key: VariantCategoryKey
 ): VariantCategoryDefinition {
-  return CATEGORY_BY_KEY.get(key) ?? CATEGORY_BY_KEY.get("alt-form")!;
+  const category = CATEGORY_BY_KEY.get(key) ?? CATEGORY_BY_KEY.get("alt-form")!;
+  if (currentLanguage() === "es") return category;
+  return {
+    ...category,
+    label: t(category.label),
+    shortLabel: t(category.shortLabel),
+    description: t(category.description),
+    ...(category.defaultCondition
+      ? { defaultCondition: t(category.defaultCondition) }
+      : {}),
+  };
 }
 
 export function variantCategoryRef(
@@ -385,7 +960,10 @@ function prettyName(value: string): string {
 }
 
 function baseDisplayName(slug: string): string {
-  return BASE_DISPLAY_NAMES[slug] ?? prettyName(slug);
+  const fallback = BASE_DISPLAY_NAMES[slug] ?? prettyName(slug);
+  return currentLanguage() === "en"
+    ? localizedNameOr("pokemon", slug, fallback)
+    : fallback;
 }
 
 function idFromUrl(url?: string): number | undefined {
@@ -462,10 +1040,65 @@ const SUFFIX_ES: Record<string, string> = {
   standard: "",
 };
 
-function translateTokens(tokens: string[]): string {
+/** Equivalentes en inglés de los sufijos usados en los nombres curados. */
+const SUFFIX_EN: Record<string, string> = {
+  attack: "attack",
+  defense: "defense",
+  speed: "speed",
+  origin: "origin",
+  therian: "therian",
+  black: "black",
+  white: "white",
+  resolute: "resolute",
+  unbound: "unbound",
+  sky: "sky",
+  heat: "heat",
+  wash: "wash",
+  frost: "frost",
+  fan: "fan",
+  mow: "mow",
+  midnight: "midnight",
+  dusk: "dusk",
+  "low-key": "low key",
+  "rapid-strike": "rapid strike",
+  "single-strike": "single strike",
+  small: "small",
+  large: "large",
+  super: "super",
+  sandy: "sandy",
+  trash: "trash",
+  "blue-striped": "blue striped",
+  "white-striped": "white striped",
+  meteor: "meteor",
+  "blue-plumage": "blue plumage",
+  "yellow-plumage": "yellow plumage",
+  "white-plumage": "white plumage",
+  "family-of-three": "family of three",
+  "family-of-four": "family of four",
+  "three-segment": "three segment",
+  ice: "ice",
+  shadow: "shadow",
+  "pom-pom": "pom-pom",
+  sensu: "sensu",
+  starter: "starter",
+  bloodmoon: "blood moon",
+  roaming: "roaming",
+  eternal: "eternal",
+  female: "female",
+  male: "male",
+  "10": "10%",
+  complete: "complete",
+  standard: "",
+};
+
+function translateTokens(
+  tokens: string[],
+  language = currentLanguage()
+): string {
+  const suffixes = language === "en" ? SUFFIX_EN : SUFFIX_ES;
   return tokens
     .filter(Boolean)
-    .map((token) => SUFFIX_ES[token] ?? token.replace(/-/g, " "))
+    .map((token) => suffixes[token] ?? token.replace(/-/g, " "))
     .filter(Boolean)
     .join(" ");
 }
@@ -477,31 +1110,42 @@ function displayNameForVariant(
   region: string | undefined,
   override?: VariantMetadata
 ): string {
-  if (override?.displayName) return override.displayName;
+  const language = currentLanguage();
+  if (override?.displayName) return t(override.displayName);
 
   const base = baseDisplayName(speciesName);
   const suffix = slug.startsWith(`${speciesName}-`)
     ? slug.slice(speciesName.length + 1)
     : slug;
   const tokens = suffix.split("-").filter(Boolean);
+  const regionText = region
+    ? language === "en"
+      ? `from ${region}`
+      : `de ${region}`
+    : "";
 
   if (category === "mega") {
     const megaIndex = tokens.indexOf("mega");
-    const before = megaIndex > 0 ? translateTokens(tokens.slice(0, megaIndex)) : "";
-    const afterTokens = tokens.slice(megaIndex + 1).map((t) => (t.length === 1 ? t.toUpperCase() : t));
-    const after = translateTokens(afterTokens);
+    const before =
+      megaIndex > 0 ? translateTokens(tokens.slice(0, megaIndex), language) : "";
+    const afterTokens = tokens
+      .slice(megaIndex + 1)
+      .map((token) => (token.length === 1 ? token.toUpperCase() : token));
+    const after = translateTokens(afterTokens, language);
     return ["Mega", base, before, after].filter(Boolean).join(" ");
   }
 
   if (category === "gmax") {
     const withoutGmax = tokens.filter((token) => token !== "gmax");
-    const variantLabel = gmaxVariantLabel(`${speciesName}-${withoutGmax.join("-")}`);
+    const variantLabel = gmaxVariantLabel(
+      `${speciesName}-${withoutGmax.join("-")}`
+    );
     const extra = withoutGmax.filter((token) => !REGION_LABEL[token]);
     return [
-      "Gigamax",
+      t("Gigamax"),
       base,
-      region ? `de ${region}` : "",
-      variantLabel ?? translateTokens(extra),
+      regionText,
+      variantLabel ?? translateTokens(extra, language),
     ]
       .filter(Boolean)
       .join(" ");
@@ -511,7 +1155,7 @@ function displayNameForVariant(
     const extra = tokens.filter(
       (token) => !REGION_LABEL[token] && token !== "standard"
     );
-    return [base, region ? `de ${region}` : "", translateTokens(extra)]
+    return [base, regionText, translateTokens(extra, language)]
       .filter(Boolean)
       .join(" ");
   }
@@ -520,30 +1164,39 @@ function displayNameForVariant(
     const extra = tokens.filter(
       (token) => !REGION_LABEL[token] && token !== "totem"
     );
-    return `${[base, region ? `de ${region}` : ""].filter(Boolean).join(" ")} (totem)${extra.length ? ` ${translateTokens(extra)}` : ""}`;
+    return `${[base, regionText].filter(Boolean).join(" ")} ${t("(totem)")}${extra.length ? ` ${translateTokens(extra, language)}` : ""}`;
   }
 
   if (category === "gender") {
-    const gender = tokens.includes("female") ? "hembra" : "macho";
-    const extra = tokens.filter((token) => token !== "female" && token !== "male");
-    return [base, gender, translateTokens(extra)].filter(Boolean).join(" ");
+    const gender = t(tokens.includes("female") ? "hembra" : "macho");
+    const extra = tokens.filter(
+      (token) => token !== "female" && token !== "male"
+    );
+    return [base, gender, translateTokens(extra, language)]
+      .filter(Boolean)
+      .join(" ");
   }
 
   if (category === "attire") {
     const extra = tokens.filter((token) => token !== "cap");
-    return [base, translateTokens(extra)].filter(Boolean).join(" ");
+    return [base, translateTokens(extra, language)].filter(Boolean).join(" ");
   }
 
   if (category === "non-playable" && tokens.includes("eternamax")) {
-    return "Eternamax";
+    return t("Eternamax");
   }
 
   if (tokens.includes("meteor")) {
-    const colors = tokens.filter((token) => token !== "meteor");
-    return `${base} meteorito ${translateTokens(colors)}`.trim();
+    const colors = translateTokens(
+      tokens.filter((token) => token !== "meteor"),
+      language
+    );
+    return language === "en"
+      ? `${colors} Meteor ${base}`.trim()
+      : `${base} ${t("meteorito")} ${colors}`.trim();
   }
 
-  return [base, translateTokens(tokens)].filter(Boolean).join(" ");
+  return [base, translateTokens(tokens, language)].filter(Boolean).join(" ");
 }
 
 /**
@@ -1478,11 +2131,11 @@ export function classifyVariant(
     (category === "regional" || category === "totem"
       ? detectRegion(slug)
       : undefined);
-  const condition =
-    override?.condition ??
-    (category === "regional" && region
-      ? `Forma regional de ${region}`
-      : definition.defaultCondition);
+  const condition = override?.condition
+    ? t(override.condition)
+    : category === "regional" && region
+      ? `${t("Forma regional de")} ${region}`
+      : definition.defaultCondition;
 
   return {
     category,
@@ -1494,9 +2147,9 @@ export function classifyVariant(
       region,
       override
     ),
-    description: override?.description ?? definition.description,
+    description: t(override?.description ?? definition.description),
     ...(condition ? { condition } : {}),
-    ...(region ? { region } : {}),
+    ...(region ? { region: t(region) } : {}),
     permanence:
       override?.permanence ?? definition.defaultPermanence,
     affects: override?.affects ?? definition.defaultAffects,
@@ -1818,12 +2471,16 @@ export function buildParadoxRelatives(
 
   return relatedIds.map((id) => {
     const slug = PARADOX_ID_TO_SLUG[id] ?? `pokemon-${id}`;
+    const spanishName = PARADOX_DISPLAY_NAMES[id] ?? prettyName(slug);
     return {
       id,
       name: slug,
-      displayName: PARADOX_DISPLAY_NAMES[id] ?? prettyName(slug),
+      displayName:
+        currentLanguage() === "en"
+          ? localizedNameOr("pokemon", slug, t(spanishName))
+          : spanishName,
       era: PAST_PARADOX.has(id) ? "past" : "future",
-      description: PARADOX_DESCRIPTIONS[id] ?? "Pokémon paradoja.",
+      description: t(PARADOX_DESCRIPTIONS[id] ?? "Pokémon paradoja."),
       sprite: variantSpriteUrl(id),
       artwork: variantArtworkUrl(id),
       types: typesById?.[id] ?? PARADOX_TYPE_BY_ID[id] ?? ["unknown"],

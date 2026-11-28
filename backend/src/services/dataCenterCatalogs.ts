@@ -1,4 +1,10 @@
 import { api, ITEM_NAMES_ES, mapWithConcurrency } from "./pokemon";
+import {
+  currentLanguage,
+  localizedNameOr,
+  msg,
+  pickLocalized,
+} from "./i18n";
 import type { SnapshotStatus } from "./dataCenterRepository";
 import {
   CATALOG_CATEGORIES,
@@ -81,11 +87,11 @@ interface NamedRef {
   url?: string;
 }
 
-const indexCache = new Map<CatalogCategory, CacheEntry<CatalogIndex>>();
-const indexRequests = new Map<CatalogCategory, Promise<CatalogIndex>>();
+const indexCache = new Map<string, CacheEntry<CatalogIndex>>();
+const indexRequests = new Map<string, Promise<CatalogIndex>>();
 const detailCache = new Map<string, CacheEntry<CatalogDetailResponse>>();
 const detailRequests = new Map<string, Promise<CatalogDetailResponse | null>>();
-const refreshing = new Set<CatalogCategory>();
+const refreshing = new Set<string>();
 const ITEM_CATEGORY_CACHE_KEY = "item-category";
 const itemCategoryCache = new Map<string, CacheEntry<ItemCategoryMap>>();
 const itemCategoryRequests = new Map<string, Promise<ItemCategoryMap>>();
@@ -137,10 +143,17 @@ function humanizedName(value: unknown): string | undefined {
   return name ? humanize(name) : undefined;
 }
 
+function languageKey(key: string): string {
+  return `${currentLanguage()}:${key}`;
+}
+
 function labelFor(name: string, group: string): string {
-  if (group === "berry") return `Baya ${humanize(name.replace(/-berry$/, ""))}`;
-  if (group === "item" && ITEM_NAMES_ES[name]) return ITEM_NAMES_ES[name];
-  return humanize(name);
+  const section = group === "berry" ? "berry" : "item";
+  const fallback =
+    group === "berry"
+      ? `${msg("Baya")} ${humanize(name.replace(/-berry$/, ""))}`
+      : ITEM_NAMES_ES[name] ?? humanize(name);
+  return localizedNameOr(section, name, fallback);
 }
 
 function spriteFor(resource: CatalogResource, name: string): string | undefined {
@@ -197,26 +210,27 @@ async function buildItemCategoryMap(): Promise<ItemCategoryMap> {
 }
 
 function loadItemCategoryMap(): Promise<ItemCategoryMap> {
-  const cached = itemCategoryCache.get(ITEM_CATEGORY_CACHE_KEY);
+  const key = languageKey(ITEM_CATEGORY_CACHE_KEY);
+  const cached = itemCategoryCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
     return Promise.resolve(cached.value);
   }
 
-  const pending = itemCategoryRequests.get(ITEM_CATEGORY_CACHE_KEY);
+  const pending = itemCategoryRequests.get(key);
   if (pending) return pending;
 
   const request = buildItemCategoryMap()
     .then((map) => {
-      itemCategoryCache.set(ITEM_CATEGORY_CACHE_KEY, {
+      itemCategoryCache.set(key, {
         value: map,
         expiresAt: Date.now() + CATALOG_TTL_MS,
       });
       return map;
     })
     .finally(() => {
-      itemCategoryRequests.delete(ITEM_CATEGORY_CACHE_KEY);
+      itemCategoryRequests.delete(key);
     });
-  itemCategoryRequests.set(ITEM_CATEGORY_CACHE_KEY, request);
+  itemCategoryRequests.set(key, request);
   return request;
 }
 
@@ -288,7 +302,7 @@ async function buildIndex(category: CatalogCategory): Promise<CatalogIndex> {
 }
 
 function storeIndex(category: CatalogCategory, index: CatalogIndex): void {
-  indexCache.set(category, {
+  indexCache.set(languageKey(category), {
     value: index,
     expiresAt: Date.now() + CATALOG_TTL_MS,
   });
@@ -298,12 +312,13 @@ function loadIndex(
   category: CatalogCategory,
   force = false
 ): Promise<CatalogIndex> {
-  const cached = indexCache.get(category);
+  const key = languageKey(category);
+  const cached = indexCache.get(key);
   if (!force && cached && cached.expiresAt > Date.now()) {
     return Promise.resolve(cached.value);
   }
 
-  const pending = indexRequests.get(category);
+  const pending = indexRequests.get(key);
   if (pending && !force) return pending;
 
   if (!force && cached) {
@@ -316,7 +331,8 @@ function loadIndex(
 }
 
 function buildAndStoreIndex(category: CatalogCategory): Promise<CatalogIndex> {
-  const pending = indexRequests.get(category);
+  const key = languageKey(category);
+  const pending = indexRequests.get(key);
   if (pending) return pending;
 
   const request = buildIndex(category)
@@ -325,9 +341,9 @@ function buildAndStoreIndex(category: CatalogCategory): Promise<CatalogIndex> {
       return index;
     })
     .finally(() => {
-      indexRequests.delete(category);
+      indexRequests.delete(key);
     });
-  indexRequests.set(category, request);
+  indexRequests.set(key, request);
   return request;
 }
 
@@ -382,9 +398,9 @@ export async function getCatalog(
 export async function getCatalogStatus(
   category: CatalogCategory
 ): Promise<SnapshotStatus> {
-  const cached = indexCache.get(category)?.value;
+  const cached = indexCache.get(languageKey(category))?.value;
   return {
-    refreshing: refreshing.has(category),
+    refreshing: refreshing.has(languageKey(category)),
     generatedAt: cached?.generatedAt ?? null,
     count: cached?.items.length ?? 0,
     failed: cached?.failed ?? 0,
@@ -396,58 +412,44 @@ export async function getCatalogStatus(
 export async function refreshCatalog(
   category: CatalogCategory
 ): Promise<SnapshotStatus> {
-  if (refreshing.has(category)) return getCatalogStatus(category);
+  const key = languageKey(category);
+  if (refreshing.has(key)) return getCatalogStatus(category);
 
-  refreshing.add(category);
+  refreshing.add(key);
   void buildAndStoreIndex(category)
     .catch(() => {
       // Se conserva el índice anterior; el siguiente refresh lo reintentará.
     })
     .finally(() => {
-      refreshing.delete(category);
+      refreshing.delete(key);
     });
 
   return getCatalogStatus(category);
 }
 
 function localizedName(raw: RawDetail, fallback: string): string {
-  for (const entry of asArray(raw.names)) {
-    if (
-      isRecord(entry) &&
-      isRecord(entry.language) &&
-      entry.language.name === "es" &&
-      typeof entry.name === "string" &&
-      entry.name.trim()
-    ) {
-      return entry.name;
-    }
-  }
-  return fallback;
+  return (
+    pickLocalized(
+      raw.names as { language?: { name?: string }; name?: string }[],
+      "name",
+      currentLanguage()
+    ) ?? fallback
+  );
 }
 
-function localizedText(
-  entries: unknown,
-  field: "short_effect" | "effect" | "text"
-): string | undefined {
-  for (const entry of asArray(entries)) {
-    if (!isRecord(entry) || !isRecord(entry.language)) continue;
-    const value = entry[field];
-    if (
-      entry.language.name === "es" &&
-      typeof value === "string" &&
-      value.trim()
-    ) {
-      return value.replace(/[\f\n\r]+/g, " ").trim();
-    }
+function localizedText(entries: unknown, fields: ("short_effect" | "effect" | "flavor_text" | "text")[]): string | undefined {
+  const list = entries as { language?: { name?: string }; [key: string]: unknown }[];
+  for (const field of fields) {
+    const value = pickLocalized(list as never, field as never, currentLanguage());
+    if (value) return value.replace(/[\f\n\r]+/g, " ").trim();
   }
   return undefined;
 }
 
 function pickSummary(raw: RawDetail): string | undefined {
   return (
-    localizedText(raw.effect_entries, "short_effect") ??
-    localizedText(raw.effect_entries, "effect") ??
-    localizedText(raw.flavor_text_entries, "text")
+    localizedText(raw.effect_entries, ["short_effect", "effect"]) ??
+    localizedText(raw.flavor_text_entries, ["flavor_text", "text"])
   );
 }
 
@@ -475,28 +477,28 @@ function buildAttributes(raw: RawDetail, group: string): CatalogAttribute[] {
   const names = (key: string) => nameList(raw[key]).map(humanize).join(" · ");
 
   if (group === "item") {
-    addAttribute(attributes, "category", "Categoría", humanizedName(raw.category));
+    addAttribute(attributes, "category", msg("Categoría"), humanizedName(raw.category));
     const price = asArray(raw.prices)[0];
     addAttribute(
       attributes,
       "price",
-      "Precio",
+      msg("Precio"),
       isRecord(price) ? price.price : undefined
     );
-    addAttribute(attributes, "properties", "Propiedades", names("attributes"));
-    addAttribute(attributes, "fling-power", "Potencia al lanzar", raw.fling_power);
+    addAttribute(attributes, "properties", msg("Propiedades"), names("attributes"));
+    addAttribute(attributes, "fling-power", msg("Potencia al lanzar"), raw.fling_power);
   } else if (group === "berry") {
-    addAttribute(attributes, "firmness", "Firmeza", humanizedName(raw.firmness));
-    addAttribute(attributes, "growth-time", "Tiempo de crecimiento", raw.growth_time);
-    addAttribute(attributes, "max-harvest", "Cosecha máxima", raw.max_harvest);
-    addAttribute(attributes, "soil-dryness", "Días para secar", raw.soil_dryness);
-    addAttribute(attributes, "size", "Tamaño", raw.size);
-    addAttribute(attributes, "smoothness", "Suavidad", raw.smoothness);
-    addAttribute(attributes, "gift-power", "Potencia del regalo", raw.natural_gift_power);
+    addAttribute(attributes, "firmness", msg("Firmeza"), humanizedName(raw.firmness));
+    addAttribute(attributes, "growth-time", msg("Tiempo de crecimiento"), raw.growth_time);
+    addAttribute(attributes, "max-harvest", msg("Cosecha máxima"), raw.max_harvest);
+    addAttribute(attributes, "soil-dryness", msg("Días para secar"), raw.soil_dryness);
+    addAttribute(attributes, "size", msg("Tamaño"), raw.size);
+    addAttribute(attributes, "smoothness", msg("Suavidad"), raw.smoothness);
+    addAttribute(attributes, "gift-power", msg("Potencia del regalo"), raw.natural_gift_power);
     addAttribute(
       attributes,
       "gift-type",
-      "Tipo del regalo",
+      msg("Tipo del regalo"),
       namedRef(raw.natural_gift_type)?.name,
       true
     );
@@ -508,7 +510,7 @@ function buildAttributes(raw: RawDetail, group: string): CatalogAttribute[] {
       })
       .filter((entry): entry is string => entry !== undefined)
       .join(" · ");
-    addAttribute(attributes, "flavors", "Sabores", flavors);
+    addAttribute(attributes, "flavors", msg("Sabores"), flavors);
   }
 
   return attributes;
@@ -554,7 +556,7 @@ export async function getCatalogItem(
   );
   if (!resource) return null;
 
-  const key = `${category}:${group}:${id}`;
+  const key = languageKey(`${category}:${group}:${id}`);
   const cached = detailCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 

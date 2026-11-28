@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import axios from "axios";
 import * as pokemonService from "../services/pokemon";
+import { msg } from "../services/i18n";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 1000;
@@ -30,7 +31,7 @@ export async function listPokemon(req: Request, res: Response) {
 export async function listPokemonByType(req: Request, res: Response) {
   const type = req.params.type?.trim().toLowerCase() ?? "";
   if (!type || !/^[a-z-]+$/.test(type)) {
-    res.status(400).json({ error: "Tipo de Pokémon inválido" });
+    res.status(400).json({ error: msg("Tipo de Pokémon inválido") });
     return;
   }
 
@@ -39,7 +40,7 @@ export async function listPokemonByType(req: Request, res: Response) {
     res.json({ pokemon, total: pokemon.length, type });
   } catch (err) {
     if (isNotFound(err)) {
-      res.status(404).json({ error: "Tipo de Pokémon no encontrado" });
+      res.status(404).json({ error: msg("Tipo de Pokémon no encontrado") });
       return;
     }
     throw err;
@@ -49,7 +50,7 @@ export async function listPokemonByType(req: Request, res: Response) {
 export async function listPokemonByGeneration(req: Request, res: Response) {
   const gen = Number(req.params.gen);
   if (!Number.isInteger(gen) || gen < 1 || gen > 9) {
-    res.status(400).json({ error: "Generación inválida (debe ser 1 a 9)" });
+    res.status(400).json({ error: msg("Generación inválida (debe ser 1 a 9)") });
     return;
   }
 
@@ -58,7 +59,7 @@ export async function listPokemonByGeneration(req: Request, res: Response) {
     res.json({ pokemon, total: pokemon.length, generation: gen });
   } catch (err) {
     if (isNotFound(err)) {
-      res.status(404).json({ error: "Generación no encontrada" });
+      res.status(404).json({ error: msg("Generación no encontrada") });
       return;
     }
     throw err;
@@ -68,11 +69,11 @@ export async function listPokemonByGeneration(req: Request, res: Response) {
 export async function suggestPokemon(req: Request, res: Response) {
   const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
   if (!query) {
-    res.status(400).json({ error: "Debes indicar un nombre o número de Pokémon" });
+    res.status(400).json({ error: msg("Debes indicar un nombre o número de Pokémon") });
     return;
   }
   if (query.length > 50) {
-    res.status(400).json({ error: "La búsqueda es demasiado larga" });
+    res.status(400).json({ error: msg("La búsqueda es demasiado larga") });
     return;
   }
 
@@ -88,7 +89,7 @@ export async function suggestPokemon(req: Request, res: Response) {
 export async function searchPokemon(req: Request, res: Response) {
   const name = req.params.name?.trim() ?? "";
   if (!name) {
-    res.status(400).json({ error: "Nombre de Pokémon inválido" });
+    res.status(400).json({ error: msg("Nombre de Pokémon inválido") });
     return;
   }
 
@@ -97,7 +98,7 @@ export async function searchPokemon(req: Request, res: Response) {
     res.json(data);
   } catch (err) {
     if (isNotFound(err)) {
-      res.status(404).json({ error: "Pokémon no encontrado" });
+      res.status(404).json({ error: msg("Pokémon no encontrado") });
       return;
     }
     throw err;
@@ -107,7 +108,7 @@ export async function searchPokemon(req: Request, res: Response) {
 export async function getPokemonById(req: Request, res: Response) {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    res.status(400).json({ error: "ID inválido" });
+    res.status(400).json({ error: msg("ID inválido") });
     return;
   }
 
@@ -116,7 +117,7 @@ export async function getPokemonById(req: Request, res: Response) {
     res.json(data);
   } catch (err) {
     if (isNotFound(err)) {
-      res.status(404).json({ error: "Pokémon no encontrado" });
+      res.status(404).json({ error: msg("Pokémon no encontrado") });
       return;
     }
     throw err;

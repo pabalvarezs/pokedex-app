@@ -14,6 +14,7 @@ import {
   type StatKey,
   type TypeAverage,
 } from "./dataCenterTypes";
+import { localizedNameOr, msg } from "./i18n";
 
 /**
  * Política de empates del Centro de Datos:
@@ -83,7 +84,7 @@ export function filterEntries(
 function toRankEntry(entry: DataCenterEntry, value: number): RankEntry {
   return {
     id: entry.id,
-    name: entry.name,
+    name: localizedNameOr("pokemon", entry.name, entry.name),
     ...(entry.sprite ? { sprite: entry.sprite } : {}),
     ...(entry.artwork ? { artwork: entry.artwork } : {}),
     types: entry.types,
@@ -282,7 +283,7 @@ export function buildPokemonAnalytics(
       includeVariants: query.includeVariants,
       type: query.type,
       generation: query.generation,
-      tiesPolicy: TIES_POLICY,
+      tiesPolicy: msg(TIES_POLICY),
     },
     rankings: buildRankings(filtered, query.limit),
     records: buildPhysicalRecords(filtered),

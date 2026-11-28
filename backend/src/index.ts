@@ -6,6 +6,7 @@ import authRoutes from "./routes/auth";
 import adminRoutes from "./routes/admin";
 import dataCenterRoutes from "./routes/dataCenter";
 import { errorHandler, notFoundHandler } from "./middleware/error";
+import { normalizeLanguage, withLanguage } from "./services/i18n";
 import { warmSuggestionIndex } from "./services/pokemon";
 import { warmDataCenter } from "./services/dataCenter";
 
@@ -14,6 +15,9 @@ const PORT = Number(process.env.PORT) || 5000;
 
 app.use(cors({ origin: process.env.CORS_ORIGIN ?? "*" }));
 app.use(express.json());
+app.use((req, _res, next) => {
+  withLanguage(normalizeLanguage(req.query.lang), next);
+});
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok", time: new Date().toISOString() });

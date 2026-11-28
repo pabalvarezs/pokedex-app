@@ -14,6 +14,7 @@ import type {
   DataCenterRequestQuery,
   FilterMode,
 } from "../services/dataCenterTypes";
+import { msg } from "../services/i18n";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
@@ -32,7 +33,7 @@ function readCategory(req: Request): string | null {
 
 function rejectCategory(res: Response): void {
   res.status(404).json({
-    error: "Categoría del Centro de Datos no encontrada",
+    error: msg("Categoría del Centro de Datos no encontrada"),
     categories: DATA_CENTER_CATEGORIES,
   });
 }
@@ -81,7 +82,7 @@ function parseQuery(
     const rawType =
       typeof query.type === "string" ? query.type.trim().toLowerCase() : "";
     if (rawType && !isPokemonDataType(rawType)) {
-      return { error: `Tipo de Pokémon inválido: ${rawType}` };
+      return { error: `${msg("Tipo de Pokémon inválido")}: ${rawType}` };
     }
     type = rawType || null;
 
@@ -90,7 +91,7 @@ function parseQuery(
     if (rawGeneration) {
       const parsed = Number(rawGeneration);
       if (!Number.isInteger(parsed) || parsed < 1 || parsed > 9) {
-        return { error: "Generación inválida (debe ser 1 a 9)" };
+        return { error: msg("Generación inválida (debe ser 1 a 9)") };
       }
       generation = parsed;
     }
@@ -100,7 +101,7 @@ function parseQuery(
       .filter(Boolean);
     for (const item of rawTypes) {
       if (!isPokemonDataType(item)) {
-        return { error: `Tipo de Pokémon inválido: ${item}` };
+        return { error: `${msg("Tipo de Pokémon inválido")}: ${item}` };
       }
     }
     const uniqueTypes = Array.from(new Set(rawTypes)).slice(0, MAX_TYPES);
@@ -112,7 +113,7 @@ function parseQuery(
       if (!trimmed) continue;
       const parsed = Number(trimmed);
       if (!Number.isInteger(parsed) || parsed < 1 || parsed > 9) {
-        return { error: "Generación inválida (debe ser 1 a 9)" };
+        return { error: msg("Generación inválida (debe ser 1 a 9)") };
       }
       parsedGenerations.push(parsed);
     }
@@ -170,13 +171,13 @@ export async function getCatalogEntry(req: Request, res: Response) {
   const group = req.params.group?.trim().toLowerCase() ?? "";
   const rawId = Number(req.params.id);
   if (!group || !Number.isInteger(rawId) || rawId <= 0) {
-    res.status(400).json({ error: "Recurso o ID inválido" });
+    res.status(400).json({ error: msg("Recurso o ID inválido") });
     return;
   }
 
   const item = await getCatalogItem(category, group, rawId);
   if (!item) {
-    res.status(404).json({ error: "Recurso no encontrado" });
+    res.status(404).json({ error: msg("Recurso no encontrado") });
     return;
   }
   res.json(item);
@@ -206,7 +207,7 @@ export async function refreshCategory(req: Request, res: Response) {
 export async function getPokemonTypes(req: Request, res: Response) {
   const raw = typeof req.query.ids === "string" ? req.query.ids : "";
   if (!raw.trim()) {
-    res.status(400).json({ error: "Debes indicar al menos un ID" });
+    res.status(400).json({ error: msg("Debes indicar al menos un ID") });
     return;
   }
 
@@ -220,7 +221,7 @@ export async function getPokemonTypes(req: Request, res: Response) {
   ).slice(0, 500);
 
   if (ids.length === 0) {
-    res.status(400).json({ error: "IDs inválidos" });
+    res.status(400).json({ error: msg("IDs inválidos") });
     return;
   }
 
