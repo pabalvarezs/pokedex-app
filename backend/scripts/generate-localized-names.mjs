@@ -69,6 +69,23 @@ function pickNames(detail, fallback) {
   return names;
 }
 
+/** Texto oficial en inglés de movimientos y habilidades, cuando existe. */
+function pickEffects(detail) {
+  const clean = (text) =>
+    typeof text === "string" && text.trim()
+      ? text.replace(/[\f\n\r]+/g, " ").trim()
+      : undefined;
+  const pick = (entries, field, lang) => {
+    const entry = entries?.find((item) => item?.language?.name === lang);
+    return clean(entry?.[field]);
+  };
+  const effect = (lang) =>
+    pick(detail?.effect_entries, "short_effect", lang) ??
+    pick(detail?.effect_entries, "effect", lang) ??
+    pick(detail?.flavor_text_entries, "flavor_text", lang);
+  return { es: effect("es"), en: effect("en") };
+}
+
 function humanize(slug) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
@@ -83,21 +100,25 @@ async function buildResource(resource) {
 
   const details = await mapConcurrent(slugs, async (slug) => {
     const detail = await getJson(`${BASE}/${resource.path}/${slug}`);
-    return pickNames(detail, humanize(slug));
+    return { names: pickNames(detail, humanize(slug)), effects: pickEffects(detail) };
   });
 
   const names = {};
+  const effects = {};
   let failed = 0;
   slugs.forEach((slug, index) => {
     if (!details[index]) {
       failed += 1;
       return;
     }
-    names[slug] = details[index];
+    names[slug] = details[index].names;
+    if (resource.key === "move" || resource.key === "ability") {
+      effects[slug] = details[index].effects;
+    }
   });
 
   process.stdout.write(`${resource.key}: ${Object.keys(names).length} nombres (${failed} fallos)\n`);
-  return { names, failed };
+  return { names, effects, failed };
 }
 
 const result = {
@@ -105,11 +126,13 @@ const result = {
   source: "PokeAPI",
   languages: LANGUAGES,
   names: {},
+  effects: {},
 };
 
 for (const resource of RESOURCES) {
-  const { names } = await buildResource(resource);
+  const { names, effects } = await buildResource(resource);
   result.names[resource.key] = names;
+  if (Object.keys(effects).length > 0) result.effects[resource.key] = effects;
   if (resource.itemSuffix) {
     // Las bayas no tienen `names`: su nombre está en el objeto asociado.
     const itemNames = result.names.item ?? {};
