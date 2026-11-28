@@ -1,3 +1,4 @@
+import abilities from "./en.abilities";
 import admin from "./en.admin";
 import dataCenter from "./en.dataCenter";
 import detail from "./en.detail";
@@ -15,4 +16,5 @@ export const EN_MESSAGES: Record<string, string> = {
   ...detail,
   ...dataCenter,
   ...admin,
+  ...abilities,
 };
