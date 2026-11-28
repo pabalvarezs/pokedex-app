@@ -15,7 +15,14 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
 export const api = axios.create({ baseURL: API_URL });
 
-// Interceptor: adjunta el token firmado de la sesión activa
+let apiLanguage: "es" | "en" = "es";
+
+/** El proveedor de idioma lo llama al cambiar de preferencia. */
+export function setApiLanguage(language: "es" | "en"): void {
+  apiLanguage = language;
+}
+
+// Interceptor: adjunta el token firmado de la sesión activa y el idioma visible.
 api.interceptors.request.use((config) => {
   try {
     const token = localStorage.getItem("pokedex_token");
@@ -23,6 +30,9 @@ api.interceptors.request.use((config) => {
       config.headers.Authorization = `Bearer ${token}`;
     }
   } catch {}
+  if (config.method === "get" || config.method === "delete") {
+    config.params = { ...(config.params ?? {}), lang: apiLanguage };
+  }
   return config;
 });
 

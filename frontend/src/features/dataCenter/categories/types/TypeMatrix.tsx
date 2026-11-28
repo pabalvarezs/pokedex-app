@@ -1,6 +1,7 @@
 import { useRef, useState, type FocusEvent, type MouseEvent } from "react";
 import TypeIcon from "../../../../components/TypeIcon";
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import type { TypeMatrixResponse } from "../../lib/types";
 import TypePopover, { type PopoverAnchor } from "./TypePopover";
 import { cellClassName } from "./lib/typeMatrix";
@@ -13,6 +14,7 @@ type AnchorPayload = Omit<PopoverAnchor, "rect">;
 
 /** Matriz 18×18: filas = tipo de ataque, columnas = tipo del oponente. */
 export default function TypeMatrix({ data }: Props) {
+  const { t, localizedName } = useLanguage();
   const { types, matrix } = data;
   const [anchor, setAnchor] = useState<PopoverAnchor | null>(null);
   const [hover, setHover] = useState<{ row: number; col: number } | null>(null);
@@ -74,8 +76,9 @@ export default function TypeMatrix({ data }: Props) {
       <div className="glass-surface overflow-auto rounded-card border border-line shadow-card">
         <table className="w-min min-w-full border-separate border-spacing-0 text-center">
           <caption className="sr-only">
-            Matriz de efectividad de tipos desde la sexta generación. Filas: tipo del
-            movimiento. Columnas: tipo del Pokémon oponente.
+            {t(
+              "Matriz de efectividad de tipos desde la sexta generación. Filas: tipo del movimiento. Columnas: tipo del Pokémon oponente."
+            )}
           </caption>
           <thead>
             <tr>
@@ -83,9 +86,9 @@ export default function TypeMatrix({ data }: Props) {
                 scope="col"
                 className="sticky left-0 top-0 z-30 w-[66px] min-w-[66px] border-b border-r border-line bg-white/95 p-1 text-center text-[9px] font-extrabold uppercase leading-tight tracking-wide text-ink-500 backdrop-blur sm:w-[104px] sm:min-w-[104px] sm:text-[10px]"
               >
-                Ataque ↓
+                {t("Ataque ↓")}
                 <span className="mt-0.5 block font-medium normal-case tracking-normal">
-                  Defensa →
+                  {t("Defensa →")}
                 </span>
               </th>
               {types.map((defender, col) => (
@@ -96,7 +99,7 @@ export default function TypeMatrix({ data }: Props) {
                 >
                   <button
                     type="button"
-                    aria-label={`Tipo defensor ${defender.name}`}
+                    aria-label={`${t("Tipo defensor")} ${localizedName("type", defender.slug, defender.name)}`}
                     className={columnHeaderCell(col === activeCol)}
                     onMouseEnter={(event) =>
                       open(event, { kind: "type", typeSlug: defender.slug })
@@ -115,7 +118,7 @@ export default function TypeMatrix({ data }: Props) {
                       className="absolute left-1/2 top-1 h-6 w-6 -translate-x-1/2 sm:top-1.5 sm:h-7 sm:w-7"
                     />
                     <span className="absolute left-1/2 top-[52px] -translate-x-1/2 -translate-y-1/2 -rotate-[55deg] whitespace-nowrap text-[9px] font-black leading-none sm:top-[60px] sm:text-[10px]">
-                      {defender.name}
+                      {localizedName("type", defender.slug, defender.name)}
                     </span>
                   </button>
                 </th>
@@ -131,7 +134,7 @@ export default function TypeMatrix({ data }: Props) {
                 >
                   <button
                     type="button"
-                    aria-label={`Tipo de ataque ${attacker.name}`}
+                    aria-label={`${t("Tipo de ataque")} ${localizedName("type", attacker.slug, attacker.name)}`}
                     className={cn(headerCell(row, null), "justify-start")}
                     onMouseEnter={(event) =>
                       open(event, { kind: "type", typeSlug: attacker.slug })
@@ -147,7 +150,7 @@ export default function TypeMatrix({ data }: Props) {
                   >
                     <TypeIcon type={attacker.slug} className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />
                     <span className="hidden truncate text-[10px] font-black sm:block">
-                      {attacker.name}
+                      {localizedName("type", attacker.slug, attacker.name)}
                     </span>
                   </button>
                 </th>
@@ -158,7 +161,7 @@ export default function TypeMatrix({ data }: Props) {
                     <td key={defender.slug} className="border-b border-line-soft p-0.5">
                       <button
                         type="button"
-                        aria-label={`${attacker.name} contra ${defender.name}: ${value === 1 ? "daño neutro" : value === 0.5 ? "poco eficaz" : value === 0 ? "sin efecto" : "súper eficaz"}`}
+                        aria-label={`${localizedName("type", attacker.slug, attacker.name)} ${t("contra")} ${localizedName("type", defender.slug, defender.name)}: ${value === 1 ? t("daño neutro") : value === 0.5 ? t("poco eficaz") : value === 0 ? t("sin efecto") : t("súper eficaz")}`}
                         className={cn(
                           cellClassName(value, highlighted),
                           hasFocus && !highlighted && "opacity-35"

@@ -1,4 +1,5 @@
 import { Skeleton } from "../../../admin/components/Skeleton";
+import { useLanguage } from "../../../../i18n";
 import { getTypeBadge } from "../../../../utils/pokemon";
 
 /** Muestra de colores de tipo para que la carga no cambie de aspecto. */
@@ -15,10 +16,11 @@ const SKELETON_SLUGS = [
 
 /** Skeleton del encabezado principal, con el botón en la misma posición. */
 export function TypesHeaderSkeleton() {
+  const { t } = useLanguage();
   return (
     <header
       aria-busy="true"
-      aria-label="Cargando cabecera de tipos"
+      aria-label={t("Cargando cabecera de tipos")}
       className="flex flex-wrap items-start justify-between gap-3"
     >
       <div>
@@ -36,8 +38,9 @@ export function TypesHeaderSkeleton() {
 
 /** Skeleton del título que antecede a la matriz. */
 export function TypeMatrixHeaderSkeleton() {
+  const { t } = useLanguage();
   return (
-    <div aria-busy="true" aria-label="Cargando título de la matriz" className="space-y-2">
+    <div aria-busy="true" aria-label={t("Cargando título de la matriz")} className="space-y-2">
       <div className="flex items-center gap-2">
         <Skeleton className="h-8 w-8 rounded-full" />
         <Skeleton className="h-5 w-44" />
@@ -50,8 +53,9 @@ export function TypeMatrixHeaderSkeleton() {
 
 /** Skeleton de las tarjetas rectangulares, con la misma forma que el contenido real. */
 export function TypeCardsSkeleton() {
+  const { t } = useLanguage();
   return (
-    <section aria-busy="true" aria-label="Cargando tipos" className="space-y-3">
+    <section aria-busy="true" aria-label={t("Cargando tipos")} className="space-y-3">
       <ul className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 lg:grid-cols-4 lg:gap-x-6">
         {SKELETON_SLUGS.map((slug, index) => {
           const badge = getTypeBadge(slug);
@@ -101,10 +105,11 @@ export function TypeCardsSkeleton() {
 
 /** Skeleton de la matriz: mismas proporciones que la tabla definitiva. */
 export function TypeMatrixSkeleton() {
+  const { t } = useLanguage();
   return (
     <div
       aria-busy="true"
-      aria-label="Cargando matriz de efectividad"
+      aria-label={t("Cargando matriz de efectividad")}
       className="glass-surface overflow-hidden rounded-card border border-line p-2 shadow-card"
     >
       <div className="flex gap-1">

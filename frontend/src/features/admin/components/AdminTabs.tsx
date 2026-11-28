@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from "react";
+import { useLanguage } from "../../../i18n";
 import { KeyRound, Star, Users, type LucideIcon } from "lucide-react";
 import { m } from "framer-motion";
 import { useReducedMotionSafe } from "../../../hooks/useReducedMotionSafe";
@@ -70,6 +71,7 @@ export default function AdminTabs({
   panelId = "panel-admin-tab",
 }: Props) {
   const reduceMotion = useReducedMotionSafe();
+  const { t } = useLanguage();
 
   const moveFocus = (event: KeyboardEvent<HTMLButtonElement>) => {
     const key = event.key;
@@ -102,7 +104,7 @@ export default function AdminTabs({
   return (
     <div
       role="tablist"
-      aria-label="Secciones del panel de administración"
+      aria-label={t("Secciones del panel de administración")}
       className="glass-surface glass-blur mx-auto mb-5 flex w-full snap-x gap-1.5 overflow-x-auto rounded-card border border-line p-1 shadow-soft sm:w-fit sm:overflow-visible"
     >
       {ADMIN_TABS.map((tab) => {
@@ -139,8 +141,8 @@ export default function AdminTabs({
 
             <span className="relative z-10 flex items-center justify-center gap-2 whitespace-nowrap">
               <Icon className="h-4 w-4" aria-hidden="true" />
-              <span className="sm:hidden">{tab.shortLabel}</span>
-              <span className="hidden sm:inline">{tab.label}</span>
+              <span className="sm:hidden">{t(tab.shortLabel)}</span>
+              <span className="hidden sm:inline">{t(tab.label)}</span>
               <span
                 className={`hidden min-w-[1.5rem] sm:inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums ${
                   active

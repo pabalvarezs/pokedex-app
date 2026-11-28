@@ -7,6 +7,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import SiteHeader from "./components/layout/SiteHeader";
 import SiteFooter from "./components/layout/SiteFooter";
 import { AuthProvider } from "./context/AuthContext";
+import { useLanguage } from "./i18n";
 
 // El catálogo es la portada y se mantiene en el chunk inicial por ser la
 // ruta más visitada; el resto se carga bajo demanda al navegar.
@@ -22,6 +23,8 @@ const Admin = lazy(() => import("./pages/Admin"));
 const DataCenter = lazy(() => import("./pages/DataCenter"));
 
 export default function App() {
+  const { t } = useLanguage();
+
   return (
     <AuthProvider>
       <div className="relative flex min-h-screen flex-col font-sans text-ink-900">
@@ -29,7 +32,7 @@ export default function App() {
           href="#contenido"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-red-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-ambient focus:outline-none focus:ring-2 focus:ring-amber-300"
         >
-          Saltar al contenido
+          {t("Saltar al contenido")}
         </a>
 
         <SiteHeader />

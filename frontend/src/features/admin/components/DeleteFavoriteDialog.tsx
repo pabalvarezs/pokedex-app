@@ -1,4 +1,5 @@
 import type { AdminFavorite } from "../../../services/api";
+import { useLanguage } from "../../../i18n";
 import ConfirmDialog from "./ConfirmDialog";
 
 interface Props {
@@ -14,14 +15,15 @@ export default function DeleteFavoriteDialog({
   onClose,
   onConfirm,
 }: Props) {
+  const { t } = useLanguage();
   return (
     <ConfirmDialog
       open={Boolean(favorite)}
       onClose={onClose}
       loading={loading}
-      title={favorite ? `¿Eliminar a ${favorite.name} de @${favorite.userId}?` : "Eliminar regalón"}
-      description="El regalón desaparecerá de la colección del entrenador. Esta acción no se puede deshacer."
-      confirmLabel="Eliminar regalón"
+      title={favorite ? t("¿Eliminar a") + " " + favorite.name + " " + t("de @") + favorite.userId + "?" : t("Eliminar regalón")}
+      description={t("El regalón desaparecerá de la colección del entrenador. Esta acción no se puede deshacer.")}
+      confirmLabel={t("Eliminar regalón")}
       onConfirm={() => favorite && onConfirm(favorite)}
     />
   );

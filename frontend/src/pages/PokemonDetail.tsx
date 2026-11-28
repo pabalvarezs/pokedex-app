@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { m } from "framer-motion";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { useLanguage } from "../i18n";
 import { useQuery } from "@tanstack/react-query";
 import { getPokemon, searchPokemon } from "../services/api";
 import FavoriteButton from "../components/FavoriteButton";
@@ -20,6 +21,7 @@ import MoveChip from "../components/MoveChip";
 export default function PokemonDetail() {
   const { id, name } = useParams();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const pokemonId = id ? Number(id) : undefined;
   const [showShiny, setShowShiny] = useState(false);
   const [isPlayingCry, setIsPlayingCry] = useState(false);
@@ -58,16 +60,16 @@ export default function PokemonDetail() {
       <div className="glass-surface glass-blur mx-auto mt-8 max-w-md rounded-card border border-line bg-surface p-8 text-center shadow-card">
         <span className="mb-4 block text-5xl">🔍</span>
         <h2 className="mb-2 text-xl font-bold text-ink-900">
-          ¡Chuta! No pillamos ese Pokémon
+          {t("¡Chuta! No pillamos ese Pokémon")}
         </h2>
         <p className="mb-6 text-sm text-ink-500">
-          Revisa que el nombre o ID esté bien escrito, o vuelve a la portada para explorar.
+          {t("Revisa que el nombre o ID esté bien escrito, o vuelve a la portada para explorar.")}
         </p>
         <Link
           to="/"
           className="inline-block rounded-control bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700"
         >
-          Volver a la portada al tiro 👈
+          {t("Volver a la portada al tiro 👈")}
         </Link>
       </div>
     );
@@ -78,31 +80,31 @@ export default function PokemonDetail() {
   // Recopilar lista de todos los sprites disponibles para el modal
   const allSprites: SpriteItem[] = [];
   if (data.sprites?.front_default) {
-    allSprites.push({ key: "front_default", label: "Frente", url: data.sprites.front_default });
+    allSprites.push({ key: "front_default", label: t("Frente"), url: data.sprites.front_default });
   }
   if (data.sprites?.back_default) {
-    allSprites.push({ key: "back_default", label: "Espalda", url: data.sprites.back_default });
+    allSprites.push({ key: "back_default", label: t("Espalda"), url: data.sprites.back_default });
   }
   if (data.sprites?.front_shiny) {
-    allSprites.push({ key: "front_shiny", label: "Frente shiny ✨", url: data.sprites.front_shiny });
+    allSprites.push({ key: "front_shiny", label: t("Frente shiny ✨"), url: data.sprites.front_shiny });
   }
   if (data.sprites?.back_shiny) {
-    allSprites.push({ key: "back_shiny", label: "Espalda shiny ✨", url: data.sprites.back_shiny });
+    allSprites.push({ key: "back_shiny", label: t("Espalda shiny ✨"), url: data.sprites.back_shiny });
   }
   if (data.sprites?.other?.showdown?.front_default) {
-    allSprites.push({ key: "showdown_front", label: "Animado pa' pelear (GIF)", url: data.sprites.other.showdown.front_default });
+    allSprites.push({ key: "showdown_front", label: t("Animado pa' pelear (GIF)"), url: data.sprites.other.showdown.front_default });
   }
   if (data.sprites?.other?.showdown?.front_shiny) {
-    allSprites.push({ key: "showdown_shiny", label: "Animado pa' pelear shiny ✨", url: data.sprites.other.showdown.front_shiny });
+    allSprites.push({ key: "showdown_shiny", label: t("Animado pa' pelear shiny ✨"), url: data.sprites.other.showdown.front_shiny });
   }
   if (data.sprites?.other?.["official-artwork"]?.front_default) {
-    allSprites.push({ key: "official", label: "Arte oficial", url: data.sprites.other["official-artwork"].front_default });
+    allSprites.push({ key: "official", label: t("Arte oficial"), url: data.sprites.other["official-artwork"].front_default });
   }
   if (data.sprites?.other?.["official-artwork"]?.front_shiny) {
-    allSprites.push({ key: "official_shiny", label: "Arte oficial shiny ✨", url: data.sprites.other["official-artwork"].front_shiny });
+    allSprites.push({ key: "official_shiny", label: t("Arte oficial shiny ✨"), url: data.sprites.other["official-artwork"].front_shiny });
   }
   if (data.sprites?.other?.home?.front_default) {
-    allSprites.push({ key: "home", label: "Modelo 3D HOME", url: data.sprites.other.home.front_default });
+    allSprites.push({ key: "home", label: t("Modelo 3D HOME"), url: data.sprites.other.home.front_default });
   }
 
   const openSpriteModal = (sprite?: SpriteItem) => {
@@ -153,7 +155,7 @@ export default function PokemonDetail() {
           className="inline-flex items-center gap-1.5 rounded-control border border-line bg-white px-4 py-2 text-sm font-bold text-ink-700 shadow-sm transition hover:border-red-200 hover:text-red-600"
         >
           <span>←</span>
-          <span>Volver 👈</span>
+          <span>{t("Volver")} 👈</span>
         </button>
         <div className="flex items-center gap-2">
           <FavoriteButton pokemonId={data.id} name={data.name} />
@@ -177,7 +179,7 @@ export default function PokemonDetail() {
             <div className="min-w-0">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-white ring-1 ring-inset ring-white/25 backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-white/90" aria-hidden="true" />
-                Pokédex #{formattedId}
+                {t("Pokédex")} #{formattedId}
               </span>
               <h1 className="mt-3 break-words text-display font-extrabold capitalize">
                 {data.name}
@@ -188,7 +190,7 @@ export default function PokemonDetail() {
                   <span className="text-white/50" aria-hidden="true">
                     •
                   </span>
-                  <span>Región de {genInfo.region}</span>
+                  <span>{t("Región de")} {genInfo.region}</span>
                 </p>
               )}
             </div>
@@ -215,8 +217,8 @@ export default function PokemonDetail() {
             <button
               type="button"
               onClick={() => openSpriteModal()}
-              title="Haz clic para ver en pantalla completa"
-              aria-label={`Ampliar la ilustración de ${data.name}`}
+              title={t("Haz clic para ver en pantalla completa")}
+              aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
               className="artwork-frame group relative mx-auto flex aspect-square w-full max-w-[360px] cursor-pointer items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
             >
               <img
@@ -226,7 +228,7 @@ export default function PokemonDetail() {
                 className="max-h-full max-w-full animate-fade-up object-contain drop-shadow-lg transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:animate-none"
               />
               <span className="pointer-events-none absolute bottom-3 right-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
-                🔍 Ver en grande
+                🔍 {t("Ver en grande")}
               </span>
             </button>
 
@@ -242,7 +244,7 @@ export default function PokemonDetail() {
                 }`}
               >
                 <span>✨</span>
-                <span>{showShiny ? "Versión normal" : "Ver variocolor (shiny)"}</span>
+                <span>{showShiny ? t("Versión normal") : t("Ver variocolor (shiny)")}</span>
               </button>
 
               {data.cries?.latest && (
@@ -250,10 +252,10 @@ export default function PokemonDetail() {
                   type="button"
                   onClick={() => playCry(data.cries?.latest)}
                   disabled={isPlayingCry}
-                  title="Escuchar sonido / grito del Pokémon"
+                  title={t("Escuchar sonido / grito del Pokémon")}
                   className="flex items-center justify-center gap-1.5 rounded-control border border-line bg-slate-100 px-4 py-2.5 text-xs font-bold text-ink-700 transition hover:bg-slate-200"
                 >
-                  <span>{isPlayingCry ? "🔊 ..." : "🔊 Grito"}</span>
+                  <span>{isPlayingCry ? "🔊 ..." : `🔊 ${t("Grito")}`}</span>
                 </button>
               )}
             </div>
@@ -262,14 +264,14 @@ export default function PokemonDetail() {
             <div className="mt-6 w-full border-t border-line-soft pt-6">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
-                  Sprites del juego
+                  {t("Sprites del juego")}
                 </p>
                 <button
                   type="button"
                   onClick={() => openSpriteModal()}
                   className="text-xs font-bold text-red-600 hover:underline"
                 >
-                  Ver en modal 🔍
+                  {t("Ver en modal")} 🔍
                 </button>
               </div>
 
@@ -285,7 +287,7 @@ export default function PokemonDetail() {
                       src={sprite.url}
                       alt={sprite.label}
                       className="h-14 w-14 object-contain transition group-hover:scale-110"
-                      title={`Clic para ver ${sprite.label}`}
+                      title={`${t("Clic para ver")} ${sprite.label}`}
                     />
                     <span className="block max-w-[60px] truncate text-[10px] font-semibold text-ink-500 group-hover:text-red-600">
                       {sprite.label}
@@ -303,7 +305,7 @@ export default function PokemonDetail() {
               <div className="rounded-card border border-amber-200/80 bg-amber-50/70 p-6 shadow-sm">
                 <p className="mb-2 flex items-center gap-1.5 text-meta font-bold uppercase tracking-wider text-amber-800">
                   <span>📖</span>
-                  <span>Entrá de la Pokédex:</span>
+                  <span>{t("Entrá de la Pokédex:")}</span>
                 </p>
                 <p className="text-body italic leading-relaxed text-ink-700">
                   &ldquo;{data.description}&rdquo;
@@ -315,23 +317,23 @@ export default function PokemonDetail() {
             <div className="glass-surface grid grid-cols-3 gap-3 rounded-card border border-line-soft bg-slate-50/80 p-6 text-center shadow-sm">
               <div>
                 <span className="block text-xs font-bold uppercase tracking-wider text-ink-500">
-                  Alto
+                  {t("Alto")}
                 </span>
                 <span className="text-value font-bold text-ink-900">
-                  {data.height ? `${data.height / 10} m` : "Desconocida"}
+                  {data.height ? `${data.height / 10} m` : t("Desconocida")}
                 </span>
               </div>
               <div>
                 <span className="block text-xs font-bold uppercase tracking-wider text-ink-500">
-                  Pesado
+                  {t("Pesado")}
                 </span>
                 <span className="text-value font-bold text-ink-900">
-                  {data.weight ? `${data.weight / 10} kg` : "Desconocido"}
+                  {data.weight ? `${data.weight / 10} kg` : t("Desconocido")}
                 </span>
               </div>
               <div>
                 <span className="block text-xs font-bold uppercase tracking-wider text-ink-500">
-                  Exp. Base
+                  {t("Exp. Base")}
                 </span>
                 <span className="text-value font-bold text-ink-900">
                   {data.base_experience ? `${data.base_experience} XP` : "N/A"}
@@ -343,16 +345,16 @@ export default function PokemonDetail() {
             <div>
               <div className="mb-2 flex items-baseline justify-between">
                 <h3 className="text-section font-bold uppercase tracking-wider text-ink-500">
-                  Stats de combate
+                  {t("Stats de combate")}
                 </h3>
                 <span className="text-sm font-semibold text-ink-700">
-                  Total: <span className="text-value font-extrabold text-red-600">{totalStats}</span>
+                  {t("Total:")} <span className="text-value font-extrabold text-red-600">{totalStats}</span>
                 </span>
               </div>
 
               <div className="space-y-2.5">
                 {(data.stats ?? []).map((s) => {
-                  const statLabel = STAT_NAMES[s.name] || s.name;
+                  const statLabel = t(STAT_NAMES[s.name] || s.name);
                   const percentage = Math.min(100, Math.round((s.base_stat / 200) * 100));
 
                   const barColor =
@@ -391,7 +393,7 @@ export default function PokemonDetail() {
             {data.abilities && data.abilities.length > 0 && (
               <div>
                 <h3 className="mb-2 text-section font-bold uppercase tracking-wider text-ink-500">
-                  Habilidades
+                  {t("Habilidades")}
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {data.abilities.map((a) => (
@@ -410,7 +412,7 @@ export default function PokemonDetail() {
             {data.moves && data.moves.length > 0 && (
               <div>
                 <h3 className="mb-2 text-section font-bold uppercase tracking-wider text-ink-500">
-                  Movimientos destacados
+                  {t("Movimientos destacados")}
                 </h3>
                 <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 scrollbar-thin">
                   {data.moves.map((m, index) => (

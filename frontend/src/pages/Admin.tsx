@@ -1,4 +1,5 @@
 import { lazy, Suspense, type CSSProperties } from "react";
+import { useLanguage } from "../i18n";
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, m } from "framer-motion";
@@ -32,24 +33,25 @@ function spriteUrl(id: number) {
 
 export default function Admin() {
   const { user, isAdmin } = useAuth();
+  const { t } = useLanguage();
 
   if (!isAdmin) {
     return (
       <div className="mx-auto mt-6 max-w-md px-4 py-2">
         <EmptyState
           icon={ShieldAlert}
-          title="Acceso restringido"
+          title={t("Acceso restringido")}
           description={
             user
-              ? "Tu cuenta no tiene permisos de admin, po."
-              : "Conéctate con una cuenta de admin pa' gestionar el sitio."
+              ? t("Tu cuenta no tiene permisos de admin, po.")
+              : t("Conéctate con una cuenta de admin pa' gestionar el sitio.")
           }
           action={
             <Link
               to={user ? "/" : "/login"}
               className="inline-block rounded-control bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700"
             >
-              {user ? "Volver a la Pokédex" : "Ir a iniciar sesión"}
+              {user ? t("Volver a la Pokédex") : t("Ir a iniciar sesión")}
             </Link>
           }
         />
@@ -63,6 +65,7 @@ export default function Admin() {
 /** Se monta solo con sesión de admin: así no dispara queries admin a otros usuarios. */
 function AdminDashboard() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { stats, isLoading: statsLoading, isError: statsError } = useAdminStats();
   const [searchParams, setSearchParams] = useSearchParams();
   const reduceMotion = useReducedMotionSafe();
@@ -118,16 +121,16 @@ function AdminDashboard() {
       <header className="mb-5">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-red-700">
           <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true" />
-          Administración
+          {t("Administración")}
         </span>
         <h1 className="mt-2 flex items-center gap-3 text-display font-extrabold text-ink-900">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-red-600 text-white shadow-soft">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </span>
-          Panel de admin
+          {t("Panel de admin")}
         </h1>
         <p className="mt-1 max-w-2xl text-body text-ink-500">
-          Hola, {user?.name}. Administra los entrenadores y sus regalones.
+          {t("Hola,")} {user?.name}. {t("Administra los entrenadores y sus regalones.")}
         </p>
       </header>
 
@@ -136,17 +139,17 @@ function AdminDashboard() {
           role="alert"
           className="glass-surface mb-5 rounded-card border border-red-200 bg-red-50/80 p-3 text-xs font-semibold text-red-700"
         >
-          No pudimos actualizar el resumen. Espera un momento o recarga la página.
+          {t("No pudimos actualizar el resumen. Espera un momento o recarga la página.")}
         </div>
       )}
 
       <section
-        aria-label="Resumen del panel"
+        aria-label={t("Resumen del panel")}
         className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4"
       >
         <StatCard
-          label="Entrenadores"
-          shortLabel="Cuentas"
+          label={t("Entrenadores")}
+          shortLabel={t("Cuentas")}
           icon={Users}
           tone="trainers"
           value={stats.total}
@@ -154,7 +157,7 @@ function AdminDashboard() {
           index={0}
         />
         <StatCard
-          label="Regalones"
+          label={t("Regalones")}
           icon={Star}
           tone="gifts"
           value={stats.favorites}
@@ -162,8 +165,8 @@ function AdminDashboard() {
           index={1}
         />
         <StatCard
-          label="Regalón reciente"
-          shortLabel="Reciente"
+          label={t("Regalón reciente")}
+          shortLabel={t("Reciente")}
           icon={Clock}
           tone="recent"
           loading={statsLoading}
@@ -182,12 +185,12 @@ function AdminDashboard() {
               </p>
             </div>
           ) : (
-            <p className="mt-1 text-lg font-extrabold text-ink-500">Sin regalones</p>
+            <p className="mt-1 text-lg font-extrabold text-ink-500">{t("Sin regalones")}</p>
           )}
         </StatCard>
         <StatCard
-          label="Recuperaciones"
-          shortLabel="Recup."
+          label={t("Recuperaciones")}
+          shortLabel={t("Recup.")}
           icon={KeyRound}
           tone="recovery"
           value={stats.pendingResets}

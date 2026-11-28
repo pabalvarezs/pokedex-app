@@ -1,4 +1,5 @@
 import { getBadgeBgColor, getTypeBadge } from "../utils/pokemon";
+import { useLanguage } from "../i18n";
 import TypeIcon from "./TypeIcon";
 
 export type TypeBadgeSize = "xs" | "sm" | "md" | "lg";
@@ -39,6 +40,8 @@ export default function TypeBadge({
   prefix,
 }: Props) {
   const info = getTypeBadge(type);
+  const { localizedName } = useLanguage();
+  const label = localizedName("type", type, info.es);
   const dimensions = SIZES[size];
 
   const chipStyle = selected
@@ -58,7 +61,7 @@ export default function TypeBadge({
     <>
       {showIcon && <TypeIcon type={type} className={`${dimensions.icon} shrink-0`} />}
       <span className="leading-none">
-        {prefix ? `${prefix} ${info.es}` : info.es}
+        {prefix ? `${prefix} ${label}` : label}
       </span>
     </>
   );

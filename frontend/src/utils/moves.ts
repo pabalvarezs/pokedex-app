@@ -7,6 +7,8 @@
  * Clave canónica: slug inglés de PokéAPI. Los nombres en español (incluidas
  * las variantes con `/`) se resuelven mediante ALIAS.
  */
+import { effectFor, getRuntimeLanguage } from "../i18n/runtime";
+
 export type MoveCategory = "fisico" | "especial" | "estado";
 
 /** Fila compacta: nombre, tipo, clase, potencia, precisión, PP y descripción. */
@@ -2073,5 +2075,18 @@ function toMoveKey(name: string): string {
 /** Devuelve los datos de un movimiento a partir de su slug o nombre. */
 export function getMoveInfo(name: string): MoveRow | undefined {
   const key = toMoveKey(name);
-  return MOVES_ES[key] ?? MOVES_ES[MOVE_NAME_ALIASES[key]];
+  const row = MOVES_ES[key] ?? MOVES_ES[MOVE_NAME_ALIASES[key]];
+  if (!row) return undefined;
+  // En inglés se prefiere el texto oficial de PokéAPI; en español se conserva WikiDex.
+  if (getRuntimeLanguage() !== "en") return row;
+  const [label, type, category, power, accuracy, pp, description] = row;
+  return [
+    label,
+    type,
+    category,
+    power,
+    accuracy,
+    pp,
+    effectFor("move", key, description) ?? description,
+  ];
 }

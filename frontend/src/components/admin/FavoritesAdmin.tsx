@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLanguage } from "../../i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, m } from "framer-motion";
 import { Plus, SearchX, Star } from "lucide-react";
@@ -26,6 +27,7 @@ import { useViewMode } from "../../features/admin/hooks/useViewMode";
 
 export default function FavoritesAdmin() {
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
 
   const usersQuery = useQuery({
     queryKey: ["admin", "users"],
@@ -78,7 +80,7 @@ export default function FavoritesAdmin() {
         : adminCreateFavorite(values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "favorites"] });
-      toast.success(editing ? "Regalón actualizado" : "Regalón creado");
+      toast.success(editing ? t("Regalón actualizado") : t("Regalón creado"));
       closeForm();
     },
     onError: (error) => setFormError(getApiErrorMessage(error)),
@@ -88,7 +90,7 @@ export default function FavoritesAdmin() {
     mutationFn: (favorite: AdminFavorite) => adminDeleteFavorite(favorite.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "favorites"] });
-      toast.success("Regalón eliminado");
+      toast.success(t("Regalón eliminado"));
       setDeleteTarget(null);
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
@@ -111,7 +113,7 @@ export default function FavoritesAdmin() {
   }, [debouncedSearch, favorites, trainer]);
 
   const ownerName = (favorite: AdminFavorite) =>
-    usersByUsername.get(favorite.userId)?.name ?? "Cuenta eliminada";
+    usersByUsername.get(favorite.userId)?.name ?? t("Cuenta eliminada");
 
   const loading = usersQuery.isLoading || favoritesQuery.isLoading;
   const hasError = usersQuery.isError || favoritesQuery.isError;
@@ -124,13 +126,13 @@ export default function FavoritesAdmin() {
   return (
     <section>
       <AdminSectionHeader
-        title="Regalones del sitio"
+        title={t("Regalones del sitio")}
         description={
           loading
-            ? "Cargando la colección de todos los entrenadores…"
-            : `${favorites.length} regalón${
-                favorites.length === 1 ? "" : "es"
-              } guardado${favorites.length === 1 ? "" : "s"} entre todos los entrenadores.`
+            ? t("Cargando la colección de todos los entrenadores…")
+            : `${favorites.length} ${t(
+                favorites.length === 1 ? "regalón guardado" : "regalones guardados"
+              )} ${t("entre todos los entrenadores")}.`
         }
         actions={
           <button
@@ -140,7 +142,7 @@ export default function FavoritesAdmin() {
             className="btn-accent focus-accent inline-flex items-center justify-center gap-2 rounded-control px-4 py-2.5 text-sm font-bold shadow-sm transition duration-150 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Nuevo regalón
+            {t("Nuevo regalón")}
           </button>
         }
       />
@@ -150,7 +152,7 @@ export default function FavoritesAdmin() {
           role="alert"
           className="glass-surface rounded-card border border-red-200 bg-red-50/80 p-4 text-sm font-semibold text-red-700"
         >
-          No pudimos cargar los regalones. Revisa tu sesión e inténtalo de nuevo.
+          {t("No pudimos cargar los regalones. Revisa tu sesión e inténtalo de nuevo.")}
           <button
             type="button"
             onClick={() => {
@@ -159,7 +161,7 @@ export default function FavoritesAdmin() {
             }}
             className="focus-accent ml-2 underline decoration-2 underline-offset-2"
           >
-            Reintentar
+            {t("Reintentar")}
           </button>
         </div>
       ) : (
@@ -189,8 +191,8 @@ export default function FavoritesAdmin() {
             <EmptyState
               icon={Star}
               tone="gifts"
-              title="Todavía no hay regalones"
-              description="Agrega el primero y aparecerá en la colección del entrenador."
+              title={t("Todavía no hay regalones")}
+              description={t("Agrega el primero y aparecerá en la colección del entrenador.")}
               action={
                 <button
                   type="button"
@@ -199,7 +201,7 @@ export default function FavoritesAdmin() {
                   className="btn-accent focus-accent inline-flex items-center gap-2 rounded-control px-4 py-2.5 text-sm font-bold shadow-sm transition duration-150 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  Crear el primer regalón
+                  {t("Crear el primer regalón")}
                 </button>
               }
             />
@@ -207,15 +209,15 @@ export default function FavoritesAdmin() {
             <EmptyState
               icon={SearchX}
               tone="gifts"
-              title="No pillamos regalones con ese filtro"
-              description="Prueba con otro nombre, número de Pokédex o entrenador."
+              title={t("No pillamos regalones con ese filtro")}
+              description={t("Prueba con otro nombre, número de Pokédex o entrenador.")}
               action={
                 <button
                   type="button"
                   onClick={clearFilters}
                   className="focus-accent rounded-control bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 transition duration-150 hover:bg-slate-200"
                 >
-                  Limpiar filtros
+                  {t("Limpiar filtros")}
                 </button>
               }
             />

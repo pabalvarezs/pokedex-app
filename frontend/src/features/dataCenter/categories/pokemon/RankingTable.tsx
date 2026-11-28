@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import PokemonArtwork from "../../../../components/PokemonArtwork";
 import TypeBadge from "../../../../components/TypeBadge";
+import { useLanguage } from "../../../../i18n";
 import { formatNumber } from "../../lib/format";
 import type { RankEntry } from "../../lib/types";
 
@@ -22,6 +23,7 @@ export default function RankingTable({
   accent,
   unit,
 }: Props) {
+  const { t } = useLanguage();
   return (
     <article className="glass-surface overflow-hidden rounded-card border border-line shadow-soft">
       <header className="flex items-center gap-2 border-b border-line-soft px-3 py-2.5">
@@ -35,13 +37,13 @@ export default function RankingTable({
           {title}
         </h3>
         <span className="ml-auto text-[10px] font-bold text-ink-500">
-          {entries.length} {entries.length === 1 ? "fila" : "filas"}
+          {entries.length} {t(entries.length === 1 ? "fila" : "filas")}
         </span>
       </header>
 
       {entries.length === 0 ? (
         <p className="px-3 py-6 text-center text-xs font-semibold text-ink-500">
-          Sin datos con estos filtros.
+          {t("Sin datos con estos filtros.")}
         </p>
       ) : (
         <div className="max-h-[420px] overflow-auto">
@@ -50,10 +52,10 @@ export default function RankingTable({
             <thead className="sticky top-0 z-10 bg-white/95 text-[10px] uppercase tracking-wider text-ink-500 backdrop-blur">
               <tr>
                 <th scope="col" className="px-2 py-2 text-center">#</th>
-                <th scope="col" className="px-2 py-2">Pokémon</th>
-                <th scope="col" className="hidden px-2 py-2 sm:table-cell">Tipo</th>
+                <th scope="col" className="px-2 py-2">{t("Pokémon")}</th>
+                <th scope="col" className="hidden px-2 py-2 sm:table-cell">{t("Tipo")}</th>
                 <th scope="col" className="px-2 py-2 text-right">
-                  {unit ? `Valor (${unit})` : "Valor"}
+                  {unit ? `${t("Valor")} (${unit})` : t("Valor")}
                 </th>
               </tr>
             </thead>
@@ -80,8 +82,8 @@ export default function RankingTable({
                         </span>
                         <span className="block text-[10px] text-ink-500">
                           #{String(entry.id).padStart(3, "0")}
-                          {entry.tied ? " · empatado" : ""}
-                          {entry.isDefault ? "" : " · variante"}
+                          {entry.tied ? ` · ${t("empatado")}` : ""}
+                          {entry.isDefault ? "" : ` · ${t("variante")}`}
                         </span>
                       </span>
                     </Link>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLanguage } from "../../../i18n";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Hash, Star, User } from "lucide-react";
@@ -40,6 +41,7 @@ export default function FavoriteFormDrawer({
   onSubmit,
 }: Props) {
   const [shake, setShake] = useState(false);
+  const { t } = useLanguage();
   const {
     control,
     handleSubmit,
@@ -79,11 +81,11 @@ export default function FavoriteFormDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={favorite ? `Editar a ${favorite.name}` : "Nuevo regalón"}
+      title={favorite ? t("Editar a") + " " + favorite.name : t("Nuevo regalón")}
       subtitle={
         favorite
-          ? "Los cambios se reflejan al instante en la Pokédex."
-          : "Agrega un Pokémon a la colección de un entrenador."
+          ? t("Los cambios se reflejan al instante en la Pokédex.")
+          : t("Agrega un Pokémon a la colección de un entrenador.")
       }
       footer={
         <>
@@ -92,7 +94,7 @@ export default function FavoriteFormDrawer({
             onClick={onClose}
             className="focus-accent rounded-control bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 transition duration-150 hover:bg-slate-200"
           >
-            Cancelar
+            {t("Cancelar")}
           </button>
           <button
             type="submit"
@@ -106,7 +108,7 @@ export default function FavoriteFormDrawer({
                 className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white motion-reduce:animate-none"
               />
             )}
-            {pending ? "Guardando…" : favorite ? "Guardar cambios" : "Crear regalón"}
+            {pending ? t("Guardando…") : favorite ? t("Guardar cambios") : t("Crear regalón")}
           </button>
         </>
       }
@@ -132,7 +134,7 @@ export default function FavoriteFormDrawer({
               {isValidId ? (
                 <PokemonArtwork
                   id={pokemonId}
-                  name={name || `Pokémon #${pokemonId}`}
+                  name={name || `${t("Pokémon #")}${pokemonId}`}
                   src={artworkUrl(pokemonId)}
                   className="h-12 w-12 object-contain"
                 />
@@ -141,8 +143,7 @@ export default function FavoriteFormDrawer({
               )}
             </span>
             <p className="text-xs leading-relaxed text-ink-500">
-              Escribe el número de la Pokédex y el nombre con el que aparecerá en
-              los regalones.
+              {t("Escribe el número de la Pokédex y el nombre con el que aparecerá en los regalones.")}
             </p>
           </div>
         )}
@@ -152,16 +153,16 @@ export default function FavoriteFormDrawer({
           name="userId"
           render={({ field, fieldState }) => (
             <FormSelect
-              label="Entrenador"
+              label={t("Entrenador")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
-              placeholder="Selecciona uno…"
+              placeholder={t("Selecciona uno…")}
               options={users.map((user) => ({
                 value: user.username,
                 label: `${user.name} (@${user.username})`,
               }))}
-              error={fieldState.error?.message}
+              error={fieldState.error?.message ? t(fieldState.error.message) : undefined}
             />
           )}
         />
@@ -171,7 +172,7 @@ export default function FavoriteFormDrawer({
           name="pokemonId"
           render={({ field, fieldState }) => (
             <FormTextField
-              label="Número de Pokédex"
+              label={t("Número de Pokédex")}
               type="number"
               min={1}
               value={Number.isNaN(field.value) ? "" : field.value}
@@ -180,9 +181,9 @@ export default function FavoriteFormDrawer({
                 field.onChange(raw === "" ? Number.NaN : Number(raw));
               }}
               onBlur={field.onBlur}
-              placeholder="ej: 147"
+              placeholder={t("ej: 147")}
               icon={<Hash className="h-4 w-4" aria-hidden="true" />}
-              error={fieldState.error?.message}
+              error={fieldState.error?.message ? t(fieldState.error.message) : undefined}
             />
           )}
         />
@@ -192,14 +193,14 @@ export default function FavoriteFormDrawer({
           name="name"
           render={({ field, fieldState }) => (
             <FormTextField
-              label="Nombre del regalón"
+              label={t("Nombre del regalón")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
-              placeholder="ej: dratini"
+              placeholder={t("ej: dratini")}
               icon={<User className="h-4 w-4" aria-hidden="true" />}
-              hint="Se muestra en la colección y en el panel."
-              error={fieldState.error?.message}
+              hint={t("Se muestra en la colección y en el panel.")}
+              error={fieldState.error?.message ? t(fieldState.error.message) : undefined}
             />
           )}
         />

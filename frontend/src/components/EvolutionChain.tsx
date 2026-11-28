@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { EvolutionStage } from "../services/api";
 import { usePokemonPreviews } from "../hooks/usePokemonPreviews";
 import { getTypeBadge } from "../utils/pokemon";
+import { useLanguage } from "../i18n";
 import TypeBadge from "./TypeBadge";
 import PokemonArtwork from "./PokemonArtwork";
 
@@ -31,6 +32,7 @@ function typeTint(types?: string[]) {
 }
 
 function StageLabel({ index, stage }: { index: number; stage: EvolutionStage }) {
+  const { t } = useLanguage();
   const isBranch = stage.members.length > 1;
 
   return (
@@ -42,11 +44,11 @@ function StageLabel({ index, stage }: { index: number; stage: EvolutionStage }) 
             : "border-line bg-white text-ink-500"
         }`}
       >
-        <span>Etapa {index + 1}</span>
+        <span>{t("Etapa")} {index + 1}</span>
         {isBranch && (
           <>
             <span aria-hidden="true" className="h-1 w-1 rounded-full bg-violet-400" />
-            <span>{stage.members.length} ramas</span>
+            <span>{stage.members.length} {t("ramas")}</span>
           </>
         )}
       </span>
@@ -55,6 +57,7 @@ function StageLabel({ index, stage }: { index: number; stage: EvolutionStage }) 
 }
 
 function EvolutionConnector({ nextStage }: { nextStage: EvolutionStage }) {
+  const { t } = useLanguage();
   const isBranch = nextStage.members.length > 1;
   const condition = !isBranch ? nextStage.members[0]?.condition : undefined;
   const level = levelFromCondition(condition);
@@ -96,14 +99,14 @@ function EvolutionConnector({ nextStage }: { nextStage: EvolutionStage }) {
             <circle cx="18" cy="17" r="2.2" />
             <path d="M8.2 5h3.8a2 2 0 0 1 2 2v8a2 2 0 0 1 2 2h-.2" />
           </svg>
-          Elige rama
+          {t("Elige rama")}
         </span>
       ) : condition ? (
         <span
           title={condition}
           className="block max-w-[180px] rounded-full border border-red-100 bg-white px-2 py-1 text-center text-[9px] font-black uppercase tracking-wide text-red-600 shadow-sm md:max-w-[92px]"
         >
-          {level ? `Nv. ${level}` : "Evoluciona"}
+          {level ? `${t("Nv.")} ${level}` : t("Evoluciona")}
         </span>
       ) : null}
     </div>
@@ -117,7 +120,8 @@ interface EvolutionCardProps {
 }
 
 function EvolutionCard({ member, isCurrent, types }: EvolutionCardProps) {
-  const name = prettyName(member.name);
+  const { t, localizedName } = useLanguage();
+  const name = localizedName("pokemon", member.name, prettyName(member.name));
   const tint = typeTint(types);
 
   return (
@@ -126,8 +130,8 @@ function EvolutionCard({ member, isCurrent, types }: EvolutionCardProps) {
       aria-current={isCurrent ? "page" : undefined}
       title={
         isCurrent
-          ? `${name} (estás viendo esta ficha)`
-          : `Ver la ficha de ${name}`
+          ? `${name} (${t("estás viendo esta ficha")})`
+          : `${t("Ver la ficha de")} ${name}`
       }
       className={`group relative flex h-[264px] w-[188px] shrink-0 flex-col overflow-hidden rounded-card border bg-surface text-center transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:h-[280px] ${
         isCurrent
@@ -154,7 +158,7 @@ function EvolutionCard({ member, isCurrent, types }: EvolutionCardProps) {
 
         {isCurrent && (
           <span className="absolute right-2 top-2 z-10 rounded-full bg-red-600 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white shadow-sm">
-            Aquí
+            {t("Aquí")}
           </span>
         )}
 
@@ -182,7 +186,7 @@ function EvolutionCard({ member, isCurrent, types }: EvolutionCardProps) {
             })
           ) : (
             <span className="text-[9px] font-semibold uppercase tracking-wide text-ink-500/70">
-              Tipo no disponible
+              {t("Tipo no disponible")}
             </span>
           )}
         </div>
@@ -206,12 +210,12 @@ function EvolutionCard({ member, isCurrent, types }: EvolutionCardProps) {
                 <path d="M12 3v18" />
                 <path d="m7 8 5-5 5 5" />
               </svg>
-              <span className="line-clamp-2">{member.condition}</span>
+              <span className="line-clamp-2">{t(member.condition)}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-ink-500">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-300" />
-              Primera etapa
+              {t("Primera etapa")}
             </span>
           )}
         </div>
@@ -221,7 +225,7 @@ function EvolutionCard({ member, isCurrent, types }: EvolutionCardProps) {
         aria-hidden="true"
         className="pointer-events-none absolute bottom-1.5 right-2 flex translate-y-1 items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-red-600 opacity-0 shadow-sm transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transform-none"
       >
-        Abrir
+        {t("Abrir")}
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -240,6 +244,7 @@ function EvolutionCard({ member, isCurrent, types }: EvolutionCardProps) {
 }
 
 export default function EvolutionChain({ stages, currentId }: EvolutionChainProps) {
+  const { t, localizedName } = useLanguage();
   const memberIds = stages.flatMap((stage) => stage.members.map((member) => member.id));
   const totalMembers = memberIds.length;
   const { previews } = usePokemonPreviews(totalMembers > 1 ? memberIds : []);
@@ -257,7 +262,7 @@ export default function EvolutionChain({ stages, currentId }: EvolutionChainProp
         <div>
           <span className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-red-100 bg-red-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-red-700">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-red-500" />
-            Línea evolutiva
+            {t("Línea evolutiva")}
           </span>
           <h2
             id="evolution-title"
@@ -266,22 +271,22 @@ export default function EvolutionChain({ stages, currentId }: EvolutionChainProp
             <span aria-hidden="true" className="text-2xl sm:text-3xl">
               🧬
             </span>
-            Cadena de evolución
+            {t("Cadena de evolución")}
           </h2>
           <p className="mt-1 text-sm text-ink-500">
             {totalMembers > 1
-              ? "Toca un Pokémon pa' abrir su ficha."
-              : "Este Pokémon no evoluciona, po."}
+              ? t("Toca un Pokémon pa' abrir su ficha.")
+              : t("Este Pokémon no evoluciona, po.")}
           </p>
         </div>
 
         {totalMembers > 1 && (
           <div className="flex flex-wrap items-center gap-2 pr-0.5 text-[11px] font-bold text-ink-500">
             <span className="rounded-full border border-line bg-white px-2.5 py-1">
-              {stages.length} {stages.length === 1 ? "etapa" : "etapas"}
+              {stages.length} {stages.length === 1 ? t("etapa") : t("etapas")}
             </span>
             <span className="rounded-full border border-line bg-white px-2.5 py-1">
-              {totalMembers} especies
+              {totalMembers} {t("especies")}
             </span>
             {hasBranches && (
               <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-700">
@@ -300,7 +305,7 @@ export default function EvolutionChain({ stages, currentId }: EvolutionChainProp
                   <circle cx="18" cy="17" r="2.2" />
                   <path d="M8.2 5h3.8a2 2 0 0 1 2 2v8a2 2 0 0 1 2 2h-.2" />
                 </svg>
-                Cadena ramificada
+                {t("Cadena ramificada")}
               </span>
             )}
           </div>
@@ -317,24 +322,23 @@ export default function EvolutionChain({ stages, currentId }: EvolutionChainProp
             <div className="artwork-frame flex h-36 w-36 shrink-0 items-center justify-center rounded-card border border-line-soft p-3 shadow-sm">
               <PokemonArtwork
                 id={currentId}
-                name={current ? prettyName(current.name) : "Pokémon"}
+                name={current ? localizedName("pokemon", current.name, prettyName(current.name)) : t("Pokémon")}
                 priority
                 className="h-28 w-28 object-contain drop-shadow-md"
               />
             </div>
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-ink-500">
-                Sin evolución
+                {t("Sin evolución")}
               </span>
               <h3 className="mt-2 text-lg font-black capitalize text-ink-900 sm:text-xl">
-                {current ? prettyName(current.name) : "Este Pokémon"}
+                {current ? localizedName("pokemon", current.name, prettyName(current.name)) : t("Este Pokémon")}
               </h3>
               <p className="mt-1 text-sm font-semibold text-ink-700">
-                {current ? prettyName(current.name) : "Este Pokémon"} no evoluciona.
+                {current ? localizedName("pokemon", current.name, prettyName(current.name)) : t("Este Pokémon")} {t("no evoluciona.")}
               </p>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-500">
-                Esta especie mantiene su forma durante toda la aventura. No hay
-                etapas previas ni posteriores registradas en la Pokédex.
+                {t("Esta especie mantiene su forma durante toda la aventura. No hay etapas previas ni posteriores registradas en la Pokédex.")}
               </p>
             </div>
           </div>

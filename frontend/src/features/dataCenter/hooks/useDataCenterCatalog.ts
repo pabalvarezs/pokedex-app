@@ -6,6 +6,7 @@ import {
   getDataCenterCatalogStatus,
   refreshDataCenterCatalog,
 } from "../../../services/api";
+import { translate } from "../../../i18n/runtime";
 import type { CatalogCategory, CatalogQuery } from "../lib/types";
 
 export const DATA_CENTER_CATALOG_KEY = [
@@ -77,7 +78,7 @@ export function useDataCenterCatalogItem(
     queryKey: [...DATA_CENTER_CATALOG_KEY, category, "item", group, id],
     queryFn: async () => {
       if (group === null || id === null) {
-        throw new Error("No se ha seleccionado ningún recurso");
+        throw new Error(translate("No se ha seleccionado ningún recurso"));
       }
       return getDataCenterCatalogItem(category, group, id);
     },

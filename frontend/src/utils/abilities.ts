@@ -8,6 +8,8 @@
  * español (`espesura`), para funcionar tanto con la traducción que ya envía
  * el backend como con el `slug` aditivo del payload.
  */
+import { effectFor, getRuntimeLanguage } from "../i18n/runtime";
+
 export const ABILITY_DESCRIPTIONS_ES: Record<string, string> = {
   "abalorio-debacle": "Reduce la defensa especial de todos los demás Pokémon con el poder de sus abalorios malditos.",
   "absorbe-agua": "Si lo alcanza un movimiento de tipo Agua, recupera PS en vez de sufrir daño.",
@@ -710,9 +712,12 @@ function toAbilityKey(name: string): string {
     .replace(/^-|-$/g, "");
 }
 
-/** Devuelve la descripción en español de una habilidad, si existe. */
+/** Devuelve la descripción de una habilidad en el idioma activo, si existe. */
 export function getAbilityDescription(name: string): string | undefined {
-  return ABILITY_DESCRIPTIONS_ES[toAbilityKey(name)];
+  const key = toAbilityKey(name);
+  const spanish = ABILITY_DESCRIPTIONS_ES[key];
+  if (getRuntimeLanguage() !== "en") return spanish;
+  return effectFor("ability", key, spanish);
 }
 
 /** Devuelve los efectos fuera de combate de una habilidad, si tiene. */

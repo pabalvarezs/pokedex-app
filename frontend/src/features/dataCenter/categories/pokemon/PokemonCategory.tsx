@@ -3,6 +3,7 @@ import { RefreshCw, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { getApiErrorMessage } from "../../../../services/api";
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import {
   DataCenterEmpty,
   DataCenterError,
@@ -31,6 +32,7 @@ const ACCENTS = {
 } as const;
 
 export default function PokemonCategory() {
+  const { t, localizedName } = useLanguage();
   const [filters, setFilters] = useState<PokemonDataCenterFilters>(INITIAL_FILTERS);
   const queryFilters = useMemo(
     () => ({
@@ -62,12 +64,12 @@ export default function PokemonCategory() {
     const refreshing = Boolean(status?.refreshing);
     if (wasRefreshing.current && !refreshing) {
       if (status?.lastError) {
-        toast.error("No se pudo actualizar el dataset", {
+        toast.error(t("No se pudo actualizar el dataset"), {
           description: status.lastError,
         });
       } else if (status?.generatedAt) {
-        toast.success("Dataset actualizado", {
-          description: `${formatNumber(status.count)} Pokémon · ${formatDate(status.generatedAt)}`,
+        toast.success(t("Dataset actualizado"), {
+          description: `${formatNumber(status.count)} ${t("Pokémon")} · ${formatDate(status.generatedAt)}`,
         });
       }
     }
@@ -77,12 +79,14 @@ export default function PokemonCategory() {
   const handleRefresh = () => {
     refresh.mutate(undefined, {
       onSuccess: () => {
-        toast.info("Actualización iniciada", {
-          description: "Puede tardar un minuto; los datos actuales siguen disponibles.",
+        toast.info(t("Actualización iniciada"), {
+          description: t(
+            "Puede tardar un minuto; los datos actuales siguen disponibles."
+          ),
         });
       },
       onError: (err) => {
-        toast.error(getApiErrorMessage(err, "No se pudo iniciar la actualización."));
+        toast.error(getApiErrorMessage(err, t("No se pudo iniciar la actualización.")));
       },
     });
   };
@@ -92,7 +96,7 @@ export default function PokemonCategory() {
   if (isError || !data) {
     return (
       <DataCenterError
-        message={getApiErrorMessage(error, "No se pudo cargar el dataset de Pokémon.")}
+        message={getApiErrorMessage(error, t("No se pudo cargar el dataset de Pokémon."))}
         onRetry={() => void refetch()}
       />
     );
@@ -106,24 +110,33 @@ export default function PokemonCategory() {
   const selectedTypes = filters.types ?? [];
   const typeFilterText = (() => {
     if (selectedTypes.length === 0) {
-      return meta.type ? ` · tipo ${getTypeBadge(meta.type).es}` : "";
+      return meta.type
+        ? ` · ${t("tipo")} ${localizedName("type", meta.type, getTypeBadge(meta.type).es)}`
+        : "";
     }
-    const labels = selectedTypes.map((type) => getTypeBadge(type).es).join(", ");
+    const labels = selectedTypes
+      .map((type) => localizedName("type", type, getTypeBadge(type).es))
+      .join(", ");
     return (filters.typeMode ?? "include") === "include"
-      ? ` · tipos ${labels}`
-      : ` · sin tipos ${labels}`;
+      ? ` · ${t("tipos")} ${labels}`
+      : ` · ${t("sin tipos")} ${labels}`;
   })();
   const selectedGenerations = filters.generations ?? [];
   const generationFilterText = (() => {
     if (selectedGenerations.length === 0) {
-      return meta.generation ? ` · generación ${meta.generation}` : "";
+      return meta.generation
+        ? ` · ${t("generación")} ${meta.generation}`
+        : "";
     }
     const labels = selectedGenerations
-      .map((id) => GENERATIONS.find((g) => g.id === id)?.name ?? `Gen ${id}`)
+      .map(
+        (id) =>
+          GENERATIONS.find((g) => g.id === id)?.name ?? `${t("Gen")} ${id}`
+      )
       .join(", ");
     return (filters.genMode ?? "include") === "include"
-      ? ` · generaciones ${labels}`
-      : ` · sin generaciones ${labels}`;
+      ? ` · ${t("generaciones")} ${labels}`
+      : ` · ${t("sin generaciones")} ${labels}`;
   })();
 
   return (
@@ -132,31 +145,34 @@ export default function PokemonCategory() {
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-red-700">
             <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true" />
-            Estadísticas internas
+            {t("Estadísticas internas")}
           </span>
           <h2 className="mt-2 flex items-center gap-3 text-display font-extrabold text-ink-900">
             <span
               className="h-8 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-red-600 to-amber-400"
               aria-hidden="true"
             />
-            Rankings de Pokémon
+            {t("Rankings de Pokémon")}
           </h2>
           <p className="mt-1 max-w-2xl text-body text-ink-500">
-            {formatNumber(meta.filtered)} de {formatNumber(meta.total)} Pokémon
+            {formatNumber(meta.filtered)} {t("de")} {formatNumber(meta.total)} Pokémon
             {typeFilterText}
             {generationFilterText}
-            {meta.includeVariants ? " · con variantes" : " · solo forma por defecto"}
-            {" · actualizado "}
+            {meta.includeVariants
+              ? ` · ${t("con variantes")}`
+              : ` · ${t("solo forma por defecto")}`}
+            {" · "}
+            {t("actualizado")}{" "}
             {formatDate(status?.generatedAt ?? meta.generatedAt)}
           </p>
           {isPolling && (
             <p className="mt-1 text-[11px] font-bold text-amber-700" role="status">
-              Actualizando en segundo plano… los datos actuales siguen disponibles.
+              {t("Actualizando en segundo plano… los datos actuales siguen disponibles.")}
             </p>
           )}
           {!isPolling && status?.lastError && (
             <p className="mt-1 text-[11px] font-bold text-red-700" role="alert">
-              Última actualización fallida: {status.lastError}
+              {t("Última actualización fallida:")} {status.lastError}
             </p>
           )}
         </div>
@@ -173,7 +189,7 @@ export default function PokemonCategory() {
             className={cn("h-4 w-4", busy && "motion-safe:animate-spin")}
             aria-hidden="true"
           />
-          {busy ? "Actualizando…" : "Actualizar datos"}
+          {busy ? t("Actualizando…") : t("Actualizar datos")}
         </button>
       </header>
 
@@ -185,11 +201,11 @@ export default function PokemonCategory() {
         <>
           <RecordCards records={records} />
 
-          <section aria-label="Rankings por estadística base">
+          <section aria-label={t("Rankings por estadística base")}>
             <div className="mb-3 flex items-center gap-2">
               <Trophy className="h-4 w-4 text-amber-600" aria-hidden="true" />
               <h2 className="text-sm font-black text-ink-900">
-                Top {meta.limit} por estadística base
+                {t("Top")} {meta.limit} {t("por estadística base")}
               </h2>
             </div>
             <p className="mb-3 text-[11px] text-ink-500">{meta.tiesPolicy}</p>
@@ -197,7 +213,7 @@ export default function PokemonCategory() {
               {RANKING_KEYS.map((key) => (
                 <RankingTable
                   key={key}
-                  title={RANKING_LABELS[key]}
+                  title={t(RANKING_LABELS[key])}
                   entries={rankings[key]}
                   icon={Trophy}
                   accent={ACCENTS[key]}

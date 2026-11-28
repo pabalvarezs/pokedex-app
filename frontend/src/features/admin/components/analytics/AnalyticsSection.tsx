@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../../../../i18n";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, ChevronDown } from "lucide-react";
 import {
@@ -25,6 +26,7 @@ export default function AnalyticsSection() {
   const [open, setOpen] = useState(true);
   const [range, setRange] = useState<RangeDays>(30);
   const [allTrainersOpen, setAllTrainersOpen] = useState(false);
+  const { t } = useLanguage();
 
   const usersQuery = useQuery({
     queryKey: ["admin", "users"],
@@ -50,7 +52,7 @@ export default function AnalyticsSection() {
     usersQuery.isError || favoritesQuery.isError || resetsQuery.isError;
 
   return (
-    <section aria-label="Analíticas del panel" className="relative z-10 mb-5">
+    <section aria-label={t("Analíticas del panel")} className="relative z-10 mb-5">
       <div className="glass-surface overflow-hidden rounded-card border border-line shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
           <button
@@ -65,10 +67,10 @@ export default function AnalyticsSection() {
             </span>
             <span className="min-w-0">
               <span className="block text-sm font-extrabold text-ink-900">
-                Analíticas
+                {t("Analíticas")}
               </span>
               <span className="block truncate text-[11px] text-ink-500">
-                Lo que pasa en la Pokédex, en números
+                {t("Lo que pasa en la Pokédex, en números")}
               </span>
             </span>
             <ChevronDown
@@ -85,7 +87,7 @@ export default function AnalyticsSection() {
           <div id="analytics-content" className="border-t border-line-soft p-4">
             {isError ? (
               <div role="alert" className="text-xs font-semibold text-red-700">
-                No pudimos juntar las cifras. Revisa tu sesión e inténtalo de nuevo.
+                {t("No pudimos juntar las cifras. Revisa tu sesión e inténtalo de nuevo.")}
                 <button
                   type="button"
                   onClick={() => {
@@ -95,7 +97,7 @@ export default function AnalyticsSection() {
                   }}
                   className="focus-accent ml-2 underline decoration-2 underline-offset-2"
                 >
-                  Reintentar
+                  {t("Reintentar")}
                 </button>
               </div>
             ) : loading ? (
@@ -108,8 +110,8 @@ export default function AnalyticsSection() {
               <EmptyState
                 icon={BarChart3}
                 tone="gifts"
-                title="Todavía no hay datos para graficar"
-                description="Cuando se creen entrenadores y se guarden regalones, las cifras aparecerán acá."
+                title={t("Todavía no hay datos para graficar")}
+                description={t("Cuando se creen entrenadores y se guarden regalones, las cifras aparecerán acá.")}
               />
             ) : (
               <div className="grid animate-fade-up gap-4 lg:grid-cols-2">

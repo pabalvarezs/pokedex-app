@@ -1,6 +1,9 @@
+import { useLanguage } from "../../i18n";
 import { PokeballIcon } from "./icons";
 
 export default function SiteFooter() {
+  const { t } = useLanguage();
+
   return (
     <footer className="mt-8 border-t border-white/60 bg-white/35 backdrop-blur-sm">
       {/* pb-20 en móvil y pr-24 en escritorio reservan la esquina del botón
@@ -13,12 +16,12 @@ export default function SiteFooter() {
           <p className="text-xs font-extrabold tracking-wide text-ink-900">
             PokeChile
             <span className="ml-1.5 font-medium text-ink-500">
-              · Hecho con cariño en Chile
+              {t("· Hecho con cariño en Chile")}
             </span>
           </p>
         </div>
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-500">
-          Pokédex a la chilena
+          {t("Pokédex a la chilena")}
         </p>
       </div>
     </footer>

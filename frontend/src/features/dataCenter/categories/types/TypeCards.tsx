@@ -1,5 +1,6 @@
 import { useRef, useState, type FocusEvent, type MouseEvent } from "react";
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import TypeIcon from "../../../../components/TypeIcon";
 import { getTypeBadge } from "../../../../utils/pokemon";
 import { MOVE_CLASSES_ES } from "../../../../utils/moves";
@@ -49,6 +50,7 @@ interface Props {
 
 /** Tarjetas rectangulares de tipo con Poké Ball propia y datos por tipo. */
 export default function TypeCards({ types }: Props) {
+  const { t, localizedName } = useLanguage();
   const [open, setOpen] = useState<{
     anchor: PopoverAnchor;
     type: TypeMatrixType;
@@ -87,7 +89,7 @@ export default function TypeCards({ types }: Props) {
   };
 
   return (
-    <section aria-label="Tarjetas de tipos">
+    <section aria-label={t("Tarjetas de tipos")}>
       <ul className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-7 lg:grid-cols-4 lg:gap-x-6">
         {types.map((type) => {
           const badge = getTypeBadge(type.slug);
@@ -121,10 +123,10 @@ export default function TypeCards({ types }: Props) {
                       className="min-w-0 truncate text-[12px] font-black uppercase tracking-wide text-white sm:text-[13px]"
                       style={{ textShadow: "0 1px 3px rgba(0,0,0,0.45)" }}
                     >
-                      {type.name}
+                      {localizedName("type", type.slug, type.name)}
                     </h3>
                     <span
-                      title={`Clase de daño: ${damageClass.label}`}
+                      title={`${t("Clase de daño")}: ${t(damageClass.label)}`}
                       className={cn(
                         "inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[8px] font-extrabold leading-none sm:px-2 sm:text-[9px]",
                         damageClass.chip
@@ -134,7 +136,7 @@ export default function TypeCards({ types }: Props) {
                         aria-hidden="true"
                         className="h-1 w-1 rounded-full bg-current opacity-70"
                       />
-                      <span>{damageClass.label}</span>
+                      <span>{t(damageClass.label)}</span>
                     </span>
                   </div>
 
@@ -186,7 +188,7 @@ export default function TypeCards({ types }: Props) {
                         {ROMAN[type.generation - 1] ?? type.generation}
                       </p>
                       <p className="mt-1 whitespace-nowrap text-[8px] font-bold leading-none tracking-[-0.02em] text-ink-500 sm:mt-1.5 sm:text-[10px] sm:tracking-normal">
-                        Generación
+                        {t("Generación")}
                       </p>
                     </div>
                     <div className="min-w-0 text-center">
@@ -194,12 +196,12 @@ export default function TypeCards({ types }: Props) {
                         {formatNumber(type.pokemonCount, 0)}
                       </p>
                       <p className="mt-1 whitespace-nowrap text-[8px] font-bold leading-none tracking-[-0.02em] text-ink-500 sm:mt-1.5 sm:text-[10px] sm:tracking-normal">
-                        Pokémon
+                        {t("Pokémon")}
                       </p>
                     </div>
                     <button
                       type="button"
-                      aria-label={`Ver movimientos de ${type.name}`}
+                      aria-label={`${t("Ver movimientos de")} ${localizedName("type", type.slug, type.name)}`}
                       onMouseEnter={(event) => showMoves(event, type)}
                       onMouseLeave={scheduleClose}
                       onFocus={(event) => showMoves(event, type)}
@@ -214,7 +216,7 @@ export default function TypeCards({ types }: Props) {
                         {formatNumber(type.moveCount, 0)}
                       </p>
                       <p className="mt-1 whitespace-nowrap text-[8px] font-bold leading-none tracking-[-0.02em] text-ink-500 sm:mt-1.5 sm:text-[10px] sm:tracking-normal">
-                        Ataques
+                        {t("Ataques")}
                       </p>
                     </button>
                   </div>

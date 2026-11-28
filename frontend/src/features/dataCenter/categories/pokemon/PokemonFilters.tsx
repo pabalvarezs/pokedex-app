@@ -2,6 +2,7 @@ import { useState } from "react";
 import TypeBadge from "../../../../components/TypeBadge";
 import { GENERATIONS, getTypeBadge, POKEMON_TYPES } from "../../../../utils/pokemon";
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import type { FilterMode, PokemonDataCenterFilters } from "../../lib/types";
 
 const TOP_OPTIONS = [5, 10, 20, 50];
@@ -52,6 +53,7 @@ function Chevron({ open }: { open: boolean }) {
  * ejes. "Todos" cambia el eje a exclusión con la lista vacía.
  */
 export default function PokemonFilters({ filters, onChange, disabled }: Props) {
+  const { t, localizedName } = useLanguage();
   const [showTypeFilter, setShowTypeFilter] = useState(false);
   const [showGenFilter, setShowGenFilter] = useState(false);
 
@@ -74,18 +76,18 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
   const typeFilterLabel =
     typeMode === "exclude"
       ? selectedTypes.length === 0
-        ? "todos"
-        : `${selectedTypes.length} excluido${selectedTypes.length === 1 ? "" : "s"}`
+        ? t("todos")
+        : `${selectedTypes.length} ${t(selectedTypes.length === 1 ? "excluido" : "excluidos")}`
       : selectedTypes.length > 0
-        ? `${selectedTypes.length} seleccionado${selectedTypes.length === 1 ? "" : "s"}`
+        ? `${selectedTypes.length} ${t(selectedTypes.length === 1 ? "seleccionado" : "seleccionados")}`
         : "";
   const genFilterLabel =
     genMode === "exclude"
       ? selectedGens.length === 0
-        ? "todas"
-        : `${selectedGens.length} excluida${selectedGens.length === 1 ? "" : "s"}`
+        ? t("todas")
+        : `${selectedGens.length} ${t(selectedGens.length === 1 ? "excluida" : "excluidas")}`
       : selectedGens.length > 0
-        ? `${selectedGens.length} seleccionada${selectedGens.length === 1 ? "" : "s"}`
+        ? `${selectedGens.length} ${t(selectedGens.length === 1 ? "seleccionada" : "seleccionadas")}`
         : "";
 
   const activeFilterCount = (() => {
@@ -221,14 +223,14 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
 
   return (
     <section
-      aria-label="Filtros de Pokémon"
+      aria-label={t("Filtros de Pokémon")}
       className="glass-surface glass-blur relative z-10 animate-fade-up rounded-card border border-line bg-surface p-3 shadow-card sm:p-4"
     >
       {/* Fila 1: botones de sección + top N + variantes + limpiar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2">
           <span className="hidden text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500 sm:inline">
-            Filtrar
+            {t("Filtrar")}
           </span>
           <button
             type="button"
@@ -239,7 +241,7 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             className={sectionButton(showTypeFilter, hasTypeSelection)}
           >
             <span aria-hidden="true" className="mr-1.5">🎨</span>
-            Tipo {typeFilterLabel}
+            {t("Tipo")} {typeFilterLabel}
             <Chevron open={showTypeFilter} />
           </button>
           <button
@@ -251,7 +253,7 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             className={sectionButton(showGenFilter, hasGenSelection)}
           >
             <span aria-hidden="true" className="mr-1.5">🌍</span>
-            Generación {genFilterLabel}
+            {t("Generación")} {genFilterLabel}
             <Chevron open={showGenFilter} />
           </button>
         </div>
@@ -261,7 +263,7 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             htmlFor="dc-top-limit"
             className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500"
           >
-            Top
+            {t("Top")}
           </label>
           <select
             id="dc-top-limit"
@@ -283,13 +285,13 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             type="button"
             disabled={disabled}
             aria-pressed={filters.includeVariants}
-            title="Incluye Mega, formas regionales y otras variedades"
+            title={t("Incluye Mega, formas regionales y otras variedades")}
             onClick={() =>
               onChange({ ...filters, includeVariants: !filters.includeVariants })
             }
             className={sectionButton(filters.includeVariants, false)}
           >
-            Incluir variantes
+            {t("Incluir variantes")}
           </button>
 
           {canClearFilters && (
@@ -300,7 +302,7 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
               className="inline-flex min-h-[44px] items-center rounded-control border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 disabled:opacity-50"
             >
               <span aria-hidden="true" className="mr-1">✕</span>
-              Limpiar fil
+              {t("Limpiar fil")}
             </button>
           )}
         </div>
@@ -318,7 +320,9 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             id="dc-type-filter-heading"
             className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500"
           >
-            {typeMode === "exclude" ? "Saca un tipo pa' excluirlo:" : "Elige un tipo:"}
+            {typeMode === "exclude"
+              ? t("Saca un tipo pa' excluirlo:")
+              : t("Elige un tipo:")}
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -327,7 +331,7 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
               aria-pressed={allTypesSelected}
               className={allChip(allTypesSelected)}
             >
-              Todos
+              {t("Todos")}
             </button>
             {Object.keys(POKEMON_TYPES).map((key) => (
               <TypeBadge
@@ -342,7 +346,9 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             ))}
           </div>
           <p className="mt-2 text-[11px] font-medium text-ink-500">
-            Los tipos y generaciones se combinan entre sí. El top se aplica al final, po.
+            {t(
+              "Los tipos y generaciones se combinan entre sí. El top se aplica al final, po."
+            )}
           </p>
         </fieldset>
       )}
@@ -359,7 +365,9 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             id="dc-gen-filter-heading"
             className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500"
           >
-            {genMode === "exclude" ? "Saca una generación pa' excluirla:" : "Elige una generación:"}
+            {genMode === "exclude"
+              ? t("Saca una generación pa' excluirla:")
+              : t("Elige una generación:")}
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -368,7 +376,7 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
               aria-pressed={allGensSelected}
               className={allChip(allGensSelected)}
             >
-              Todos
+              {t("Todos")}
             </button>
             {GENERATIONS.map((g) => (
               <button
@@ -389,17 +397,17 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
       {canClearFilters && (
         <div
           role="group"
-          aria-label="Filtros activos"
+          aria-label={t("Filtros activos")}
           className="mt-3 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3"
         >
           <span className="self-center text-xs font-bold text-ink-500">
-            Filtros activos ({activeFilterCount}):
+            {t("Filtros activos")} ({activeFilterCount}):
           </span>
           {(typeMode === "exclude" || allTypesSelected) && (
             <span className={darkChip}>
-              Todos los tipos
+              {t("Todos los tipos")}
               {removeChipButton(
-                "Quitar el filtro de todos los tipos",
+                t("Quitar el filtro de todos los tipos"),
                 () => onChange({ ...filters, typeMode: "include", types: [] }),
                 true
               )}
@@ -413,12 +421,12 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
                   type={key}
                   size="sm"
                   selected={!isExcluded}
-                  prefix={isExcluded ? "Sin" : undefined}
+                  prefix={isExcluded ? t("Sin") : undefined}
                 />
                 {removeChipButton(
                   isExcluded
-                    ? `Volver a incluir el tipo ${getTypeBadge(key).es}`
-                    : `Quitar el filtro de tipo ${getTypeBadge(key).es}`,
+                    ? `${t("Volver a incluir el tipo")} ${localizedName("type", key, getTypeBadge(key).es)}`
+                    : `${t("Quitar el filtro de tipo")} ${localizedName("type", key, getTypeBadge(key).es)}`,
                   () =>
                     onChange({
                       ...filters,
@@ -431,9 +439,9 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
           })}
           {(genMode === "exclude" || allGensSelected) && (
             <span className={darkChip}>
-              Todas las generaciones
+              {t("Todas las generaciones")}
               {removeChipButton(
-                "Quitar el filtro de todas las generaciones",
+                t("Quitar el filtro de todas las generaciones"),
                 () => onChange({ ...filters, genMode: "include", generations: [] }),
                 true
               )}
@@ -449,7 +457,7 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
                 <span key={id} className={darkChip}>
                   {g.name} · {g.region}
                   {removeChipButton(
-                    `Quitar el filtro de ${g.name} · ${g.region}`,
+                    `${t("Quitar el filtro de")} ${g.name} · ${g.region}`,
                     () =>
                       onChange({
                         ...filters,
@@ -466,9 +474,9 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
               if (!g) return null;
               return (
                 <span key={id} className={lightChip}>
-                  Sin {g.name} · {g.region}
+                  {t("Sin")} {g.name} · {g.region}
                   {removeChipButton(
-                    `Volver a incluir ${g.name} · ${g.region}`,
+                    `${t("Volver a incluir")} ${g.name} · ${g.region}`,
                     () =>
                       onChange({
                         ...filters,
@@ -481,9 +489,9 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             })}
           {filters.includeVariants && (
             <span className={darkChip}>
-              Con variantes
+              {t("Con variantes")}
               {removeChipButton(
-                "Quitar el filtro de variantes",
+                t("Quitar el filtro de variantes"),
                 () => onChange({ ...filters, includeVariants: false }),
                 true
               )}
@@ -491,9 +499,9 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
           )}
           {filters.limit !== INITIAL_FILTERS.limit && (
             <span className={darkChip}>
-              Top {filters.limit}
+              {t("Top")} {filters.limit}
               {removeChipButton(
-                `Quitar el filtro de Top ${filters.limit}`,
+                `${t("Quitar el filtro de Top")} ${filters.limit}`,
                 () => onChange({ ...filters, limit: INITIAL_FILTERS.limit }),
                 true
               )}
@@ -505,7 +513,7 @@ export default function PokemonFilters({ filters, onChange, disabled }: Props) {
             disabled={disabled}
             className="ml-auto inline-flex min-h-[36px] items-center rounded-control border border-line bg-white px-3 py-1 text-[11px] font-bold text-ink-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 disabled:opacity-50"
           >
-            Limpiar fil
+            {t("Limpiar fil")}
           </button>
         </div>
       )}

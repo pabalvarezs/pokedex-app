@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useLanguage } from "../../../i18n";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useDialogBehavior } from "../hooks/useDialogBehavior";
@@ -40,6 +41,7 @@ export default function Drawer({
   footer,
 }: Props) {
   const titleId = useId();
+  const { t } = useLanguage();
   const subtitleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const isDesktop = useIsDesktop();
@@ -101,7 +103,7 @@ export default function Drawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
             className="focus-accent grid h-8 w-8 shrink-0 place-items-center rounded-control bg-slate-100 text-slate-600 transition duration-150 hover:bg-slate-200"
           >
             <X className="h-4 w-4" aria-hidden="true" />

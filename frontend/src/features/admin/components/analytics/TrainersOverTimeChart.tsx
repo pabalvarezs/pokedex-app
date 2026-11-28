@@ -1,4 +1,5 @@
 import { useReducedMotionSafe } from "../../../../hooks/useReducedMotionSafe";
+import { useLanguage } from "../../../../i18n";
 import {
   Area,
   AreaChart,
@@ -21,12 +22,13 @@ export default function TrainersOverTimeChart({ data, range }: Props) {
   const reduceMotion = useReducedMotionSafe();
   const last = data[data.length - 1]?.total ?? 0;
   const first = data[0]?.total ?? 0;
-  const summary = `Entrenadores registrados acumulados en los últimos ${range} días: ${first} al inicio y ${last} al final del rango.`;
+  const { t } = useLanguage();
+  const summary = `${t("Entrenadores registrados acumulados en los últimos")} ${range} ${t("días")}: ${first} ${t("al inicio y")} ${last} ${t("al final del rango")}.`;
 
   return (
     <ChartCard
-      title="Entrenadores en el tiempo"
-      subtitle="Cuentas acumuladas hasta cada día"
+      title={t("Entrenadores en el tiempo")}
+      subtitle={t("Cuentas acumuladas hasta cada día")}
       summary={summary}
     >
       <ResponsiveContainer width="100%" height={220}>
@@ -55,7 +57,7 @@ export default function TrainersOverTimeChart({ data, range }: Props) {
           />
           <Tooltip
             labelFormatter={(label) => formatDayLabel(String(label))}
-            formatter={(value) => [`${String(value)} entrenadores`, "Acumulado"]}
+            formatter={(value) => [`${String(value)} ${t("entrenadores")}`, t("Acumulado")]}
             wrapperStyle={{ transition: "opacity 150ms ease-out" }}
             contentStyle={{
               borderRadius: 12,

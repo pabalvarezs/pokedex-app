@@ -1,5 +1,6 @@
 import { MOVE_CLASSES_ES, getMoveInfo } from "../utils/moves";
 import { POKEMON_TYPES, getBadgeBgColor } from "../utils/pokemon";
+import { useLanguage } from "../i18n";
 import Popover from "./Popover";
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 
 /** Chip de movimiento con ficha técnica resumida en el popover. */
 export default function MoveChip({ name, slug }: Props) {
+  const { t, localizedName } = useLanguage();
   const move = getMoveInfo(slug ?? name);
   const typeEntry = move
     ? Object.entries(POKEMON_TYPES).find(([, info]) => info.es === move[1])
@@ -49,15 +51,15 @@ export default function MoveChip({ name, slug }: Props) {
           <table className="w-full border-collapse text-center">
             <tbody>
               <tr className="border-b border-line-soft">
-                <th scope="row" className={labelClass}>Clase</th>
+                <th scope="row" className={labelClass}>{t("Clase")}</th>
                 <td className="py-1.5">
                   {category ? (
                     <>
                       <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${category.chip}`}>
-                        {category.label}
+                        {t(category.label)}
                       </span>
                       <span className="mt-0.5 block text-[9px] leading-snug text-ink-500">
-                        {category.detail}
+                        {t(category.detail)}
                       </span>
                     </>
                   ) : (
@@ -66,14 +68,14 @@ export default function MoveChip({ name, slug }: Props) {
                 </td>
               </tr>
               <tr className="border-b border-line-soft">
-                <th scope="row" className={labelClass}>Tipo</th>
+                <th scope="row" className={labelClass}>{t("Tipo")}</th>
                 <td className="py-1.5">
                   {move ? (
                     <span
                       className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white"
                       style={{ backgroundColor: typeColor ?? "#64748b" }}
                     >
-                      {move[1]}
+                      {typeKey ? localizedName("type", typeKey, move[1]) : move[1]}
                     </span>
                   ) : (
                     <span className="text-xs text-ink-500">—</span>
@@ -81,26 +83,26 @@ export default function MoveChip({ name, slug }: Props) {
                 </td>
               </tr>
               <tr className="border-b border-line-soft odd:bg-slate-50/60">
-                <th scope="row" className={labelClass}>Potencia</th>
+                <th scope="row" className={labelClass}>{t("Potencia")}</th>
                 <td className={valueClass}>{move?.[3] ?? "—"}</td>
               </tr>
               <tr className="border-b border-line-soft odd:bg-slate-50/60">
-                <th scope="row" className={labelClass}>Precisión</th>
+                <th scope="row" className={labelClass}>{t("Precisión")}</th>
                 <td className={valueClass}>{move?.[4] != null ? `${move[4]}%` : "—"}</td>
               </tr>
               <tr className="odd:bg-slate-50/60">
-                <th scope="row" className={labelClass}>PP</th>
+                <th scope="row" className={labelClass}>{t("PP")}</th>
                 <td className={valueClass}>{move?.[5] ?? "—"}</td>
               </tr>
             </tbody>
           </table>
           {move?.[6] && (
             <p className="mt-2 rounded-lg border border-line-soft bg-slate-50 p-2 text-[10px] font-medium leading-snug text-ink-900">
-              {move[6]}
+              {t(move[6])}
             </p>
           )}
           <p className="mt-2 text-[9px] font-semibold uppercase tracking-wide text-ink-500">
-            Fuente: WikiDex
+            {t("Fuente: WikiDex")}
           </p>
         </div>
       </>

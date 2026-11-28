@@ -11,6 +11,7 @@ import PokemonCardSkeleton from "../components/PokemonCardSkeleton";
 import TypeBadge from "../components/TypeBadge";
 import PokemonSearch from "../components/PokemonSearch";
 import { POKEMON_TYPES, GENERATIONS } from "../utils/pokemon";
+import { useLanguage } from "../i18n";
 
 // --- Tipos de ordenamiento ---
 const SORT_OPTIONS = [
@@ -36,6 +37,7 @@ function dedupeById(pokemon: Pokemon[]): Pokemon[] {
 }
 
 export default function Home() {
+  const { t, localizedName } = useLanguage();
   const [activeTypes, setActiveTypes] = useState<string[]>([]);
   const [activeGens, setActiveGens] = useState<number[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>("id");
@@ -274,8 +276,9 @@ export default function Home() {
   // y mostramos el error junto al botón en vez de reemplazar toda la lista.
   const loadMoreError = !hasFiltering && generalError && hasResults;
 
-  const sortLabel =
-    SORT_OPTIONS.find((option) => option.value === sortBy)?.label ?? "";
+  const sortLabel = t(
+    SORT_OPTIONS.find((option) => option.value === sortBy)?.label ?? ""
+  );
 
   const activeFilterCount = (() => {
     let count = 0;
@@ -371,19 +374,19 @@ export default function Home() {
   const typeFilterLabel =
     typeMode === "exclude"
       ? activeTypes.length === 0
-        ? "todos"
-        : `${activeTypes.length} excluido${activeTypes.length === 1 ? "" : "s"}`
+        ? t("todos")
+        : `${activeTypes.length} ${t(activeTypes.length === 1 ? "excluido" : "excluidos")}`
       : activeTypes.length > 0
-        ? `${activeTypes.length} seleccionado${activeTypes.length === 1 ? "" : "s"}`
+        ? `${activeTypes.length} ${t(activeTypes.length === 1 ? "seleccionado" : "seleccionados")}`
         : "";
 
   const genFilterLabel =
     genMode === "exclude"
       ? activeGens.length === 0
-        ? "todas"
-        : `${activeGens.length} excluida${activeGens.length === 1 ? "" : "s"}`
+        ? t("todas")
+        : `${activeGens.length} ${t(activeGens.length === 1 ? "excluida" : "excluidas")}`
       : activeGens.length > 0
-        ? `${activeGens.length} seleccionada${activeGens.length === 1 ? "" : "s"}`
+        ? `${activeGens.length} ${t(activeGens.length === 1 ? "seleccionada" : "seleccionadas")}`
         : "";
 
   const selectedTypeChips =
@@ -399,14 +402,14 @@ export default function Home() {
         href="#catalogo"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-red-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white focus:shadow-ambient focus:outline-none focus:ring-2 focus:ring-white"
       >
-        Saltar al catálogo
+        {t("Saltar al catálogo")}
       </a>
 
       {/* Título */}
       <header className="mb-5 animate-fade-up sm:mb-6">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-red-700">
           <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true" />
-          Pokédex a la chilena
+          {t("Pokédex a la chilena")}
         </span>
         <h1 className="mt-3 flex items-center gap-3 text-display font-extrabold text-ink-900">
           <span
@@ -416,13 +419,13 @@ export default function Home() {
           PokeChile
         </h1>
         <p className="mt-2 max-w-3xl text-body text-ink-500">
-          La Pokédex chilena: pilla todos los Pokémon, revisa sus estadísticas y guárdalos en tus regalones.
+          {t("La Pokédex chilena: pilla todos los Pokémon, revisa sus estadísticas y guárdalos en tus regalones.")}
         </p>
       </header>
 
       {/* Buscador predictivo */}
       <section
-        aria-label="Buscador de Pokémon"
+        aria-label={t("Buscador de Pokémon")}
         className="glass-surface glass-blur relative z-20 animate-fade-up rounded-card border border-line bg-surface p-3 shadow-card sm:p-4"
       >
         <PokemonSearch />
@@ -430,14 +433,14 @@ export default function Home() {
 
       {/* Panel de filtros */}
       <section
-        aria-label="Filtros y ordenamiento"
+        aria-label={t("Filtros y ordenamiento")}
         className="glass-surface glass-blur relative z-10 mt-4 animate-fade-up rounded-card border border-line bg-surface p-3 shadow-card sm:p-4"
       >
         {/* Fila 1: Botones de sección + Sort */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-2">
             <span className="hidden text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500 sm:inline">
-              Filtrar
+              {t("Filtrar")}
             </span>
             <button
               type="button"
@@ -453,7 +456,7 @@ export default function Home() {
               }`}
             >
               <span aria-hidden="true" className="mr-1.5">🎨</span>
-              Tipo {typeFilterLabel}
+              {t("Tipo")} {typeFilterLabel}
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -482,7 +485,7 @@ export default function Home() {
               }`}
             >
               <span aria-hidden="true" className="mr-1.5">🌍</span>
-              Generación {genFilterLabel}
+              {t("Generación")} {genFilterLabel}
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -504,7 +507,7 @@ export default function Home() {
               htmlFor="sort-by"
               className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500"
             >
-              Ordenar
+              {t("Ordenar")}
             </label>
             <select
               id="sort-by"
@@ -513,7 +516,7 @@ export default function Home() {
               className="min-h-[44px] rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 sm:text-sm"
             >
               {SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
+                <option key={o.value} value={o.value}>{t(o.label)}</option>
               ))}
             </select>
 
@@ -524,7 +527,7 @@ export default function Home() {
                 className="inline-flex min-h-[44px] items-center rounded-control border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 transition hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
               >
                 <span aria-hidden="true" className="mr-1">✕</span>
-                Limpiar fil
+                {t("Limpiar fil")}
               </button>
             )}
           </div>
@@ -542,7 +545,9 @@ export default function Home() {
               id="type-filter-heading"
               className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500"
             >
-              {typeMode === "exclude" ? "Saca un tipo pa' excluirlo:" : "Elige un tipo:"}
+              {typeMode === "exclude"
+                ? t("Saca un tipo pa' excluirlo:")
+                : t("Elige un tipo:")}
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -555,7 +560,7 @@ export default function Home() {
                     : "border-line bg-white text-ink-700 hover:border-slate-400 hover:bg-slate-50"
                 }`}
               >
-                Todos
+                {t("Todos")}
               </button>
               {Object.keys(POKEMON_TYPES).map((key) => (
                 <TypeBadge
@@ -570,7 +575,7 @@ export default function Home() {
               ))}
             </div>
             <p className="mt-2 text-[11px] font-medium text-ink-500">
-              Los tipos y generaciones se combinan entre sí. El orden se aplica al final, po.
+              {t("Los tipos y generaciones se combinan entre sí. El orden se aplica al final, po.")}
             </p>
           </div>
         )}
@@ -587,7 +592,9 @@ export default function Home() {
               id="gen-filter-heading"
               className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-500"
             >
-              {genMode === "exclude" ? "Saca una generación pa' excluirla:" : "Elige una generación:"}
+              {genMode === "exclude"
+                ? t("Saca una generación pa' excluirla:")
+                : t("Elige una generación:")}
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -600,7 +607,7 @@ export default function Home() {
                     : "border-line bg-white text-ink-700 hover:border-slate-400 hover:bg-slate-50"
                 }`}
               >
-                Todos
+                {t("Todos")}
               </button>
               {GENERATIONS.map((g) => (
                 <button
@@ -625,22 +632,22 @@ export default function Home() {
         {(activeTypes.length > 0 || activeGens.length > 0 || hasFilterModes) && (
           <div
             role="group"
-            aria-label="Filtros activos"
+            aria-label={t("Filtros activos")}
             className="mt-3 flex flex-wrap items-center gap-2 border-t border-line-soft pt-3"
           >
             <span className="self-center text-xs font-bold text-ink-500">
-              Filtros activos ({activeFilterCount}):
+              {t("Filtros activos")} ({activeFilterCount}):
             </span>
             {(typeMode === "exclude" || allTypesSelected) && (
               <span className="flex items-center gap-1 rounded-full border border-transparent bg-red-600 px-3 py-1 text-[11px] font-bold text-white">
-                Todos los tipos
+                {t("Todos los tipos")}
                 <button
                   type="button"
                   onClick={() => {
                     setTypeMode("include");
                     setActiveTypes([]);
                   }}
-                  aria-label="Quitar el filtro de todos los tipos"
+                  aria-label={t("Quitar el filtro de todos los tipos")}
                   className="ml-1 flex h-6 w-6 items-center justify-center rounded-full opacity-70 transition hover:bg-white/20 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   ✕
@@ -657,7 +664,7 @@ export default function Home() {
                     type={key}
                     size="sm"
                     selected={!isExcluded}
-                    prefix={isExcluded ? "Sin" : undefined}
+                    prefix={isExcluded ? t("Sin") : undefined}
                   />
                   <button
                     type="button"
@@ -666,8 +673,8 @@ export default function Home() {
                     }
                     aria-label={
                       isExcluded
-                        ? `Volver a incluir el tipo ${info.es}`
-                        : `Quitar el filtro de tipo ${info.es}`
+                        ? `${t("Volver a incluir el tipo")} ${localizedName("type", key, info.es)}`
+                        : `${t("Quitar el filtro de tipo")} ${localizedName("type", key, info.es)}`
                     }
                     className="ml-1 flex h-6 w-6 items-center justify-center rounded-full opacity-70 transition hover:bg-black/10 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
                   >
@@ -678,14 +685,14 @@ export default function Home() {
             })}
             {(genMode === "exclude" || allGensSelected) && (
               <span className="flex items-center gap-1 rounded-full border border-transparent bg-red-600 px-3 py-1 text-[11px] font-bold text-white">
-                Todas las generaciones
+                {t("Todas las generaciones")}
                 <button
                   type="button"
                   onClick={() => {
                     setGenMode("include");
                     setActiveGens([]);
                   }}
-                  aria-label="Quitar el filtro de todas las generaciones"
+                  aria-label={t("Quitar el filtro de todas las generaciones")}
                   className="ml-1 flex h-6 w-6 items-center justify-center rounded-full opacity-70 transition hover:bg-white/20 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   ✕
@@ -701,7 +708,7 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={() => setActiveGens(activeGens.filter((x) => x !== id))}
-                    aria-label={`Quitar el filtro de ${g.name} · ${g.region}`}
+                    aria-label={`${t("Quitar el filtro de")} ${g.name} · ${g.region}`}
                     className="ml-1 flex h-6 w-6 items-center justify-center rounded-full opacity-70 transition hover:bg-white/20 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     ✕
@@ -714,11 +721,11 @@ export default function Home() {
               if (!g) return null;
               return (
                 <span key={id} className="flex items-center gap-1 rounded-full border border-line bg-white px-3 py-1 text-[11px] font-bold text-ink-700">
-                  Sin {g.name} · {g.region}
+                  {t("Sin")} {g.name} · {g.region}
                   <button
                     type="button"
                     onClick={() => setActiveGens(activeGens.filter((x) => x !== id))}
-                    aria-label={`Volver a incluir ${g.name} · ${g.region}`}
+                    aria-label={`${t("Volver a incluir")} ${g.name} · ${g.region}`}
                     className="ml-1 flex h-6 w-6 items-center justify-center rounded-full opacity-70 transition hover:bg-black/10 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
                   >
                     ✕
@@ -731,7 +738,7 @@ export default function Home() {
               onClick={clearFilters}
               className="ml-auto inline-flex min-h-[36px] items-center rounded-control border border-line bg-white px-3 py-1 text-[11px] font-bold text-ink-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
             >
-              Limpiar filt
+              {t("Limpiar filt")}
             </button>
           </div>
         )}
@@ -740,7 +747,7 @@ export default function Home() {
       {/* Resultados */}
       <section
         id="catalogo"
-        aria-label="Catálogo de Pokémon"
+        aria-label={t("Catálogo de Pokémon")}
         tabIndex={-1}
         className="scroll-mt-24 outline-none"
       >
@@ -751,7 +758,7 @@ export default function Home() {
                 className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-red-600 border-t-transparent motion-reduce:animate-none"
                 aria-hidden="true"
               />
-              Cargando los Pokémon al tiro, espérate un cachito…
+              {t("Cargando los Pokémon al tiro, espérate un cachito…")}
             </div>
             <div className="pokemon-grid" aria-hidden="true">
               {Array.from({ length: SKELETON_COUNT }).map((_, index) => (
@@ -765,15 +772,15 @@ export default function Home() {
             className="glass-surface glass-blur my-6 rounded-card border border-line bg-surface px-6 py-16 text-center shadow-card"
           >
             <span className="mb-4 block text-4xl" aria-hidden="true">🔌</span>
-            <p className="mb-2 text-lg font-bold text-red-600">¡Pucha la cuestión! No pudimos cargar los Pokémon.</p>
-            <p className="mb-4 text-sm text-ink-500">Revisa tu conexión o inténtalo de nuevo.</p>
+            <p className="mb-2 text-lg font-bold text-red-600">{t("¡Pucha la cuestión! No pudimos cargar los Pokémon.")}</p>
+            <p className="mb-4 text-sm text-ink-500">{t("Revisa tu conexión o inténtalo de nuevo.")}</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={retryCurrent}
                 className="inline-flex min-h-[44px] items-center rounded-control bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
               >
-                Reintentar
+                {t("Reintentar")}
               </button>
               {canClearFilters && (
                 <button
@@ -781,7 +788,7 @@ export default function Home() {
                   onClick={clearFilters}
                   className="inline-flex min-h-[44px] items-center rounded-control border border-line bg-white px-4 py-2 text-sm font-bold text-ink-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
                 >
-                  Limpiar filt
+                  {t("Limpiar filt")}
                 </button>
               )}
             </div>
@@ -798,8 +805,8 @@ export default function Home() {
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true" />
                 {hasFiltering
-                  ? `${sortedPokemon.length} Pokémon pillados`
-                  : `Viendo ${sortedPokemon.length} de ${totalPokemon} Pokémon`}
+                  ? `${sortedPokemon.length} ${t("Pokémon pillados")}`
+                  : `${t("Viendo")} ${sortedPokemon.length} ${t("de")} ${totalPokemon} ${t("Pokémon")}`}
               </span>
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-ink-500">
                 <svg
@@ -814,7 +821,7 @@ export default function Home() {
                 >
                   <path d="M3 6h18M6 12h12M10 18h4" />
                 </svg>
-                Orden: {sortLabel}
+                {t("Orden")}: {sortLabel}
               </span>
             </div>
 
@@ -830,14 +837,14 @@ export default function Home() {
                 className="mx-auto mt-8 flex max-w-xl flex-wrap items-center justify-center gap-3 rounded-card border border-red-200 bg-red-50 px-4 py-3 text-center"
               >
                 <p className="text-sm font-bold text-red-700">
-                  No se pudieron cargar más Pokémon. El catálogo sigue aquí, si se puede.
+                  {t("No se pudieron cargar más Pokémon. El catálogo sigue aquí, si se puede.")}
                 </p>
                 <button
                   type="button"
                   onClick={() => generalRefetch()}
                   className="inline-flex min-h-[40px] items-center rounded-control bg-red-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
                 >
-                  Reintentar carga
+                  {t("Reintentar carga")}
                 </button>
               </div>
             ) : canLoadMore ? (
@@ -855,13 +862,13 @@ export default function Home() {
                         className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent motion-reduce:animate-none"
                         aria-hidden="true"
                       />
-                      Cargando más Pokémon…
+                      {t("Cargando más Pokémon…")}
                     </>
                   ) : (
                     <>
-                      Cargar más Pokémon 👇
+                      {t("Cargar más Pokémon")} 👇
                       <span className="rounded-full bg-red-700/60 px-2 py-0.5 text-[11px] font-bold">
-                        {totalPokemon - sortedPokemon.length} faltan
+                        {totalPokemon - sortedPokemon.length} {t("faltan")}
                       </span>
                     </>
                   )}
@@ -875,14 +882,14 @@ export default function Home() {
             className="glass-surface glass-blur my-6 rounded-card border border-line bg-surface px-6 py-16 text-center shadow-card"
           >
             <span className="mb-4 block text-4xl" aria-hidden="true">🔍</span>
-            <p className="mb-2 text-lg font-bold text-ink-900">¡Chuta! No pillamos ningún Pokémon con esos filtros.</p>
-            <p className="mb-4 text-sm text-ink-500">Prueba cambiando el tipo o la generación, a ver si aparece algo.</p>
+            <p className="mb-2 text-lg font-bold text-ink-900">{t("¡Chuta! No pillamos ningún Pokémon con esos filtros.")}</p>
+            <p className="mb-4 text-sm text-ink-500">{t("Prueba cambiando el tipo o la generación, a ver si aparece algo.")}</p>
             <button
               type="button"
               onClick={clearFilters}
               className="inline-flex min-h-[44px] items-center rounded-control bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
             >
-              Ver todos los Pokémon 👈
+              {t("Ver todos los Pokémon")} 👈
             </button>
           </div>
         )}

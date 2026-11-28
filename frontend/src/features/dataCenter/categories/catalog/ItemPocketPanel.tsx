@@ -2,6 +2,7 @@ import { useState } from "react";
 import { m } from "framer-motion";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import { useReducedMotionSafe } from "../../../../hooks/useReducedMotionSafe";
 import { formatNumber } from "../../lib/format";
 import { slideInRight } from "../../../../lib/motion";
@@ -40,6 +41,7 @@ export default function ItemPocketPanel({
   onSelect,
   onClose,
 }: Props) {
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotionSafe();
   const meta = DATA_CENTER_CATALOGS.items;
 
@@ -62,7 +64,7 @@ export default function ItemPocketPanel({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar bolsa"
+          aria-label={t("Cerrar bolsa")}
           className="focus-accent grid h-9 w-9 shrink-0 place-items-center rounded-control border border-line bg-white text-ink-500 transition hover:border-red-300 hover:text-red-700"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -71,7 +73,7 @@ export default function ItemPocketPanel({
 
       {groups.length === 0 ? (
         <p className="rounded-control border border-line-soft bg-white/70 p-4 text-xs font-semibold text-ink-500">
-          No hay objetos en esta bolsa con los filtros actuales.
+          {t("No hay objetos en esta bolsa con los filtros actuales.")}
         </p>
       ) : (
         <div className="min-w-0 space-y-5">
@@ -83,7 +85,7 @@ export default function ItemPocketPanel({
                   <div className="mb-2 flex min-w-0 items-center gap-2">
                     <Icon className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
                     <h4 className="min-w-0 truncate text-xs font-black uppercase tracking-wide text-ink-700">
-                      {group.label}
+                      {t(group.label)}
                     </h4>
                     <span className="shrink-0 text-[10px] font-bold tabular-nums text-ink-500">
                       {formatNumber(group.count)}
@@ -102,8 +104,8 @@ export default function ItemPocketPanel({
                       category={category}
                       locationLabel={
                         searching
-                          ? `${group.label} · ${category.label}`
-                          : category.label
+                          ? `${t(group.label)} · ${t(category.label)}`
+                          : t(category.label)
                       }
                       selected={selected}
                       onSelect={onSelect}
@@ -135,6 +137,7 @@ function CategoryGrid({
   onSelect,
   meta,
 }: GridProps) {
+  const { t } = useLanguage();
   const [page, setPage] = useState(0);
   const totalPages = Math.max(1, Math.ceil(category.entries.length / PAGE_SIZE));
   const current = Math.min(page, totalPages - 1);
@@ -150,7 +153,7 @@ function CategoryGrid({
           {locationLabel}
         </h5>
         <span className="shrink-0 text-[10px] font-bold tabular-nums text-ink-500">
-          {formatNumber(category.entries.length)} objetos
+          {formatNumber(category.entries.length)} {t("objetos")}
         </span>
       </div>
 
@@ -172,31 +175,31 @@ function CategoryGrid({
 
       {totalPages > 1 && (
         <nav
-          aria-label={`Paginación de ${locationLabel}`}
+          aria-label={`${t("Paginación de")} ${locationLabel}`}
           className="mt-3 flex flex-wrap items-center justify-center gap-3"
         >
           <button
             type="button"
             onClick={() => setPage((previous) => Math.max(0, previous - 1))}
             disabled={current === 0}
-            aria-label={`Anterior página de ${locationLabel}`}
+            aria-label={`${t("Anterior página de")} ${locationLabel}`}
             className="focus-accent inline-flex min-h-[40px] items-center gap-1 rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            Anterior
+            {t("Anterior")}
           </button>
           <span className="text-xs font-bold tabular-nums text-ink-500">
-            Página {formatNumber(current + 1, 0)} de{" "}
+            {t("Página")} {formatNumber(current + 1, 0)} {t("de")}{" "}
             {formatNumber(totalPages, 0)}
           </span>
           <button
             type="button"
             onClick={() => setPage((previous) => previous + 1)}
             disabled={current + 1 >= totalPages}
-            aria-label={`Siguiente página de ${locationLabel}`}
+            aria-label={`${t("Siguiente página de")} ${locationLabel}`}
             className="focus-accent inline-flex min-h-[40px] items-center gap-1 rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Siguiente
+            {t("Siguiente")}
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </nav>

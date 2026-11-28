@@ -1,4 +1,5 @@
 import { useReducedMotionSafe } from "../../../../hooks/useReducedMotionSafe";
+import { useLanguage } from "../../../../i18n";
 import {
   Bar,
   BarChart,
@@ -21,17 +22,18 @@ export default function FavoritesPerDayChart({ data, range }: Props) {
   const reduceMotion = useReducedMotionSafe();
   const total = data.reduce((sum, point) => sum + point.total, 0);
   const withData = data.filter((point) => point.total > 0).length;
-  const summary = `Regalones guardados por día en los últimos ${range} días: ${total} en total, con actividad en ${withData} días.`;
+  const { t } = useLanguage();
+  const summary = `${t("Regalones guardados por día en los últimos")} ${range} ${t("días")}: ${total} ${t("en total")}, ${t("con actividad en")} ${withData} ${t("días")}.`;
 
   return (
     <ChartCard
-      title="Regalones por día"
-      subtitle={`Guardados en los últimos ${range} días`}
+      title={t("Regalones por día")}
+      subtitle={`${t("Guardados en los últimos")} ${range} ${t("días")}`}
       summary={summary}
     >
       {total === 0 ? (
         <p className="grid h-[220px] place-items-center text-xs text-ink-500">
-          Sin guardados en este rango.
+          {t("Sin guardados en este rango.")}
         </p>
       ) : (
         <ResponsiveContainer width="100%" height={220}>
@@ -55,7 +57,7 @@ export default function FavoritesPerDayChart({ data, range }: Props) {
             <Tooltip
               cursor={{ fill: "rgba(148, 163, 184, 0.12)" }}
               labelFormatter={(label) => formatDayLabel(String(label))}
-              formatter={(value) => [`${String(value)} regalones`, "Guardados"]}
+              formatter={(value) => [`${String(value)} ${t("regalones")}`, t("Guardados")]}
               wrapperStyle={{ transition: "opacity 150ms ease-out" }}
               contentStyle={{
                 borderRadius: 12,

@@ -3,6 +3,7 @@ import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { PokeballIcon } from "./favorites/icons";
 import { X } from "lucide-react";
+import { useLanguage } from "../i18n";
 
 export interface SpriteItem {
   key: string;
@@ -42,6 +43,7 @@ export default function SpriteLightbox({
   onSelect,
   onClose,
 }: SpriteLightboxProps) {
+  const { t } = useLanguage();
   // Mantiene el modal montado durante la animación de cierre.
   const [mounted, setMounted] = useState(open);
   const [entered, setEntered] = useState(false);
@@ -210,7 +212,7 @@ export default function SpriteLightbox({
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Cerrar vista ampliada"
+            aria-label={t("Cerrar vista ampliada")}
             className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm transition hover:bg-white hover:text-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -249,7 +251,7 @@ export default function SpriteLightbox({
                     className="h-10 w-10 animate-spin rounded-full border-4 border-red-500 border-t-transparent"
                   />
                   <span className="text-xs font-bold uppercase tracking-[0.16em]">
-                    Cargando ilustración…
+                    {t("Cargando ilustración…")}
                   </span>
                 </>
               ) : (
@@ -258,9 +260,9 @@ export default function SpriteLightbox({
                     🚫
                   </span>
                   <span className="text-sm font-bold text-ink-700">
-                    No pudimos cargar esta vista
+                    {t("No pudimos cargar esta vista")}
                   </span>
-                  <span className="text-xs">Probá con otra miniatura.</span>
+                  <span className="text-xs">{t("Probá con otra miniatura.")}</span>
                 </>
               )}
             </div>
@@ -271,10 +273,10 @@ export default function SpriteLightbox({
         <div className="glass-surface shrink-0 border-t border-line-soft px-3 py-2.5 sm:px-6 sm:py-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">
-              Cambiar vista
+              {t("Cambiar vista")}
             </p>
             <p className="hidden text-[11px] font-medium text-ink-500/80 sm:block">
-              Usá ← → para navegar
+              {t("Usá ← → para navegar")}
             </p>
           </div>
 

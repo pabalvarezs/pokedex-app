@@ -1,4 +1,5 @@
 import { useReducedMotionSafe } from "../../../../hooks/useReducedMotionSafe";
+import { useLanguage } from "../../../../i18n";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { TypeDatum } from "../../hooks/useAdminAnalytics";
 import ChartCard from "./ChartCard";
@@ -11,24 +12,25 @@ interface Props {
 export default function TypeDistributionChart({ data, loading = false }: Props) {
   const reduceMotion = useReducedMotionSafe();
   const total = data.reduce((sum, slice) => sum + slice.count, 0);
-  const summary = `Distribución de tipos Pokémon entre los regalones guardados: ${data
+  const { t } = useLanguage();
+  const summary = `${t("Distribución de tipos Pokémon entre los regalones guardados:")} ${data
     .slice(0, 5)
     .map((slice) => `${slice.label} ${slice.count}`)
     .join(", ")}.`;
 
   return (
     <ChartCard
-      title="Tipos de Pokémon"
-      subtitle="Apariciones en los regalones guardados"
+      title={t("Tipos de Pokémon")}
+      subtitle={t("Apariciones en los regalones guardados")}
       summary={summary}
     >
       {loading ? (
         <p className="grid h-[220px] place-items-center text-xs text-ink-500">
-          Cargando tipos…
+          {t("Cargando tipos…")}
         </p>
       ) : data.length === 0 ? (
         <p className="grid h-[220px] place-items-center text-xs text-ink-500">
-          Sin tipos para mostrar todavía.
+          {t("Sin tipos para mostrar todavía.")}
         </p>
       ) : (
         <>
@@ -53,7 +55,7 @@ export default function TypeDistributionChart({ data, loading = false }: Props) 
               </Pie>
               <Tooltip
                 formatter={(value, name) => [
-                  `${String(value)} apariciones`,
+                  `${String(value)} ${t("apariciones")}`,
                   String(name),
                 ]}
                 wrapperStyle={{ transition: "opacity 150ms ease-out" }}
@@ -67,7 +69,7 @@ export default function TypeDistributionChart({ data, loading = false }: Props) 
             </PieChart>
           </ResponsiveContainer>
           <p className="mb-2 text-center text-[11px] text-ink-500">
-            {total} apariciones en total · un Pokémon puede aportar 2 tipos
+            {total} {t("apariciones en total")} · {t("un Pokémon puede aportar 2 tipos")}
           </p>
           <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1.5">
             {data.slice(0, 10).map((slice) => (

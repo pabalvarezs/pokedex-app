@@ -1,5 +1,6 @@
 import TypeBadge from "../../../../components/TypeBadge";
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import { groupLabel, type CatalogMeta } from "../../lib/catalogs";
 import type { CatalogEntry } from "../../lib/types";
 
@@ -20,12 +21,13 @@ export default function CatalogCard({
   onSelect,
   location,
 }: Props) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      aria-label={`Ver detalle de ${entry.label}`}
+      aria-label={`${t("Ver detalle de")} ${entry.label}`}
       className={cn(
         "focus-accent group flex w-full items-center gap-3 rounded-card border border-line bg-white/80 p-3 text-left shadow-soft transition duration-150 hover:-translate-y-0.5 hover:border-red-300 hover:shadow-card motion-reduce:transform-none",
         selected && "border-red-400 bg-red-50/70 ring-2 ring-red-200"
@@ -55,7 +57,7 @@ export default function CatalogCard({
           {entry.label}
         </span>
         <span className="mt-0.5 block text-[10px] font-bold text-ink-500">
-          {location ?? groupLabel(meta, entry.group)} · #
+          {t(location ?? groupLabel(meta, entry.group))} · #
           {String(entry.id).padStart(3, "0")}
         </span>
       </span>

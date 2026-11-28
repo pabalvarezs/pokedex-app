@@ -3,6 +3,7 @@ import { m } from "framer-motion";
 import { useReducedMotionSafe } from "../../../hooks/useReducedMotionSafe";
 import { motionTokens } from "../../../lib/motion";
 import { cn } from "../../admin/lib/cn";
+import { useLanguage } from "../../../i18n";
 import { DATA_CENTER_CATEGORIES } from "../registry";
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 /** Misma interacción que las pestañas del panel de admin, pero alimentada por el registro. */
 export default function DataCenterTabs({ value, onChange, panelId }: Props) {
   const reduceMotion = useReducedMotionSafe();
+  const { t } = useLanguage();
 
   const moveFocus = (event: KeyboardEvent<HTMLButtonElement>) => {
     const key = event.key;
@@ -47,7 +49,7 @@ export default function DataCenterTabs({ value, onChange, panelId }: Props) {
   return (
     <div
       role="tablist"
-      aria-label="Categorías del Centro de Datos"
+      aria-label={t("Categorías del Centro de Datos")}
       className="glass-surface glass-blur mx-auto mb-5 flex w-full max-w-full snap-x gap-1.5 overflow-x-auto rounded-card border border-line p-1 shadow-soft sm:w-fit"
     >
       {DATA_CENTER_CATEGORIES.map((category) => {
@@ -82,8 +84,8 @@ export default function DataCenterTabs({ value, onChange, panelId }: Props) {
             )}
             <span className="relative z-10 flex items-center gap-2 whitespace-nowrap">
               <Icon className="h-4 w-4" aria-hidden="true" />
-              <span className="sm:hidden">{category.shortLabel}</span>
-              <span className="hidden sm:inline">{category.label}</span>
+              <span className="sm:hidden">{t(category.shortLabel)}</span>
+              <span className="hidden sm:inline">{t(category.label)}</span>
             </span>
           </button>
         );

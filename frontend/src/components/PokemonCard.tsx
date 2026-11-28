@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isFavorite, addFavorite, removeFavorite } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import TypeBadge from "./TypeBadge";
+import { useLanguage } from "../i18n";
 
 interface Props {
   pokemon: Pokemon;
@@ -18,6 +19,8 @@ type ActionFeedback = {
 } | null;
 
 export default function PokemonCard({ pokemon }: Props) {
+  const { t, localizedName } = useLanguage();
+  const displayName = localizedName("pokemon", pokemon.name, pokemon.name);
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const userId = user?.username;
@@ -55,10 +58,10 @@ export default function PokemonCard({ pokemon }: Props) {
     try {
       if (fav) {
         await removeFavorite(pokemon.id);
-        setFeedback({ kind: "success", message: "Quitado de tus regalones" });
+        setFeedback({ kind: "success", message: t("Quitado de tus regalones") });
       } else {
         await addFavorite(pokemon.id, pokemon.name);
-        setFeedback({ kind: "success", message: "¡Agregado a tus regalones!" });
+        setFeedback({ kind: "success", message: t("¡Agregado a tus regalones!") });
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["favorite"] }),
@@ -67,7 +70,7 @@ export default function PokemonCard({ pokemon }: Props) {
     } catch {
       setFeedback({
         kind: "error",
-        message: "No se pudo guardar. Intenta de nuevo.",
+        message: t("No se pudo guardar. Intenta de nuevo."),
       });
     } finally {
       setPending(false);
@@ -102,7 +105,7 @@ export default function PokemonCard({ pokemon }: Props) {
     >
       <Link
         to={`/pokemon/${pokemon.id}`}
-        aria-label={`Ver ficha de ${pokemon.name}`}
+        aria-label={`${t("Ver ficha de")} ${displayName}`}
         className="flex flex-1 flex-col gap-3 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400 sm:p-3.5"
       >
         <div className="artwork-frame relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[12px] border border-line-soft p-3">
@@ -113,7 +116,7 @@ export default function PokemonCard({ pokemon }: Props) {
           {imageSrc ? (
             <img
               src={imageSrc}
-              alt={pokemon.name}
+              alt={displayName}
               className="h-full w-full object-contain drop-shadow-sm transition-transform duration-200 ease-out group-hover:scale-[1.05] motion-reduce:transform-none"
               loading="lazy"
               decoding="async"
@@ -123,7 +126,7 @@ export default function PokemonCard({ pokemon }: Props) {
           ) : (
             <div
               role="img"
-              aria-label={`Ilustración no disponible de ${pokemon.name}`}
+              aria-label={`${t("Ilustración no disponible de")} ${displayName}`}
               className="flex flex-col items-center justify-center gap-2 text-slate-300"
             >
               <svg
@@ -139,7 +142,7 @@ export default function PokemonCard({ pokemon }: Props) {
                 <circle cx="32" cy="32" r="8" fill="white" />
               </svg>
               <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                Sin foto
+                {t("Sin foto")}
               </span>
             </div>
           )}
@@ -148,7 +151,7 @@ export default function PokemonCard({ pokemon }: Props) {
             aria-hidden="true"
             className="pointer-events-none absolute bottom-2 right-2 z-10 inline-flex translate-y-1 items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-red-700 opacity-0 shadow-sm backdrop-blur-sm transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100"
           >
-            Ver ficha
+            {t("Ver ficha")}
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -166,7 +169,7 @@ export default function PokemonCard({ pokemon }: Props) {
 
         <div className="flex flex-1 flex-col items-center gap-2">
           <h3 className="flex w-full items-center justify-center gap-1.5 text-[15px] font-extrabold capitalize text-ink-900 transition-colors group-hover:text-red-600">
-            <span className="line-clamp-1">{pokemon.name}</span>
+            <span className="line-clamp-1">{displayName}</span>
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -199,10 +202,10 @@ export default function PokemonCard({ pokemon }: Props) {
               aria-busy={pending}
               aria-label={
                 fav
-                  ? `Quitar a ${pokemon.name} de tus regalones`
-                  : `Agregar a ${pokemon.name} a tus regalones`
+                  ? `${t("Quitar a")} ${displayName} ${t("de tus regalones")}`
+                  : `${t("Agregar a")} ${displayName} ${t("a tus regalones")}`
               }
-              title={fav ? "Quitar de mis regalones" : "Agregar a mis regalones"}
+              title={fav ? t("Quitar de mis regalones") : t("Agregar a mis regalones")}
               className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 ${
                 pending
                   ? "border-red-200 bg-red-50 text-red-700"
@@ -219,17 +222,17 @@ export default function PokemonCard({ pokemon }: Props) {
                     className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
                     aria-hidden="true"
                   />
-                  <span>Guardando…</span>
+                  <span>{t("Guardando…")}</span>
                 </>
               ) : (
                 <span>
                   {fav ? (
                     <>
-                      <span aria-hidden="true">⭐</span> Regalón
+                      <span aria-hidden="true">⭐</span> {t("Regalón")}
                     </>
                   ) : (
                     <>
-                      <span aria-hidden="true">☆</span> Hacer regalón
+                      <span aria-hidden="true">☆</span> {t("Hacer regalón")}
                     </>
                   )}
                 </span>
@@ -247,12 +250,12 @@ export default function PokemonCard({ pokemon }: Props) {
         ) : (
           <Link
             to="/login"
-            aria-label={`Conéctate para guardar a ${pokemon.name} en tus regalones`}
-            title="Conéctate para guardar favoritos"
+            aria-label={`${t("Conéctate para guardar a")} ${displayName} ${t("en tus regalones")}`}
+            title={t("Conéctate para guardar favoritos")}
             className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-control border border-line bg-slate-50 px-3 py-2.5 text-xs font-bold text-ink-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-offset-2"
           >
             <span aria-hidden="true">🔐</span>
-            <span>Conéctate</span>
+            <span>{t("Conéctate")}</span>
           </Link>
         )}
       </div>

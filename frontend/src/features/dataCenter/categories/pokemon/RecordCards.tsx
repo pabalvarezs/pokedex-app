@@ -9,6 +9,7 @@ import {
 import { Link } from "react-router-dom";
 import PokemonArtwork from "../../../../components/PokemonArtwork";
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import { formatNumber } from "../../lib/format";
 import type { PhysicalRecords, RankEntry } from "../../lib/types";
 
@@ -34,6 +35,7 @@ function RecordCard({
   className,
   orphan,
 }: RecordCardProps) {
+  const { t } = useLanguage();
   const [leader, ...contenders] = entries;
   /** Con pocos puestos, el podio crece para llenar la tarjeta. */
   const few = entries.length > 0 && entries.length <= 3;
@@ -67,7 +69,7 @@ function RecordCard({
 
       {!leader ? (
         <div className="flex flex-1 items-center justify-center px-3 py-8">
-          <p className="text-xs font-semibold text-ink-500">Sin datos</p>
+          <p className="text-xs font-semibold text-ink-500">{t("Sin datos")}</p>
         </div>
       ) : (
         <>
@@ -142,7 +144,7 @@ function RecordCard({
                   style={{ color: accent }}
                   aria-hidden="true"
                 />
-                #1 · Récord{leader.tied ? " · empatado" : ""}
+                #1 · {t("Récord")}{leader.tied ? ` · ${t("empatado")}` : ""}
               </span>
             </div>
           </div>
@@ -189,7 +191,7 @@ function RecordCard({
                       )}
                     >
                       #{String(entry.id).padStart(3, "0")}
-                      {entry.tied ? " · empatado" : ""}
+                      {entry.tied ? ` · ${t("empatado")}` : ""}
                     </p>
                   </div>
                   <span className="shrink-0 text-[11px] font-black tabular-nums text-ink-900">
@@ -221,16 +223,17 @@ const CARDS: {
 ];
 
 export default function RecordCards({ records }: { records: PhysicalRecords }) {
+  const { t } = useLanguage();
   return (
-    <section aria-label="Récords físicos">
-      <h2 className="mb-3 text-sm font-black text-ink-900">Récords físicos</h2>
+    <section aria-label={t("Récords físicos")}>
+      <h2 className="mb-3 text-sm font-black text-ink-900">{t("Récords físicos")}</h2>
       {/* Flex + justify-center: fila incompleta centrada; las tarjetas se igualan en alto. */}
       <div className="flex flex-wrap justify-center gap-4">
         {CARDS.map((card, index) => (
           <RecordCard
             key={card.key}
-            label={card.label}
-            hint={card.hint}
+            label={t(card.label)}
+            hint={t(card.hint)}
             unit={card.unit}
             icon={card.icon}
             accent={card.accent}

@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n";
 import { PokeballIcon } from "./favorites/icons";
 
 /**
@@ -5,12 +6,14 @@ import { PokeballIcon } from "./favorites/icons";
  * columna de datos) con shimmer, para que el salto al contenido no mueva nada.
  */
 export default function PokemonDetailSkeleton() {
+  const { t } = useLanguage();
+
   return (
     <div
       className="mx-auto w-full max-w-ficha animate-fade-up pb-12"
       role="status"
       aria-live="polite"
-      aria-label="Buscando la ficha del Pokémon"
+      aria-label={t("Buscando la ficha del Pokémon")}
     >
       <div className="mb-6 flex items-center justify-between gap-3">
         <div className="skeleton h-10 w-32 rounded-control" />
@@ -36,10 +39,10 @@ export default function PokemonDetailSkeleton() {
             </div>
           </div>
           <p className="relative mt-5 text-sm font-bold text-white/95">
-            Buscando la ficha completa…
+            {t("Buscando la ficha completa…")}
           </p>
           <p className="relative mt-1 text-xs font-medium text-white/80">
-            Ya caemos con los datos, espérate un cachito.
+            {t("Ya caemos con los datos, espérate un cachito.")}
           </p>
         </div>
 
@@ -78,7 +81,7 @@ export default function PokemonDetailSkeleton() {
         </div>
       </div>
 
-      <span className="sr-only">Cargando la ficha del Pokémon…</span>
+      <span className="sr-only">{t("Cargando la ficha del Pokémon…")}</span>
     </div>
   );
 }
