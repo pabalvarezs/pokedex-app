@@ -96,7 +96,9 @@ La interfaz y los datos están disponibles en **español e inglés**. El idioma 
 
 - **Datos de PokéAPI:** el backend elige la variante de `names`, `flavor_text_entries`, `effect_entries` y `genera` según el idioma, con cadena de fallback `idioma → en → es → primera entrada`. No hay llamadas adicionales a la API: los recursos crudos ya se descargan y se cachean.
 - **Textos propios:** `t()` en el frontend y `msg()` en el backend traducen etiquetas, botones, errores y frases generadas. Si una clave no está traducida, se muestra el español original.
-- **Nombres de listados y búsquedas:** se usan los diccionarios locales `localizedNames.json` (backend y frontend), generados con `node backend/scripts/generate-localized-names.mjs`. Incluyen nombres y descripciones oficiales en inglés de Pokémon, movimientos, habilidades, objetos, bayas y tipos.
+- **Nombres de listados y búsquedas:** se usan los diccionarios locales `localizedNames.json` (backend y frontend), generados con `node backend/scripts/generate-localized-names.mjs`. Incluyen nombres y descripciones oficiales en inglés de Pokémon, movimientos, habilidades, objetos, bayas y tipos. Para los Pokémon se toma el nombre de `pokemon-species` y, en las variedades, el de `pokemon-form`; el slug humanizado es solo el último recurso.
+- **Nombres que la API no publica en español:** las formas de Koraidon y Miraidon solo tienen `form_names` en inglés. `backend/data/nameOverrides.json` contiene esos nombres tomados de [WikiDex](https://www.wikidex.net/wiki/Miraidon) y [WikiDex/Koraidon](https://www.wikidex.net/wiki/Koraidon) (p. ej. «Miraidon modo limitado», «Koraidon fisonomía nado»). El generador los fusiona antes de escribir ambos JSON; no se consulta WikiDex en tiempo de ejecución. Para añadir uno nuevo, basta una entrada por slug en ese archivo y volver a generar el diccionario.
+- **Imágenes:** cuando no hay artwork oficial ni sprites clásicos, se prueba el sprite WebP de `generation-ix/scarlet-violet`, luego el arte de la especie base (con la leyenda «Arte de la forma base») y finalmente un placeholder compartido. Así fichas como #10270 muestran una imagen real en vez de un icono roto.
 - **Parámetro `?lang=`:** cualquier endpoint acepta `es` o `en`. La caché de respuestas localizadas se separa por idioma. Las descripciones WikiDex propias siguen en español; en inglés se usa el texto oficial de PokéAPI cuando existe.
 
 ## API
@@ -220,13 +222,15 @@ El módulo `gmaxVariantLabel` se extrajo a `gmaxLabels.ts` para evitar un ciclo 
 - Los nombres de las Megaevoluciones salen del mismo catálogo que `variantFamily` (`megaVariantLabel`, derivado de `displayNameForVariant`), así que formas con prefijo como Meowstic, Magearna o Tatsugiri conservan títulos distintos en `#mega-title`.
 - Al abrir la ficha de una forma concreta (por ejemplo #678, Meowstic macho), la sección de Megaevoluciones muestra solo la Mega de esa forma. Las alternativas de una misma forma (X/Y, normal/Z) siguen mostrándose juntas; ver una preevolución (por ejemplo Espurr, #677) muestra todas, porque ambas formas son evoluciones posibles.
 - La cadena evolutiva muestra la variedad que se está viendo en lugar de la por defecto: desde la Mega de Meowstic hembra (#10326) aparece Espurr → Meowstic hembra (#10025). Mega y Gigamax se resuelven a su forma base para no incluir transformaciones temporales en la cadena. Si la forma es regional, las demás etapas se resuelven con su variedad de la misma región: #10230 muestra Growlithe de Hisui (#10229) → Arcanine de Hisui (#10230).
-- Los Pokémon paradoja se presentan en un bloque independiente, separados de las formas locales, con su era (Pasado/Futuro) y enlace a su ficha.
+- Los Pokémon paradoja se presentan en un bloque independiente, separados de las formas locales, con su era (Pasado/Futuro/Presente) y enlace a su ficha. Al ver una paradoja se muestra su forma original como relativo `Presente`; al ver un original con dos contrapartes se muestran ambas.
 - Estado vacío elegante cuando no hay variantes, cuando la búsqueda no encuentra coincidencias o cuando la familia solo contiene transformaciones delegadas.
 - Barra de navegación inversa cuando se está viendo una variante (no la especie base): enlace a `/pokemon/:baseId`.
 - El grid excluye la forma que se está viendo y ofrece las demás, incluida la base: en la ficha de Meowstic hembra (#10025) aparece Meowstic macho (#678) en vez de la propia hembra.
 - `PokemonDetail` solo monta la sección cuando `variantFamily` está presente; el componente además cubre el estado vacío de forma defensiva.
 
 **Sin tabla Prisma:** Los Pokémon no viven en PostgreSQL. El catálogo backend versionado (`variants.ts`) es la fuente de metadatos, siguiendo el patrón de `gmaxMoves.ts`.
+
+`PARADOX_PAIRS` usa los 22 IDs oficiales de las paradojas de Escarlata/Púrpura (incluido el DLC) y se valida contra PokéAPI. Los nombres en español de las paradojas vienen de la API y coinciden con [WikiDex](https://www.wikidex.net/wiki/Pokémon_paradoja); las descripciones y la era se mantienen curadas en `variants.ts`. Al ver una paradoja, su relativo «presente» se resuelve con el par directo, no con el primero que tenga ese original.
 
 ### Estructura de datos
 
