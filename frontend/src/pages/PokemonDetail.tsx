@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { m } from "framer-motion";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useLanguage } from "../i18n";
@@ -12,6 +12,8 @@ import MegaForms from "../components/MegaForms";
 import DynamaxForms from "../components/DynamaxForms";
 import SpriteLightbox from "../components/SpriteLightbox";
 import type { SpriteItem } from "../components/SpriteLightbox";
+import NoImagePlaceholder from "../components/NoImagePlaceholder";
+import { artworkCandidates, resolveArtwork } from "../utils/artwork";
 import VariantsAndForms from "../components/VariantsAndForms";
 import { STAT_NAMES, GENERATIONS } from "../utils/pokemon";
 import TypeBadge from "../components/TypeBadge";
@@ -39,6 +41,26 @@ export default function PokemonDetail() {
   // Un mínimo de 650 ms evita el parpadeo en respuestas muy rápidas; si la
   // petición tarda más, el skeleton desaparece en cuanto llegan los datos.
   const showingSkeleton = useMinimumLoading(isLoading);
+
+  // El hero recorre los candidatos centralizados: si una URL falla (por
+  // ejemplo el artwork por ID de una forma nueva) pasa a la siguiente.
+  const heroCandidates = useMemo(
+    () =>
+      data
+        ? artworkCandidates(
+            // Una ficha sin objeto `sprites` no debe inventar URLs por ID.
+            { ...data, sprites: data.sprites ?? {} },
+            { shiny: showShiny }
+          )
+        : [],
+    [data, showShiny]
+  );
+  const heroSignature = heroCandidates.map((candidate) => candidate.url).join("|");
+  const [heroIndex, setHeroIndex] = useState(0);
+
+  useEffect(() => {
+    setHeroIndex(0);
+  }, [heroSignature]);
 
   const playCry = (url?: string) => {
     if (!url) return;
@@ -100,11 +122,25 @@ export default function PokemonDetail() {
   if (data.sprites?.other?.["official-artwork"]?.front_default) {
     allSprites.push({ key: "official", label: t("Arte oficial"), url: data.sprites.other["official-artwork"].front_default });
   }
+  // La generación IX guarda su arte como WebP y es la única imagen de algunas
+  // formas: va temprano para que aparezca entre las cuatro miniaturas visibles.
+  const scarletVioletArt = data.sprites?.versions?.["generation-ix"]?.["scarlet-violet"]?.front_default;
+  if (scarletVioletArt) {
+    allSprites.push({ key: "gen9_scarlet_violet", label: t("Arte de Escarlata y Púrpura (WebP)"), url: scarletVioletArt });
+  }
   if (data.sprites?.other?.["official-artwork"]?.front_shiny) {
     allSprites.push({ key: "official_shiny", label: t("Arte oficial shiny ✨"), url: data.sprites.other["official-artwork"].front_shiny });
   }
   if (data.sprites?.other?.home?.front_default) {
     allSprites.push({ key: "home", label: t("Modelo 3D HOME"), url: data.sprites.other.home.front_default });
+  }
+
+  const baseFormArt = artworkCandidates({
+    ...data,
+    sprites: data.sprites ?? {},
+  }).find((candidate) => candidate.isBaseForm);
+  if (baseFormArt) {
+    allSprites.push({ key: "base_form", label: t("Arte de la forma base"), url: baseFormArt.url });
   }
 
   const openSpriteModal = (sprite?: SpriteItem) => {
@@ -115,6 +151,8 @@ export default function PokemonDetail() {
       allSprites.find((s) => s.key === "official") ||
       allSprites.find((s) => s.key === "official_shiny") ||
       allSprites.find((s) => s.key === "home") ||
+      allSprites.find((s) => s.key === "gen9_scarlet_violet") ||
+      allSprites.find((s) => s.key === "base_form") ||
       allSprites.find((s) =>
         showShiny ? s.key === "front_shiny" : s.key === "front_default"
       ) ||
@@ -125,23 +163,14 @@ export default function PokemonDetail() {
     setModalOpen(true);
   };
 
-  // Artwork selection
-  const officialArtwork = showShiny
-    ? data.sprites?.other?.["official-artwork"]?.front_shiny ||
-      data.sprites?.front_shiny ||
-      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${data.id}.png`
-    : data.sprites?.other?.["official-artwork"]?.front_default ||
-      data.sprites?.front_default ||
-      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${data.id}.png`;
+  const heroCandidate = heroCandidates[heroIndex];
 
   const totalStats = (data.stats ?? []).reduce((acc, s) => acc + s.base_stat, 0);
 
   // La comparación de Megaevoluciones solo tiene sentido cuando estamos en la
   // ficha de la especie original (no en la ficha de una Mega concreta).
   const baseArtwork =
-    data.sprites?.other?.["official-artwork"]?.front_default ??
-    data.sprites?.front_default ??
-    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${data.id}.png`;
+    resolveArtwork({ ...data, sprites: data.sprites ?? {} }) ?? undefined;
   const canCompareMega =
     data.megaForms?.some((form) => form.baseName === data.name) ?? false;
 
@@ -217,19 +246,38 @@ export default function PokemonDetail() {
             <button
               type="button"
               onClick={() => openSpriteModal()}
+              disabled={allSprites.length === 0}
               title={t("Haz clic para ver en pantalla completa")}
               aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
-              className="artwork-frame group relative mx-auto flex aspect-square w-full max-w-[360px] cursor-pointer items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition hover:border-slate-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
+              className={`artwork-frame group relative mx-auto flex aspect-square w-full max-w-[360px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 ${
+                allSprites.length > 0
+                  ? "cursor-pointer hover:border-slate-300"
+                  : "cursor-default"
+              }`}
             >
-              <img
-                key={officialArtwork}
-                src={officialArtwork}
-                alt={data.name}
-                className="max-h-full max-w-full animate-fade-up object-contain drop-shadow-lg transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:animate-none"
-              />
-              <span className="pointer-events-none absolute bottom-3 right-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
-                🔍 {t("Ver en grande")}
-              </span>
+              {heroCandidate ? (
+                <>
+                  <img
+                    key={heroCandidate.url}
+                    src={heroCandidate.url}
+                    alt={data.name}
+                    className="max-h-full max-w-full animate-fade-up object-contain drop-shadow-lg transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:animate-none"
+                    onError={() => setHeroIndex((current) => current + 1)}
+                  />
+                  {heroCandidate.isBaseForm && (
+                    <span className="absolute bottom-3 left-3 z-10 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-ink-600 shadow-sm backdrop-blur-sm">
+                      {t("Arte de la forma base")}
+                    </span>
+                  )}
+                  {allSprites.length > 0 && (
+                    <span className="pointer-events-none absolute bottom-3 right-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
+                      🔍 {t("Ver en grande")}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <NoImagePlaceholder name={data.name} className="h-1/2 w-1/2" />
+              )}
             </button>
 
             {/* Controles: Shiny y Grito */}
@@ -266,13 +314,19 @@ export default function PokemonDetail() {
                 <p className="text-xs font-bold uppercase tracking-wider text-ink-500">
                   {t("Sprites del juego")}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => openSpriteModal()}
-                  className="text-xs font-bold text-red-600 hover:underline"
-                >
-                  {t("Ver en modal")} 🔍
-                </button>
+                {allSprites.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => openSpriteModal()}
+                    className="text-xs font-bold text-red-600 hover:underline"
+                  >
+                    {t("Ver en modal")} 🔍
+                  </button>
+                ) : (
+                  <span className="text-xs font-bold text-ink-500">
+                    {t("Sin vistas disponibles")}
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap justify-center gap-2">

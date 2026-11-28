@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLanguage } from "../i18n";
+import { artworkCandidates, type ArtworkPokemon } from "../utils/artwork";
+import NoImagePlaceholder from "./NoImagePlaceholder";
 
 interface PokemonArtworkProps {
   id: number;
@@ -8,19 +11,17 @@ interface PokemonArtworkProps {
   className?: string;
   /** Se usa en la tarjeta que representa la ficha actual. */
   priority?: boolean;
-}
-
-function artworkUrl(id: number) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
-}
-
-function spriteUrl(id: number) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+  /** Ficha completa cuando está disponible: habilita el WebP y el arte base. */
+  pokemon?: ArtworkPokemon;
+  /** Arte de la especie base para formas sin ilustración propia. */
+  baseArtwork?: string;
+  speciesId?: number;
 }
 
 /**
- * Ilustración con respaldo: primero el artwork oficial, luego el sprite y,
- * si ninguno carga, una Poké Ball discreta. Evita íconos roos en la ficha.
+ * Ilustración con respaldo centralizado: artwork oficial, sprite, HOME,
+ * Showdown, WebP de generación IX y, como último recurso, el arte de la especie
+ * base (con leyenda visible) antes del placeholder. Evita íconos rotos.
  */
 export default function PokemonArtwork({
   id,
@@ -28,13 +29,26 @@ export default function PokemonArtwork({
   src,
   className = "",
   priority = false,
+  pokemon,
+  baseArtwork,
+  speciesId,
 }: PokemonArtworkProps) {
-  const sources = useMemo(() => {
-    const candidates = [src, artworkUrl(id), spriteUrl(id)].filter(
-      (candidate): candidate is string => Boolean(candidate)
-    );
-    return Array.from(new Set(candidates));
-  }, [id, src]);
+  const { t } = useLanguage();
+
+  const candidates = useMemo(
+    () =>
+      artworkCandidates({
+        id,
+        name,
+        speciesId: pokemon?.speciesId ?? speciesId,
+        sprites: pokemon?.sprites,
+        variantFamily: pokemon?.variantFamily,
+        providedArtwork: src ?? pokemon?.providedArtwork,
+        baseArtwork: pokemon?.baseArtwork ?? baseArtwork,
+      }),
+    [id, name, src, pokemon, speciesId, baseArtwork]
+  );
+  const signature = candidates.map((candidate) => candidate.url).join("|");
 
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -43,54 +57,44 @@ export default function PokemonArtwork({
   useEffect(() => {
     setIndex(0);
     setLoaded(false);
-  }, [sources]);
+  }, [signature]);
 
   // Las imágenes en caché pueden terminar antes de que React enlace onLoad.
   useEffect(() => {
     const image = imageRef.current;
     if (image?.complete && image.naturalWidth > 0) setLoaded(true);
-  }, [index, sources]);
+  }, [index, signature]);
 
-  if (index >= sources.length) {
-    return (
-      <span
-        role="img"
-        aria-label={`Ilustración no disponible de ${name}`}
-        className={`inline-flex items-center justify-center text-slate-300 ${className}`}
-      >
-        <svg
-          viewBox="0 0 64 64"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          className="h-1/2 w-1/2"
-          aria-hidden="true"
-        >
-          <circle cx="32" cy="32" r="22" />
-          <path d="M10 32h44" />
-          <circle cx="32" cy="32" r="8" fill="white" />
-        </svg>
-      </span>
-    );
+  const current = candidates[index];
+
+  if (!current) {
+    return <NoImagePlaceholder name={name} className={className} />;
   }
 
   return (
-    <img
-      ref={imageRef}
-      key={sources[index]}
-      src={sources[index]}
-      alt={name}
-      className={`transition-opacity duration-300 motion-reduce:transition-none ${
-        loaded ? "opacity-100" : "opacity-0"
-      } ${className}`}
-      loading={priority ? "eager" : "lazy"}
-      decoding="async"
-      draggable={false}
-      onLoad={() => setLoaded(true)}
-      onError={() => {
-        setLoaded(false);
-        setIndex((current) => current + 1);
-      }}
-    />
+    <>
+      <img
+        ref={imageRef}
+        key={current.url}
+        src={current.url}
+        alt={name}
+        className={`transition-opacity duration-300 motion-reduce:transition-none ${
+          loaded ? "opacity-100" : "opacity-0"
+        } ${className}`}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+        draggable={false}
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          setLoaded(false);
+          setIndex((value) => value + 1);
+        }}
+      />
+      {current.isBaseForm && (
+        <span className="absolute bottom-2 left-2 z-10 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-ink-600 shadow-sm backdrop-blur-sm">
+          {t("Arte de la forma base")}
+        </span>
+      )}
+    </>
   );
 }

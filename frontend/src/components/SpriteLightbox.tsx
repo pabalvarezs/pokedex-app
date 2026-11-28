@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { PokeballIcon } from "./favorites/icons";
+import NoImagePlaceholder from "./NoImagePlaceholder";
 import { X } from "lucide-react";
 import { useLanguage } from "../i18n";
 
@@ -256,9 +257,11 @@ export default function SpriteLightbox({
                 </>
               ) : (
                 <>
-                  <span aria-hidden="true" className="text-4xl">
-                    🚫
-                  </span>
+                  <NoImagePlaceholder
+                    name={pokemonName}
+                    label={t("No pudimos cargar esta vista")}
+                    className="h-14 w-14 text-slate-400"
+                  />
                   <span className="text-sm font-bold text-ink-700">
                     {t("No pudimos cargar esta vista")}
                   </span>

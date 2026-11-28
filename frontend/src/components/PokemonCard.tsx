@@ -1,17 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Pokemon } from "../services/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isFavorite, addFavorite, removeFavorite } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import TypeBadge from "./TypeBadge";
+import NoImagePlaceholder from "./NoImagePlaceholder";
+import { artworkCandidates } from "../utils/artwork";
 import { useLanguage } from "../i18n";
 
 interface Props {
   pokemon: Pokemon;
 }
-
-type ImageStage = "artwork" | "sprite" | "missing";
 
 type ActionFeedback = {
   kind: "success" | "error";
@@ -30,16 +30,21 @@ export default function PokemonCard({ pokemon }: Props) {
     enabled: !!pokemon.id && !!userId,
   });
 
-  const [imageStage, setImageStage] = useState<ImageStage>("artwork");
+  const candidates = useMemo(() => artworkCandidates(pokemon), [pokemon]);
+  const imageSignature = candidates.map((candidate) => candidate.url).join("|");
+  const [imageIndex, setImageIndex] = useState(0);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<ActionFeedback>(null);
 
   // Cada tarjeta reutiliza su instancia al cambiar de Pokémon en la lista.
   useEffect(() => {
-    setImageStage("artwork");
     setPending(false);
     setFeedback(null);
   }, [pokemon.id]);
+
+  useEffect(() => {
+    setImageIndex(0);
+  }, [imageSignature]);
 
   // El mensaje de la acción es breve: confirma sin dejar ruido permanente.
   useEffect(() => {
@@ -81,19 +86,10 @@ export default function PokemonCard({ pokemon }: Props) {
     <TypeBadge key={t} type={t} size="xs" showIcon className="shrink-0" />
   ));
 
-  // Prefer official artwork, then default sprite
-  const artworkUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.id}.png`;
-  const fallbackSprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`;
-
-  const imageSrc =
-    imageStage === "artwork"
-      ? artworkUrl
-      : imageStage === "sprite"
-        ? fallbackSprite
-        : null;
+  const imageSrc = candidates[imageIndex]?.url ?? null;
 
   const handleImageError = () => {
-    setImageStage((stage) => (stage === "artwork" ? "sprite" : "missing"));
+    setImageIndex((current) => current + 1);
   };
 
   const formattedId = String(pokemon.id).padStart(3, "0");
@@ -124,27 +120,12 @@ export default function PokemonCard({ pokemon }: Props) {
               onError={handleImageError}
             />
           ) : (
-            <div
-              role="img"
-              aria-label={`${t("Ilustración no disponible de")} ${displayName}`}
-              className="flex flex-col items-center justify-center gap-2 text-slate-300"
-            >
-              <svg
-                viewBox="0 0 64 64"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                className="h-12 w-12"
-                aria-hidden="true"
-              >
-                <circle cx="32" cy="32" r="22" />
-                <path d="M10 32h44" />
-                <circle cx="32" cy="32" r="8" fill="white" />
-              </svg>
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                {t("Sin foto")}
-              </span>
-            </div>
+            <NoImagePlaceholder
+              name={displayName}
+              label={`${t("Ilustración no disponible de")} ${displayName}`}
+              className="flex h-full w-full"
+              showCaption
+            />
           )}
 
           <span

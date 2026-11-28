@@ -162,35 +162,44 @@ export interface PokemonVariantFamily {
   paradoxRelatives?: ParadoxRelative[];
 }
 
+/** Conjunto de sprites de una fuente (PokeAPI permite `null` cuando no hay imagen). */
+export interface PokemonSpriteSet {
+  front_default?: string | null;
+  back_default?: string | null;
+  front_shiny?: string | null;
+  back_shiny?: string | null;
+}
+
+/** Sprites completos de la ficha, incluidas las versiones de generación IX. */
+export interface PokemonSprites {
+  front_default?: string | null;
+  back_default?: string | null;
+  front_shiny?: string | null;
+  back_shiny?: string | null;
+  other?: {
+    "official-artwork"?: PokemonSpriteSet;
+    showdown?: PokemonSpriteSet;
+    home?: PokemonSpriteSet;
+    [source: string]: PokemonSpriteSet | undefined;
+  };
+  versions?: {
+    "generation-ix"?: {
+      /** Sprite WebP de Escarlata y Púrpura: única imagen de algunas formas nuevas. */
+      "scarlet-violet"?: PokemonSpriteSet;
+      [version: string]: PokemonSpriteSet | undefined;
+    };
+    [generation: string]: Record<string, PokemonSpriteSet | undefined> | undefined;
+  };
+  [key: string]: any;
+}
+
 export interface Pokemon {
   id: number;
   name: string;
   speciesId?: number;
   types: string[];
   generation?: number;
-  sprites?: {
-    front_default?: string;
-    back_default?: string;
-    front_shiny?: string;
-    back_shiny?: string;
-    other?: {
-      "official-artwork"?: {
-        front_default?: string;
-        front_shiny?: string;
-      };
-      showdown?: {
-        front_default?: string;
-        back_default?: string;
-        front_shiny?: string;
-        back_shiny?: string;
-      };
-      home?: {
-        front_default?: string;
-        front_shiny?: string;
-      };
-    };
-    [key: string]: any;
-  };
+  sprites?: PokemonSprites;
   height?: number;
   weight?: number;
   base_experience?: number;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getPokemon, type PokemonStat } from "../services/api";
+import { resolveArtwork } from "../utils/artwork";
 
 /**
  * Resumen liviano de un Pokémon que ya viene en la ficha (tipos y stats).
@@ -33,9 +34,7 @@ function rememberPreview(id: number, pokemon: Awaited<ReturnType<typeof getPokem
     types: pokemon.types ?? [],
     stats: pokemon.stats ?? [],
     generation: pokemon.generation ?? undefined,
-    artwork:
-      pokemon.sprites?.other?.["official-artwork"]?.front_default ??
-      pokemon.sprites?.front_default,
+    artwork: resolveArtwork(pokemon) ?? undefined,
   });
   previewFailed.delete(id);
 }
