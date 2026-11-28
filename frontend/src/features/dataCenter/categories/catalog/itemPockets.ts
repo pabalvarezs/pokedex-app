@@ -12,7 +12,7 @@ import {
 import type { CatalogEntry } from "../../lib/types";
 
 /** Las ocho bolsas oficiales de PokéAPI, en el orden del juego. */
-export const ITEM_POCKETS = [
+const ITEM_POCKETS = [
   { id: "pokeballs", label: "Poké Balls", icon: CircleDot },
   { id: "medicine", label: "Medicina", icon: HeartPulse },
   { id: "berries", label: "Bayas", icon: Cherry },
@@ -27,7 +27,7 @@ export const ITEM_POCKETS = [
   icon: LucideIcon;
 }[];
 
-export type ItemPocketId = (typeof ITEM_POCKETS)[number]["id"];
+type ItemPocketId = (typeof ITEM_POCKETS)[number]["id"];
 
 export interface ItemCategoryGroup {
   key: string;
@@ -45,7 +45,7 @@ export interface ItemPocketGroup {
 }
 
 /** Los objetos sin metadatos (índice antiguo) se agrupan en «Varios». */
-export function pocketOf(entry: CatalogEntry): ItemPocketId {
+function pocketOf(entry: CatalogEntry): ItemPocketId {
   return (
     ITEM_POCKETS.find((pocket) => pocket.id === entry.pocket)?.id ?? "misc"
   );

@@ -37,7 +37,7 @@ export const DATA_CENTER_CATALOGS: Record<CatalogCategory, CatalogMeta> = {
   },
 };
 
-export function isCatalogCategory(value: string | null): value is CatalogCategory {
+function isCatalogCategory(value: string | null): value is CatalogCategory {
   return (
     value !== null &&
     (CATALOG_CATEGORIES as readonly string[]).includes(value)
