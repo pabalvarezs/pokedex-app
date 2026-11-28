@@ -90,6 +90,15 @@ Ruta `/centro-datos`, solo para cuentas `admin`; el backend valida el rol en cad
 
 Todas las respuestas de PokéAPI pasan por el proxy del backend (`src/services/pokemon.ts`); el frontend nunca las pide directamente. Los datasets se cachean y se pueden reconstruir en segundo plano mediante `POST /api/admin/data-center/:category/refresh`, con polling de `/status`. Las queries de TanStack Query consideran los datos frescos durante una hora y cada etapa tiene su skeleton con movimiento reducido.
 
+## Idiomas
+
+La interfaz y los datos están disponibles en **español e inglés**. El idioma se detecta desde el navegador (`es-CL → es`, `en-US → en`), se puede cambiar en el selector del header —presente en todas las secciones— y se guarda en `localStorage` (`pokedex_lang`) para futuras visitas. El valor por defecto es español.
+
+- **Datos de PokéAPI:** el backend elige la variante de `names`, `flavor_text_entries`, `effect_entries` y `genera` según el idioma, con cadena de fallback `idioma → en → es → primera entrada`. No hay llamadas adicionales a la API: los recursos crudos ya se descargan y se cachean.
+- **Textos propios:** `t()` en el frontend y `msg()` en el backend traducen etiquetas, botones, errores y frases generadas. Si una clave no está traducida, se muestra el español original.
+- **Nombres de listados y búsquedas:** se usan los diccionarios locales `localizedNames.json` (backend y frontend), generados con `node backend/scripts/generate-localized-names.mjs`. Incluyen nombres y descripciones oficiales en inglés de Pokémon, movimientos, habilidades, objetos, bayas y tipos.
+- **Parámetro `?lang=`:** cualquier endpoint acepta `es` o `en`. La caché de respuestas localizadas se separa por idioma. Las descripciones WikiDex propias siguen en español; en inglés se usa el texto oficial de PokéAPI cuando existe.
+
 ## API
 
 | Método | Ruta | Descripción |
@@ -124,7 +133,7 @@ Todas las respuestas de PokéAPI pasan por el proxy del backend (`src/services/p
 | `GET` | `/api/admin/data-center/pokemon/types?ids=` | Tipos de varios Pokémon en una petición (solo admin) |
 | `GET` | `/api/admin/data-center/:category/status` · `POST /:category/refresh` | Estado y reconstrucción en segundo plano (solo admin) |
 
-Las rutas de favoritos requieren `Authorization: Bearer <token>`. Las rutas `/api/admin/*` además exigen rol `admin`, validado contra la base de datos en cada petición.
+Todas las rutas aceptan el parámetro opcional `?lang=es|en`; por defecto responden en español. Las rutas de favoritos requieren `Authorization: Bearer <token>`. Las rutas `/api/admin/*` además exigen rol `admin`, validado contra la base de datos en cada petición.
 
 El flujo completo de recuperación de contraseña (funcionamiento, variables, despliegue y seguridad) está documentado en [`GUIA-RECUPERACION-PASSWORD.md`](GUIA-RECUPERACION-PASSWORD.md).
 
@@ -388,6 +397,9 @@ backend/
   src/services/gmaxLabels.ts # etiquetas para variantes G-Max dobles (desacoplado de pokemon.ts)
   src/services/variants.ts   # catálogo de categorías, clasificación y constructor de variantes
   src/services/dataCenter*.ts # analíticas, matriz de tipos, catálogos y snapshots
+  src/services/i18n.ts     # idioma por petición, fallback y textos propios
+  src/data/localizedNames.json # nombres y efectos es/en generados desde PokéAPI
+  scripts/                 # generador del diccionario local de idiomas
   src/middleware/          # auth por token/rol y manejo de errores
   tests/
 frontend/
@@ -400,6 +412,7 @@ frontend/
   src/lib/motion.ts        # tokens y variants del sistema de animaciones
   src/features/admin/      # panel: tabs, tablas, drawers, modales, gráficos y esquemas zod
   src/features/dataCenter/ # Centro de Datos: secciones Pokémon, Tipos y catálogos
+  src/i18n/                # Idioma: provider, selector, diccionarios y nombres locales
   src/utils/dynamax.ts     # multiplicador de PS, niveles y restricciones de Dinamax
   src/utils/maxMoves.ts    # Max Moves genéricos y nota de potencia
   src/services/api.ts      # cliente Axios tipado
@@ -423,6 +436,7 @@ Esta licencia cubre solo el código y el arte original de PokeChile. Los nombres
 - **Favoritos aislados por usuario:** el backend deriva el `userId` del token firmado, nunca de un header manipulable.
 - **Regalones al eliminar cuentas:** al borrar un entrenador se eliminan también sus regalones.
 - **Caché en memoria:** las respuestas de PokéAPI se guardan 10 minutos por proceso. Con varias instancias cada una tiene su propia caché.
+- **Idiomas:** el backend elige las variantes localizadas que ya trae PokéAPI y separa por idioma las cachés con texto visible. El diccionario `localizedNames.json` se genera una vez con `node backend/scripts/generate-localized-names.mjs`; no se consulta la API en tiempo de ejecución para traducir.
 - **Dinamax calculado en el cliente:** PokéAPI no expone la transformación ni sus PS; el multiplicador y las restricciones viven en `frontend/src/utils/dynamax.ts`. Las formas Gigamax sí llegan desde la API como variedades de la especie.
 - **Movimientos Max y G-Max curados:** PokéAPI no incluye los G-Max Moves y usa potencias de relleno para los Max Moves. Los Max Moves genéricos viven en el frontend; el G-Max Move de cada forma lo resuelve el backend y viaja en `gmaxForms[].gmaxMove`. Ambos catálogos deben revisarse al añadir especies nuevas.
 - **Peso Gigamax omitido:** PokéAPI entrega `10000` como peso de relleno; se prefiere no mostrar un dato incorrecto.
