@@ -1,5 +1,7 @@
 /** Traducciones de la ficha de Pokémon y sus componentes. */
 const messages: Record<string, string> = {
+  Presente: "Present",
+  "Del presente": "From the present",
   "¡Chuta! No pillamos ese Pokémon": "Oops! We couldn't find that Pokémon",
   "Revisa que el nombre o ID esté bien escrito, o vuelve a la portada para explorar.": "Check that the name or ID is spelled correctly, or go back home to explore.",
   "Volver a la portada al tiro 👈": "Back to the home page right away 👈",

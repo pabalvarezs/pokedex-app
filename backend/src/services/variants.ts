@@ -20,6 +20,8 @@ import { gmaxVariantLabel } from "./gmaxLabels";
  * de caer en las traducciones genéricas ya existentes.
  */
 const EN_VARIANT_MESSAGES: Record<string, string> = {
+  "Forma original relacionada con": "Original form related to",
+  "Pokémon paradoja": "Paradox Pokémon",
   // --- Categorías ---
   "Formas regionales": "Regional forms",
   Megaevoluciones: "Mega Evolutions",
@@ -2351,8 +2353,8 @@ export interface ParadoxRelative {
   id: number;
   name: string;
   displayName: string;
-  /** "past" si es una forma antigua, "future" si es futurista. */
-  era: "past" | "future";
+  /** "past" si es antigua, "future" si es futurista, "present" si es la original. */
+  era: "past" | "future" | "present";
   description: string;
   sprite: string;
   artwork: string;
@@ -2437,6 +2439,58 @@ const PARADOX_TYPE_BY_ID: Record<number, string[]> = {
 /** IDs de Pokémon paradoja del pasado (Escarlata). */
 const PAST_PARADOX = new Set([984, 985, 986, 987, 988, 989, 994, 1007, 1009, 1010, 1011]);
 
+/** Especies actuales de las que deriva cada paradoja (lado "presente" del par). */
+const PRESENT_DAY_ID_TO_SLUG: Record<number, string> = {
+  232: "donphan",
+  39: "jigglypuff",
+  756: "amoonguss",
+  200: "misdreavus",
+  637: "volcarona",
+  82: "magneton",
+  373: "salamence",
+  967: "cyclizar",
+  245: "suicune",
+  244: "entei",
+  243: "raikou",
+  225: "delibird",
+  297: "hariyama",
+  635: "hydreigon",
+  248: "tyranitar",
+  282: "gardevoir",
+  640: "virizion",
+  376: "metagross",
+  479: "rotom",
+  461: "weavile",
+};
+
+const PRESENT_DAY_TYPE_BY_ID: Record<number, string[]> = {
+  232: ["ground"],
+  39: ["normal", "fairy"],
+  756: ["grass", "poison"],
+  200: ["ghost"],
+  637: ["bug", "fire"],
+  82: ["electric", "steel"],
+  373: ["dragon", "flying"],
+  967: ["dragon", "normal"],
+  245: ["water"],
+  244: ["fire"],
+  243: ["electric"],
+  225: ["ice", "flying"],
+  297: ["fighting"],
+  635: ["dark", "dragon"],
+  248: ["rock", "dark"],
+  282: ["psychic", "fairy"],
+  640: ["grass", "fighting"],
+  376: ["steel", "psychic"],
+  479: ["electric", "ghost"],
+  461: ["dark", "ice"],
+};
+
+const PARADOX_BY_PRESENT = new Map<number, number>();
+for (const [present, paradox] of PARADOX_PAIRS) {
+  if (!PARADOX_BY_PRESENT.has(present)) PARADOX_BY_PRESENT.set(present, paradox);
+}
+
 const PARADOX_ID_TO_SLUG: Record<number, string> = {
   984: "great-tusk",
   985: "scream-tail",
@@ -2469,21 +2523,40 @@ export function buildParadoxRelatives(
   const relatedIds = PARADOX_MAP.get(speciesId);
   if (!relatedIds?.length) return [];
 
+  const language = currentLanguage();
+
   return relatedIds.map((id) => {
-    const slug = PARADOX_ID_TO_SLUG[id] ?? `pokemon-${id}`;
-    const spanishName = PARADOX_DISPLAY_NAMES[id] ?? prettyName(slug);
+    const isPresent = PRESENT_DAY_ID_TO_SLUG[id] !== undefined;
+    const slug = PARADOX_ID_TO_SLUG[id] ?? PRESENT_DAY_ID_TO_SLUG[id] ?? `pokemon-${id}`;
+    const spanishName =
+      PARADOX_DISPLAY_NAMES[id] ??
+      localizedNameOr("pokemon", slug, prettyName(slug), "es");
+    const displayName =
+      language === "en"
+        ? localizedNameOr("pokemon", slug, t(spanishName), language)
+        : spanishName;
+
+    let description = t(PARADOX_DESCRIPTIONS[id] ?? "Pokémon paradoja.");
+    if (isPresent) {
+      const linkedId = PARADOX_BY_PRESENT.get(id);
+      const linkedSlug = linkedId === undefined ? undefined : PARADOX_ID_TO_SLUG[linkedId];
+      const linkedSpanish =
+        linkedId === undefined ? undefined : PARADOX_DISPLAY_NAMES[linkedId];
+      const linkedName = linkedSlug
+        ? localizedNameOr("pokemon", linkedSlug, t(linkedSpanish ?? prettyName(linkedSlug)), language)
+        : t("Pokémon paradoja");
+      description = `${t("Forma original relacionada con")} ${linkedName}.`;
+    }
+
     return {
       id,
       name: slug,
-      displayName:
-        currentLanguage() === "en"
-          ? localizedNameOr("pokemon", slug, t(spanishName))
-          : spanishName,
-      era: PAST_PARADOX.has(id) ? "past" : "future",
-      description: t(PARADOX_DESCRIPTIONS[id] ?? "Pokémon paradoja."),
+      displayName,
+      era: isPresent ? "present" : PAST_PARADOX.has(id) ? "past" : "future",
+      description,
       sprite: variantSpriteUrl(id),
       artwork: variantArtworkUrl(id),
-      types: typesById?.[id] ?? PARADOX_TYPE_BY_ID[id] ?? ["unknown"],
+      types: typesById?.[id] ?? PARADOX_TYPE_BY_ID[id] ?? PRESENT_DAY_TYPE_BY_ID[id] ?? ["unknown"],
     };
   });
 }

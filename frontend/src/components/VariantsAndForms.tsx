@@ -780,14 +780,26 @@ const PARADOX_STYLES = {
     footer: "border-cyan-200/70 bg-cyan-50 text-cyan-700",
     hoverBorder: "hover:border-cyan-300",
   },
+  present: {
+    surface: "from-emerald-50 via-white to-green-50/70",
+    badge: "border-emerald-200/80 bg-white/90 text-emerald-800",
+    dot: "bg-emerald-500",
+    footer: "border-emerald-200/70 bg-emerald-50 text-emerald-700",
+    hoverBorder: "hover:border-emerald-300",
+  },
 } as const;
 
 function ParadoxCard({ relative }: { relative: ParadoxRelative }) {
-  const isPast = relative.era === "past";
   const theme = PARADOX_STYLES[relative.era];
   const { t } = useLanguage();
-  const eraLabel = isPast ? t("Pasado") : t("Futuro");
-  const eraEmoji = isPast ? "🦴" : "🤖";
+  const eraLabel =
+    relative.era === "past"
+      ? t("Pasado")
+      : relative.era === "future"
+        ? t("Futuro")
+        : t("Presente");
+  const eraEmoji =
+    relative.era === "past" ? "🦴" : relative.era === "future" ? "🤖" : "🌿";
 
   return (
     <Link
@@ -856,7 +868,11 @@ function ParadoxCard({ relative }: { relative: ParadoxRelative }) {
               aria-hidden="true"
               className={`h-1 w-1 rounded-full ${theme.dot}`}
             />
-            {isPast ? t("Del pasado") : t("Del futuro")}
+            {relative.era === "past"
+              ? t("Del pasado")
+              : relative.era === "future"
+                ? t("Del futuro")
+                : t("Del presente")}
           </span>
           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-ink-500 transition-colors group-hover:text-ink-900">
             {t("Ver ficha")}

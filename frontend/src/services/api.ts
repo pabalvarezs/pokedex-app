@@ -135,7 +135,7 @@ export interface ParadoxRelative {
   id: number;
   name: string;
   displayName: string;
-  era: "past" | "future";
+  era: "past" | "future" | "present";
   description: string;
   sprite: string;
   artwork: string;

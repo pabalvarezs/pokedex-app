@@ -8,6 +8,7 @@ import {
   variantArtworkUrl,
   megaVariantLabel,
   VARIANT_CATEGORIES,
+  PARADOX_PAIRS,
 } from "../src/services/variants";
 
 describe("VARIANT_CATEGORIES", () => {
@@ -470,6 +471,27 @@ describe("buildParadoxRelatives", () => {
     const relatives = buildParadoxRelatives(985);
     expect(relatives.length).toBeGreaterThanOrEqual(1);
     expect(relatives.some((r) => r.id === 39)).toBe(true);
+  });
+
+  it("muestra el original con su nombre real al ver Walking Wake", () => {
+    const relatives = buildParadoxRelatives(1009);
+    const suicune = relatives.find((r) => r.id === 245);
+    expect(suicune).toBeDefined();
+    expect(suicune!.name).toBe("suicune");
+    expect(suicune!.displayName).toBe("Suicune");
+    expect(suicune!.era).toBe("present");
+    expect(suicune!.types).toContain("water");
+    expect(suicune!.description).not.toBe("Pokémon paradoja.");
+  });
+
+  it("ningún relativo paradoja queda con el nombre genérico pokemon-N", () => {
+    const ids = [...new Set(PARADOX_PAIRS.flat())];
+    for (const id of ids) {
+      for (const relative of buildParadoxRelatives(id)) {
+        expect(relative.name.startsWith("pokemon-")).toBe(false);
+        expect(relative.types).not.toContain("unknown");
+      }
+    }
   });
 
   it("devuelve lista vacía para Pokémon sin relación paradoja", () => {
