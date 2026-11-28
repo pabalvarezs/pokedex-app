@@ -8,7 +8,7 @@
  * Uso: node scripts/generate-localized-names.mjs
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -18,6 +18,10 @@ const OUTPUT = path.join(ROOT, "src", "data", "localizedNames.json");
 const FRONTEND_OUTPUT = path.join(ROOT, "..", "frontend", "src", "i18n", "localizedNames.json");
 const CONCURRENCY = 20;
 const LANGUAGES = ["es", "en"];
+const OVERRIDES_PATH = path.join(ROOT, "data", "nameOverrides.json");
+
+/** Nombres curados (fuente: WikiDex) para los que PokéAPI no publica español. */
+const overrides = JSON.parse(await readFile(OVERRIDES_PATH, "utf8"));
 
 const RESOURCES = [
   { key: "pokemon", path: "pokemon" },
@@ -90,6 +94,67 @@ function humanize(slug) {
   return slug.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function idFromUrl(url) {
+  const raw = typeof url === "string" ? url.split("/").filter(Boolean).pop() : undefined;
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : undefined;
+}
+
+function pickFormNames(form) {
+  const pick = (entries, lang) =>
+    entries?.find((item) => item?.language?.name === lang)?.name?.trim();
+  for (const entries of [form?.form_names, form?.names]) {
+    const es = pick(entries, "es");
+    const en = pick(entries, "en");
+    if (es || en) return { es, en };
+  }
+  return {};
+}
+
+/** Evita "Charizard Mega-Charizard X" cuando el nombre de forma ya incluye la especie. */
+function composeFormName(base, form) {
+  if (!form) return base;
+  if (!base || form.toLowerCase().includes(base.toLowerCase())) return form;
+  return `${base} ${form.toLowerCase()}`;
+}
+
+async function buildPokemonNames(slug, detail, speciesCache) {
+  const fallback = humanize(slug);
+  const speciesId = idFromUrl(detail?.species?.url);
+  let speciesNames;
+  if (speciesId) {
+    if (!speciesCache.has(speciesId)) {
+      speciesCache.set(
+        speciesId,
+        getJson(`${BASE}/pokemon-species/${speciesId}`).then((species) =>
+          pickNames(species, humanize(species.name ?? slug))
+        )
+      );
+    }
+    speciesNames = await speciesCache.get(speciesId);
+  }
+
+  const names = { es: speciesNames?.es ?? fallback, en: speciesNames?.en ?? fallback };
+  if (detail?.is_default !== true) {
+    const formSlug = detail?.forms?.[0]?.name ?? slug;
+    try {
+      const form = await getJson(`${BASE}/pokemon-form/${formSlug}`);
+      const formNames = pickFormNames(form);
+      names.es = composeFormName(names.es, formNames.es);
+      names.en = composeFormName(names.en, formNames.en);
+    } catch {
+      // Algunas variedades antiguas no tienen recurso pokemon-form propio.
+    }
+  }
+
+  const override = overrides.pokemon?.[slug];
+  if (override) {
+    names.es = override.es ?? names.es;
+    names.en = override.en ?? names.en;
+  }
+  return names;
+}
+
 async function buildResource(resource) {
   const list = await getJson(`${BASE}/${resource.path}?limit=100000&offset=0`);
   const slugs = (list.results ?? [])
@@ -98,9 +163,14 @@ async function buildResource(resource) {
 
   process.stdout.write(`${resource.key}: ${slugs.length} recursos\n`);
 
+  const speciesCache = new Map();
   const details = await mapConcurrent(slugs, async (slug) => {
     const detail = await getJson(`${BASE}/${resource.path}/${slug}`);
-    return { names: pickNames(detail, humanize(slug)), effects: pickEffects(detail) };
+    const names =
+      resource.key === "pokemon"
+        ? await buildPokemonNames(slug, detail, speciesCache)
+        : pickNames(detail, humanize(slug));
+    return { names, effects: pickEffects(detail) };
   });
 
   const names = {};

@@ -494,6 +494,38 @@ describe("buildParadoxRelatives", () => {
     }
   });
 
+  it("usa los IDs oficiales de las paradojas del DLC", () => {
+    const pairs = PARADOX_PAIRS.map((pair) => pair.join("-"));
+    expect(pairs).toContain("591-986");
+    expect(pairs).toContain("373-1005");
+    expect(pairs).toContain("244-1021");
+    expect(pairs).toContain("243-1020");
+    expect(pairs).toContain("640-1010");
+    expect(pairs).toContain("376-1023");
+    expect(pairs).toContain("479-1022");
+    expect(pairs.some((pair) => pair.endsWith("-1024"))).toBe(false);
+  });
+
+  it("asigna nombre, era y tipos correctos a Ferropolilla y Bramaluna", () => {
+    const moth = buildParadoxRelatives(637).find((r) => r.id === 994)!;
+    expect(moth.name).toBe("iron-moth");
+    expect(moth.displayName).toBe("Ferropolilla");
+    expect(moth.era).toBe("future");
+    expect(moth.types).toEqual(["fire", "poison"]);
+
+    const moon = buildParadoxRelatives(373).find((r) => r.id === 1005)!;
+    expect(moon.name).toBe("roaring-moon");
+    expect(moon.displayName).toBe("Bramaluna");
+    expect(moon.era).toBe("past");
+    expect(moon.types).toEqual(["dragon", "dark"]);
+  });
+
+  it("el original se vincula con la paradoja que se está viendo", () => {
+    const treads = buildParadoxRelatives(990).find((r) => r.id === 232);
+    expect(treads?.description).toContain("Ferrodada");
+    expect(treads?.description).not.toContain("Colmilargo");
+  });
+
   it("devuelve lista vacía para Pokémon sin relación paradoja", () => {
     const relatives = buildParadoxRelatives(1); // Bulbasaur
     expect(relatives).toHaveLength(0);

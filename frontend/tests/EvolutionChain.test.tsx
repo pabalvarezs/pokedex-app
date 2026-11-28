@@ -53,6 +53,7 @@ describe("EvolutionChain", () => {
       10025
     );
 
+    // Sin LanguageProvider el contexto devuelve el fallback prettyName del slug.
     const current = screen.getByText("Meowstic Female").closest("a");
     expect(current?.getAttribute("aria-current")).toBe("page");
     expect(screen.getByText("#10025")).toBeTruthy();

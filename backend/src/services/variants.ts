@@ -464,13 +464,13 @@ const EN_VARIANT_MESSAGES: Record<string, string> = {
   "Urshifu fluida": "Rapid Strike Urshifu",
   "Lycanroc nocturno": "Midnight Lycanroc",
   "Lycanroc crepuscular": "Dusk Lycanroc",
-  "Koraidon modo limitado": "Koraidon Limited Build",
-  "Koraidon modo carrera": "Koraidon Sprinting Build",
-  "Koraidon modo acuático": "Koraidon Aquatic Build",
-  "Koraidon modo planeo": "Koraidon Gliding Build",
-  "Miraidon modo bajo consumo": "Miraidon Low Power Mode",
+  "Koraidon fisonomía limitada": "Koraidon Limited Build",
+  "Koraidon fisonomía carrera": "Koraidon Sprinting Build",
+  "Koraidon fisonomía nado": "Koraidon Swimming Build",
+  "Koraidon fisonomía planeo": "Koraidon Gliding Build",
+  "Miraidon modo limitado": "Miraidon Low-Power Mode",
   "Miraidon modo conducción": "Miraidon Drive Mode",
-  "Miraidon modo acuático": "Miraidon Aquatic Mode",
+  "Miraidon modo flote": "Miraidon Aquatic Mode",
   "Miraidon modo planeo": "Miraidon Glide Mode",
   "Ogerpon máscara manantial": "Wellspring Mask Ogerpon",
   "Ogerpon máscara hoguera": "Hearthflame Mask Ogerpon",
@@ -1781,7 +1781,7 @@ const VARIANT_METADATA: Record<string, VariantMetadata> = {
     order: 20,
   },
   "koraidon-limited-build": {
-    displayName: "Koraidon modo limitado",
+    displayName: "Koraidon fisonomía limitada",
     description:
       "Modo de desplazamiento limitado de Koraidon; no puede correr ni planear.",
     condition: "Forma de desplazamiento",
@@ -1789,28 +1789,28 @@ const VARIANT_METADATA: Record<string, VariantMetadata> = {
     order: 10,
   },
   "koraidon-sprinting-build": {
-    displayName: "Koraidon modo carrera",
+    displayName: "Koraidon fisonomía carrera",
     description: "Modo de carrera de Koraidon.",
     condition: "Forma de desplazamiento",
     affects: "appearance",
     order: 20,
   },
   "koraidon-swimming-build": {
-    displayName: "Koraidon modo acuático",
+    displayName: "Koraidon fisonomía nado",
     description: "Modo acuático de Koraidon.",
     condition: "Forma de desplazamiento",
     affects: "appearance",
     order: 30,
   },
   "koraidon-gliding-build": {
-    displayName: "Koraidon modo planeo",
+    displayName: "Koraidon fisonomía planeo",
     description: "Modo de planeo de Koraidon.",
     condition: "Forma de desplazamiento",
     affects: "appearance",
     order: 40,
   },
   "miraidon-low-power-mode": {
-    displayName: "Miraidon modo bajo consumo",
+    displayName: "Miraidon modo limitado",
     description:
       "Modo de bajo consumo de Miraidon; reduce su movilidad.",
     condition: "Forma de desplazamiento",
@@ -1825,7 +1825,7 @@ const VARIANT_METADATA: Record<string, VariantMetadata> = {
     order: 20,
   },
   "miraidon-aquatic-mode": {
-    displayName: "Miraidon modo acuático",
+    displayName: "Miraidon modo flote",
     description: "Modo acuático de Miraidon.",
     condition: "Forma de desplazamiento",
     affects: "appearance",
@@ -2311,15 +2311,15 @@ export const PARADOX_PAIRS: [number, number][] = [
   // --- Pasado (Escarlata) ---
   [232, 984],    // Donphan → Colmilargo (Great Tusk)
   [39, 985],     // Jigglypuff → Colagrito (Scream Tail)
-  [756, 986],    // Amoonguss → Furioseta (Brute Bonnet)
+  [591, 986],    // Amoonguss → Furioseta (Brute Bonnet)
   [200, 987],    // Misdreavus → Melenaleteo (Flutter Mane)
   [637, 988],    // Volcarona → Reptalada (Slither Wing)
   [82, 989],     // Magneton → Pelarena (Sandy Shocks)
-  [373, 994],    // Salamence → Bramaluna (Roaring Moon)
+  [373, 1005],   // Salamence → Bramaluna (Roaring Moon)
   [967, 1007],   // Cyclizar → Koraidon
   [245, 1009],   // Suicune → Ondulagua (Walking Wake) — DLC
-  [244, 1010],   // Entei → Flamariete (Raging Bolt) — DLC
-  [243, 1011],   // Raikou → Electrofuria (Gouging Fire) — DLC
+  [244, 1021],   // Entei → Electrofuria (Raging Bolt) — DLC
+  [243, 1020],   // Raikou → Flamariete (Gouging Fire) — DLC
 
   // --- Futuro (Púrpura) ---
   [232, 990],    // Donphan → Ferrodada (Iron Treads)
@@ -2330,10 +2330,9 @@ export const PARADOX_PAIRS: [number, number][] = [
   [248, 995],    // Tyranitar → Ferropúas (Iron Thorns)
   [282, 1006],   // Gardevoir → Ferropaladín (Iron Valiant)
   [967, 1008],   // Cyclizar → Miraidon
-  [640, 1021],   // Virizion → Ferroverdor (Iron Leaves) — DLC
-  [376, 1022],   // Metagross → Ferrotesta (Iron Crown) — DLC
-  [479, 1023],   // Rotom → Ferromole (Iron Boulder) — DLC
-  [461, 1024],   // Weavile → Ferrofilo (Iron Jugulis alt) — placeholder
+  [640, 1010],   // Virizion → Ferroverdor (Iron Leaves) — DLC
+  [376, 1023],   // Metagross → Ferrotesta (Iron Crown) — DLC
+  [479, 1022],   // Rotom → Ferromole (Iron Boulder) — DLC
 ];
 
 /**
@@ -2368,22 +2367,22 @@ const PARADOX_DISPLAY_NAMES: Record<number, string> = {
   987: "Melenaleteo",
   988: "Reptalada",
   989: "Pelarena",
-  994: "Bramaluna",
   990: "Ferrodada",
   991: "Ferrosaco",
   992: "Ferropalmas",
   993: "Ferrocuello",
+  994: "Ferropolilla",
   995: "Ferropúas",
+  1005: "Bramaluna",
   1006: "Ferropaladín",
   1007: "Koraidon",
   1008: "Miraidon",
   1009: "Ondulagua",
-  1010: "Flamariete",
-  1011: "Electrofuria",
-  1021: "Ferroverdor",
-  1022: "Ferrotesta",
-  1023: "Ferromole",
-  1024: "Ferrofilo",
+  1010: "Ferroverdor",
+  1020: "Flamariete",
+  1021: "Electrofuria",
+  1022: "Ferromole",
+  1023: "Ferrotesta",
 };
 
 const PARADOX_DESCRIPTIONS: Record<number, string> = {
@@ -2393,22 +2392,22 @@ const PARADOX_DESCRIPTIONS: Record<number, string> = {
   987: "Pokémon paradoja del pasado relacionado con Misdreavus.",
   988: "Pokémon paradoja del pasado relacionado con Volcarona.",
   989: "Pokémon paradoja del pasado relacionado con Magneton.",
-  994: "Pokémon paradoja del pasado relacionado con Salamence.",
   990: "Pokémon paradoja del futuro relacionado con Donphan.",
   991: "Pokémon paradoja del futuro relacionado con Delibird.",
   992: "Pokémon paradoja del futuro relacionado con Hariyama.",
   993: "Pokémon paradoja del futuro relacionado con Hydreigon.",
+  994: "Pokémon paradoja del futuro relacionado con Volcarona.",
   995: "Pokémon paradoja del futuro relacionado con Tyranitar.",
+  1005: "Pokémon paradoja del pasado relacionado con Salamence.",
   1006: "Pokémon paradoja del futuro relacionado con Gardevoir/Gallade.",
   1007: "Pokémon paradoja del pasado; guarda similitudes con Cyclizar.",
   1008: "Pokémon paradoja del futuro; guarda similitudes con Cyclizar.",
   1009: "Pokémon paradoja del pasado relacionado con Suicune.",
-  1010: "Pokémon paradoja del pasado relacionado con Entei.",
-  1011: "Pokémon paradoja del pasado relacionado con Raikou.",
-  1021: "Pokémon paradoja del futuro relacionado con Virizion.",
-  1022: "Pokémon paradoja del futuro relacionado con Metagross.",
-  1023: "Pokémon paradoja del futuro relacionado con Rotom.",
-  1024: "Pokémon paradoja del futuro relacionado con Weavile.",
+  1010: "Pokémon paradoja del futuro relacionado con Virizion.",
+  1020: "Pokémon paradoja del pasado relacionado con Raikou.",
+  1021: "Pokémon paradoja del pasado relacionado con Entei.",
+  1022: "Pokémon paradoja del futuro relacionado con Rotom.",
+  1023: "Pokémon paradoja del futuro relacionado con Metagross.",
 };
 
 const PARADOX_TYPE_BY_ID: Record<number, string[]> = {
@@ -2418,32 +2417,32 @@ const PARADOX_TYPE_BY_ID: Record<number, string[]> = {
   987: ["ghost", "fairy"],
   988: ["bug", "fighting"],
   989: ["electric", "ground"],
-  994: ["dragon", "dark"],
   990: ["ground", "steel"],
   991: ["ice", "water"],
   992: ["fighting", "electric"],
   993: ["dark", "flying"],
+  994: ["fire", "poison"],
   995: ["rock", "electric"],
+  1005: ["dragon", "dark"],
   1006: ["fairy", "fighting"],
   1007: ["fighting", "dragon"],
   1008: ["electric", "dragon"],
   1009: ["water", "dragon"],
-  1010: ["fire", "dragon"],
-  1011: ["electric", "dragon"],
-  1021: ["grass", "psychic"],
-  1022: ["steel", "psychic"],
-  1023: ["rock", "electric"],
-  1024: ["dark", "ice"],
+  1010: ["grass", "psychic"],
+  1020: ["fire", "dragon"],
+  1021: ["electric", "dragon"],
+  1022: ["rock", "psychic"],
+  1023: ["steel", "psychic"],
 };
 
 /** IDs de Pokémon paradoja del pasado (Escarlata). */
-const PAST_PARADOX = new Set([984, 985, 986, 987, 988, 989, 994, 1007, 1009, 1010, 1011]);
+const PAST_PARADOX = new Set([984, 985, 986, 987, 988, 989, 1005, 1007, 1009, 1020, 1021]);
 
 /** Especies actuales de las que deriva cada paradoja (lado "presente" del par). */
 const PRESENT_DAY_ID_TO_SLUG: Record<number, string> = {
   232: "donphan",
   39: "jigglypuff",
-  756: "amoonguss",
+  591: "amoonguss",
   200: "misdreavus",
   637: "volcarona",
   82: "magneton",
@@ -2460,13 +2459,12 @@ const PRESENT_DAY_ID_TO_SLUG: Record<number, string> = {
   640: "virizion",
   376: "metagross",
   479: "rotom",
-  461: "weavile",
 };
 
 const PRESENT_DAY_TYPE_BY_ID: Record<number, string[]> = {
   232: ["ground"],
   39: ["normal", "fairy"],
-  756: ["grass", "poison"],
+  591: ["grass", "poison"],
   200: ["ghost"],
   637: ["bug", "fire"],
   82: ["electric", "steel"],
@@ -2483,13 +2481,7 @@ const PRESENT_DAY_TYPE_BY_ID: Record<number, string[]> = {
   640: ["grass", "fighting"],
   376: ["steel", "psychic"],
   479: ["electric", "ghost"],
-  461: ["dark", "ice"],
 };
-
-const PARADOX_BY_PRESENT = new Map<number, number>();
-for (const [present, paradox] of PARADOX_PAIRS) {
-  if (!PARADOX_BY_PRESENT.has(present)) PARADOX_BY_PRESENT.set(present, paradox);
-}
 
 const PARADOX_ID_TO_SLUG: Record<number, string> = {
   984: "great-tusk",
@@ -2498,22 +2490,22 @@ const PARADOX_ID_TO_SLUG: Record<number, string> = {
   987: "flutter-mane",
   988: "slither-wing",
   989: "sandy-shocks",
-  994: "roaring-moon",
   990: "iron-treads",
   991: "iron-bundle",
   992: "iron-hands",
   993: "iron-jugulis",
+  994: "iron-moth",
   995: "iron-thorns",
+  1005: "roaring-moon",
   1006: "iron-valiant",
   1007: "koraidon",
   1008: "miraidon",
   1009: "walking-wake",
-  1010: "raging-bolt",
-  1011: "gouging-fire",
-  1021: "iron-leaves",
-  1022: "iron-crown",
-  1023: "iron-boulder",
-  1024: "dark-weavile-alt",
+  1010: "iron-leaves",
+  1020: "gouging-fire",
+  1021: "raging-bolt",
+  1022: "iron-boulder",
+  1023: "iron-crown",
 };
 
 export function buildParadoxRelatives(
@@ -2538,10 +2530,10 @@ export function buildParadoxRelatives(
 
     let description = t(PARADOX_DESCRIPTIONS[id] ?? "Pokémon paradoja.");
     if (isPresent) {
-      const linkedId = PARADOX_BY_PRESENT.get(id);
-      const linkedSlug = linkedId === undefined ? undefined : PARADOX_ID_TO_SLUG[linkedId];
-      const linkedSpanish =
-        linkedId === undefined ? undefined : PARADOX_DISPLAY_NAMES[linkedId];
+      // Al ver una paradoja, su único relativo "presente" procede de esa misma
+      // paradoja; así evitamos vínculos incorrectos cuando el presente tiene dos.
+      const linkedSlug = PARADOX_ID_TO_SLUG[speciesId];
+      const linkedSpanish = PARADOX_DISPLAY_NAMES[speciesId];
       const linkedName = linkedSlug
         ? localizedNameOr("pokemon", linkedSlug, t(linkedSpanish ?? prettyName(linkedSlug)), language)
         : t("Pokémon paradoja");

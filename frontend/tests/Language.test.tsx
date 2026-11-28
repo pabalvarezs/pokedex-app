@@ -48,6 +48,24 @@ describe("LanguageProvider", () => {
     });
   });
 
+  it("traduce nombres de forma que la API solo publica en inglés", async () => {
+    const spy = vi.spyOn(window.navigator, "language", "get").mockReturnValue("es-CL");
+    const { result } = renderHook(() => useLanguage(), { wrapper });
+    spy.mockRestore();
+
+    await waitFor(() => {
+      expect(result.current.localizedName("pokemon", "miraidon-low-power-mode")).toBe(
+        "Miraidon modo limitado"
+      );
+    });
+    act(() => result.current.setLanguage("en"));
+    await waitFor(() => {
+      expect(result.current.localizedName("pokemon", "miraidon-low-power-mode")).toBe(
+        "Miraidon Low-Power Mode"
+      );
+    });
+  });
+
   it("guarda la preferencia y la aplica al documento", () => {
     const { result } = renderHook(() => useLanguage(), { wrapper });
     act(() => result.current.setLanguage("en"));
