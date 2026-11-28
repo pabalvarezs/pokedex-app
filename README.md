@@ -79,6 +79,17 @@ Disponible en `/admin` para cuentas con rol `admin`:
 
 Al eliminar un entrenador también se eliminan sus regalones.
 
+## Centro de Datos
+
+Ruta `/centro-datos`, solo para cuentas `admin`; el backend valida el rol en cada petición. Cuatro secciones:
+
+- **Pokémon**: rankings de estadísticas, récords físicos y análisis por tipo/generación. El filtro admite selección múltiple de tipos y generaciones con modos `include`/`exclude` (misma semántica que la portada), además de `Incluir variantes` y `TOP`. El podio de récords destaca al #1; con pocos resultados, el arte y la tipografía crecen y se centran.
+- **Tipos**: 18 tarjetas inspiradas en la Poké Ball con generación, cantidad de Pokémon, ataques y clase de daño. La matriz 18×18 usa las reglas vigentes desde la sexta generación (filas = tipo del movimiento, columnas = tipo del Pokémon objetivo). Los popovers muestran las relaciones de efectividad y la lista completa de movimientos, ordenada por potencia y tipo.
+- **Objetos**: acordeón vertical por bolsa de PokéAPI (Poké Balls, medicina, bayas, máquinas, combate, correo, clave y varios) con subcategorías oficiales, búsqueda global y paginación de 12 por categoría.
+- **Bayas**: catálogo paginado con búsqueda, filtro por grupo y ficha de detalle.
+
+Todas las respuestas de PokéAPI pasan por el proxy del backend (`src/services/pokemon.ts`); el frontend nunca las pide directamente. Los datasets se cachean y se pueden reconstruir en segundo plano mediante `POST /api/admin/data-center/:category/refresh`, con polling de `/status`. Las queries de TanStack Query consideran los datos frescos durante una hora y cada etapa tiene su skeleton con movimiento reducido.
+
 ## API
 
 | Método | Ruta | Descripción |
@@ -107,6 +118,11 @@ Al eliminar un entrenador también se eliminan sus regalones.
 | `POST` | `/api/admin/favorites` | Crea regalón para un entrenador (solo admin) |
 | `PUT` | `/api/admin/favorites/:id` | Actualiza regalón (solo admin) |
 | `DELETE` | `/api/admin/favorites/:id` | Elimina regalón (solo admin) |
+| `GET` | `/api/admin/data-center/pokemon?types=&typeMode=&generations=&genMode=&variants=&limit=` | Analíticas filtradas (solo admin) |
+| `GET` | `/api/admin/data-center/types` | Matriz de efectividad y datos de tipos (solo admin) |
+| `GET` | `/api/admin/data-center/items?limit=&offset=&q=` · `.../berries?...` | Índice paginado de catálogos (solo admin) |
+| `GET` | `/api/admin/data-center/pokemon/types?ids=` | Tipos de varios Pokémon en una petición (solo admin) |
+| `GET` | `/api/admin/data-center/:category/status` · `POST /:category/refresh` | Estado y reconstrucción en segundo plano (solo admin) |
 
 Las rutas de favoritos requieren `Authorization: Bearer <token>`. Las rutas `/api/admin/*` además exigen rol `admin`, validado contra la base de datos en cada petición.
 
@@ -371,6 +387,7 @@ backend/
   src/services/gmaxMoves.ts # catálogo curado de los 34 G-Max Moves
   src/services/gmaxLabels.ts # etiquetas para variantes G-Max dobles (desacoplado de pokemon.ts)
   src/services/variants.ts   # catálogo de categorías, clasificación y constructor de variantes
+  src/services/dataCenter*.ts # analíticas, matriz de tipos, catálogos y snapshots
   src/middleware/          # auth por token/rol y manejo de errores
   tests/
 frontend/
@@ -382,6 +399,7 @@ frontend/
   src/hooks/               # count-up, movimiento reducido, previews y restauración de scroll
   src/lib/motion.ts        # tokens y variants del sistema de animaciones
   src/features/admin/      # panel: tabs, tablas, drawers, modales, gráficos y esquemas zod
+  src/features/dataCenter/ # Centro de Datos: secciones Pokémon, Tipos y catálogos
   src/utils/dynamax.ts     # multiplicador de PS, niveles y restricciones de Dinamax
   src/utils/maxMoves.ts    # Max Moves genéricos y nota de potencia
   src/services/api.ts      # cliente Axios tipado
