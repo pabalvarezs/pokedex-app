@@ -88,18 +88,21 @@ Ruta `/centro-datos`, solo para cuentas `admin`; el backend valida el rol en cad
 - **Objetos**: acordeón vertical por bolsa de PokéAPI (Poké Balls, medicina, bayas, máquinas, combate, correo, clave y varios) con subcategorías oficiales, búsqueda global y paginación de 12 por categoría.
 - **Bayas**: catálogo paginado con búsqueda, filtro por grupo y ficha de detalle.
 
-Todas las respuestas de PokéAPI pasan por el proxy del backend (`src/services/pokemon.ts`); el frontend nunca las pide directamente. Los datasets se cachean y se pueden reconstruir en segundo plano mediante `POST /api/admin/data-center/:category/refresh`, con polling de `/status`. Las queries de TanStack Query consideran los datos frescos durante una hora y cada etapa tiene su skeleton con movimiento reducido.
+Todas las respuestas de PokéAPI pasan por el proxy del backend (`src/services/pokemon.ts`); el frontend nunca las pide directamente. El Centro de Datos usa **caché en dos niveles**: el dataset completo se guarda en PostgreSQL (`DataCenterSnapshot`, una fila por categoría) y se precarga en memoria al arrancar para responder sin red; al expirar se sirve el snapshot anterior mientras se reconstruye en segundo plano (*stale-while-revalidate*). La reconstrucción se lanza con `POST /api/admin/data-center/:category/refresh` y el cliente hace polling de `/status` cada 2 s. En TanStack Query los datasets usan `staleTime` de 1 h, `gcTime` de 24 h y `keepPreviousData` al paginar o filtrar. Cada etapa tiene su skeleton con movimiento reducido.
 
 ## Idiomas
 
-La interfaz y los datos están disponibles en **español e inglés**. El idioma se detecta desde el navegador (`es-CL → es`, `en-US → en`), se puede cambiar en el selector del header —presente en todas las secciones— y se guarda en `localStorage` (`pokedex_lang`) para futuras visitas. El valor por defecto es español.
+La interfaz y los datos están disponibles en **español e inglés**. El idioma se detecta desde el navegador (`es-CL → es`, `en-US → en`), se puede cambiar en `components/layout/LanguageSwitcher.tsx` (header, presente en todas las secciones) y se guarda en `localStorage` (`pokedex_lang`) para futuras visitas. El valor por defecto es español.
 
 - **Datos de PokéAPI:** el backend elige la variante de `names`, `flavor_text_entries`, `effect_entries` y `genera` según el idioma, con cadena de fallback `idioma → en → es → primera entrada`. No hay llamadas adicionales a la API: los recursos crudos ya se descargan y se cachean.
 - **Textos propios:** `t()` en el frontend y `msg()` en el backend traducen etiquetas, botones, errores y frases generadas. Si una clave no está traducida, se muestra el español original.
 - **Nombres de listados y búsquedas:** se usan los diccionarios locales `localizedNames.json` (backend y frontend), generados con `node backend/scripts/generate-localized-names.mjs`. Incluyen nombres y descripciones oficiales en inglés de Pokémon, movimientos, habilidades, objetos, bayas y tipos. Para los Pokémon se toma el nombre de `pokemon-species` y, en las variedades, el de `pokemon-form`; el slug humanizado es solo el último recurso.
 - **Nombres que la API no publica en español:** las formas de Koraidon y Miraidon se completan desde `backend/data/nameOverrides.json` (fuente WikiDex). El detalle y el procedimiento están en [Caso especial: formas de Koraidon y Miraidon](#caso-especial-formas-de-koraidon-y-miraidon).
 - **Imágenes:** cuando no hay artwork oficial ni sprites clásicos, se prueba el sprite WebP de `generation-ix/scarlet-violet`, luego el arte de la especie base (con la leyenda «Arte de la forma base») y finalmente un placeholder compartido. Así fichas como #10270 muestran una imagen real en vez de un icono roto.
-- **Parámetro `?lang=`:** cualquier endpoint acepta `es` o `en`. La caché de respuestas localizadas se separa por idioma. Las descripciones WikiDex propias siguen en español; en inglés se usa el texto oficial de PokéAPI cuando existe.
+- **Proveedor (`src/i18n/`):** además de `t()` y `localizedName()`, expone `localizedEffect()` para descripciones de movimientos y habilidades. Al cambiar idioma actualiza `<html lang>`, sincroniza el runtime y el cliente Axios, e invalida todas las queries de TanStack Query para que no queden respuestas cacheadas en el idioma anterior.
+- **Carga del diccionario:** `index.tsx` importa `dictionaries.ts` de forma dinámica en segundo plano y deja los datos en `dictionaryCache.ts`, fuera del chunk inicial. Las traducciones propias viven en `messages/en.*` (`en.ts`, `en.detail.ts`, `en.admin.ts`, `en.dataCenter.ts`, …); si falta una clave se muestra el español original.
+- **Descripciones WikiDex propias:** están en `utils/moves.ts` y `utils/abilities.ts`. En inglés se resuelven con `effectFor()`/`translate()` de `i18n/runtime.ts` sobre el diccionario descargado, con fallback al texto en español.
+- **Parámetro `?lang=`:** cualquier endpoint acepta `es` o `en`. El interceptor de Axios lo añade **solo a peticiones `GET` y `DELETE`**, y el backend separa por idioma la caché de respuestas localizadas.
 
 ### Caso especial: formas de Koraidon y Miraidon
 
@@ -129,18 +132,28 @@ Los Pokémon paradoja #1007 (Koraidon) y #1008 (Miraidon) tienen ocho variedades
 
 ## Imágenes y animación
 
-Todas las imágenes de Pokémon pasan por el resolvedor `frontend/src/utils/artwork.ts` y el componente `PokemonArtwork`. La cascada es:
+Todas las imágenes de Pokémon pasan por el resolvedor `frontend/src/utils/artwork.ts` (`artworkCandidates()`) y el componente `PokemonArtwork`. Las URLs se deduplican y, con `shiny`, cada par intenta primero la variante shiny y cae a la normal si no existe. La cascada real es:
 
 1. **Asset local** (`public/pokemon/`) para las formas que antes fallaban: #10264, #10266, #10268, #10270 y el arte base de #1007/#1008.
-2. **GIF animado ligero** de Showdown/Smogon (`other.showdown` o `ani/{slug}.gif`) en miniaturas de 36–56 px; 14–130 KB y transparente.
+2. **Animación:** con `animate=true`, el GIF ligero de Showdown/Smogon (`ani/{slug}.gif` o `other.showdown`) en `mode="thumbnail"`, o el WebP de Escarlata/Púrpura en la ficha/lightbox (salvo que ya exista un asset local animado, que tiene prioridad).
 3. **Arte oficial** `official-artwork` PNG (475×475, ~100 % de cobertura) como base estática universal.
-4. `front_default` / HOME / Showdown estático.
-5. **WebP animado de Escarlata/Púrpura** (512 px, 0,4–4 MB): solo se carga cuando el usuario pulsa «Ver animación» en la ficha o el lightbox. Nunca en listados.
-6. Arte de la especie base (con leyenda visible) y, si no hay nada, `NoImagePlaceholder` compartido.
+4. `front_default` (front-sprite).
+5. HOME (`other.home`).
+6. Showdown estático (`other.showdown`).
+7. **WebP animado de Escarlata/Púrpura** (512 px, 0,4–4 MB) como último recurso cuando no se pidió animación y no es miniatura: nunca se carga en listados ni se inventa por ID.
+8. `providedArtwork` (arte ya resuelto por otra capa, como la familia de variantes o una preview).
+9. **Arte de la especie base** (copia local o remota, con la leyenda «Arte de la forma base»).
+10. **Por ID** (`official-artwork/{id}.png` y `{id}.png`) solo para tarjetas y sugerencias que no traen `sprites`. Si nada funciona, queda el `NoImagePlaceholder` compartido.
 
-`hasAnimation()` decide si el Pokémon tiene animación **mostrable**: solo cuenta el WebP animado de Escarlata/Púrpura presente en la ficha o un asset local marcado como animado en el manifest. Los GIF antiguos de Showdown/generación V no cuentan (aunque existan), para no ofrecer una animación que el botón no puede mostrar. Si hay animación, la ficha la muestra por defecto y ofrece el botón «Ver arte estático»; si no la hay (#16, por ejemplo), el botón no aparece. Con `prefers-reduced-motion` el estado inicial es estático, pero el usuario puede activar la animación explícitamente.
+`hasAnimation()` decide si el Pokémon tiene animación **mostrable**: cuenta el WebP real de Escarlata/Púrpura presente en la ficha o un asset local marcado como animado en el manifest. Los GIF antiguos de Showdown/generación V no cuentan (aunque existan), para no ofrecer una animación que el botón no puede mostrar. Con animación, la ficha la muestra **por defecto** y el botón alterna a «Ver arte estático»; si no la hay (#16, por ejemplo), el botón no aparece. Con `prefers-reduced-motion` el estado inicial es estático, pero el usuario puede activarla explícitamente. El GIF de Showdown sí está disponible en el resolvedor para `mode="thumbnail"` con `animate=true`, pero hoy ningún llamador de miniatura pasa `animate`, así que no se usa en listados.
 
-El marco del hero mantiene el layout de **dos columnas** (imagen a la izquierda, «Entrá de la Pokédex» y datos a la derecha) con un máximo de **360 px** para la imagen. Los movimientos destacados ocupan una fila propia y completa debajo de la cuadrícula, con un panel de tres bloques —**Mejores ataques** (STAB), **Ataques de spam** (daño con PP ≥ 20) y **Cambios de estado**— ordenados por potencia y PP. Cada bloque es una tabla compacta con Movimiento, Clase, Tipo, Potencia, Precisión y PP en escritorio, y tarjetas apiladas en móvil; el nombre abre una versión compacta del popover compartido con `MoveChip` (solo nombre, descripción y fuente), para no repetir los datos ya visibles en la tabla. El fondo usa el componente real de [React Bits GridScan](https://reactbits.dev/backgrounds/grid-scan), instalado con `npx shadcn@latest add @react-bits/GridScan-JS-CSS` (`frontend/src/components/GridScan.jsx` + `.css`): rejilla WebGL en perspectiva con barrido de luz y colores **fijos de PokeChile** (`linesColor = #DC0A2D`, `scanColor = #F59E0B`) en todas las fichas, en modo claro (`lightMode`). El borde del marco sí conserva el acento del primer tipo, pero el Grid Scan es uniforme. La imagen no se desplaza con el barrido (se descartó esa parte por coste y complejidad). El canvas es decorativo (`aria-hidden`) y respeta `prefers-reduced-motion`. Las imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout.
+El marco del hero mantiene el layout de **dos columnas** (imagen a la izquierda, «Entrá de la Pokédex» y datos a la derecha) con un máximo de **360 px** para la imagen.
+
+Los movimientos destacados ocupan una fila propia y completa debajo de la cuadrícula, con un panel de tres bloques —**Mejores ataques** (`#DC0A2D`), **Ataques de spam** (`#F59E0B`) y **Cambios de estado** (`#8B5CF6`)— con contador `(N)` en la cabecera. El criterio es: el estado tiene prioridad; spam = `!isStab && !isStatus && PP >= 20`; el resto (incluidos los movimientos sin datos) va a «Mejores ataques». Cada bloque se ordena por potencia descendente (nulos al final), luego PP descendente y por último nombre (`localeCompare("es")`). Son tablas compactas de **6 columnas** —Movimiento, Clase, Tipo, Potencia, Precisión y PP— en escritorio y tarjetas apiladas en móvil. El nombre abre el popover compacto compartido con `MoveChip`/`MoveDetails` (solo nombre, descripción y fuente): se muestra al hover o foco, se cierra con Escape y asocia el panel al disparador mediante `aria-describedby`, para no repetir los datos ya visibles en la tabla.
+
+El fondo usa el componente vendored de [React Bits GridScan](https://reactbits.dev/backgrounds/grid-scan), traído con `npx shadcn@latest add @react-bits/GridScan-JS-CSS` (`frontend/src/components/GridScan.jsx` + `.css`). shadcn se usa **solo como cliente de registro** (`frontend/components.json`, registry `@react-bits`): no hay componentes Radix ni `vaul`. El componente conserva las capacidades del original —webcam con face-api.js desde CDN, giroscopio, ping por clic y parallax—, pero la ficha las desactiva (`interactive={false}`, sin `enableWebcam`/`enableGyro`). La rejilla WebGL en perspectiva con barrido de luz usa colores **fijos de PokeChile** (`linesColor = #DC0A2D`, `scanColor = #F59E0B`) en todas las fichas, en modo claro (`lightMode`); el borde del marco sí conserva el acento del primer tipo. Sin WebGL2 el canvas queda vacío. El canvas es decorativo (`aria-hidden`) y respeta `prefers-reduced-motion`.
+
+La imagen del hero usa `priority` → `loading="eager"`; el resto de imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout.
 
 **Assets locales y mantenimiento:** las URLs y su procedencia están en `backend/data/artworkOverrides.json`. Para añadir o actualizar una imagen: editar ese archivo, ejecutar `node backend/scripts/download-artwork-overrides.mjs` (requiere `ffmpeg` para reducir los WebP animados a 256 px/12 fps), verificar `frontend/public/pokemon/` y `frontend/src/data/artworkOverrides.json`, y ejecutar los tests. No se consulta ninguna web en tiempo de ejecución.
 
@@ -150,7 +163,7 @@ El marco del hero mantiene el layout de **dos columnas** (imagen a la izquierda,
 
 ## Navegación en la ficha
 
-El banner degradado de `/pokemon/:id` organiza la jerarquía en dos zonas: a la izquierda, la etiqueta compacta `Pokédex #NNN`, el nombre como elemento dominante (`.detail-hero-title`, 42–52 px en escritorio y adaptativo) y la generación/región como información secundaria; a la derecha, los badges compactos de los tipos con sus colores oficiales. En móvil las zonas se apilan y los tipos pasan debajo de los metadatos. Lleva además, pegados a sus bordes y sin texto, los enlaces al Pokémon anterior y siguiente por **número de especie (1–1025)**, con los iconos Poké Ball personalizados (`DexNavigationIcons.tsx`). El padding lateral del banner se amplía para que el título y los tipos no queden bajo los botones. En los extremos los botones quedan deshabilitados: no se navega a IDs inexistentes como 1026. La navegación usa siempre `/pokemon/:id` como ruta canónica, incluso cuando se llegó desde `/search/:name`.
+El banner degradado de `/pokemon/:id` organiza la jerarquía en dos zonas: a la izquierda, la etiqueta compacta `Pokédex #NNN`, el nombre como elemento dominante (`.detail-hero-title`, 42–52 px en escritorio y adaptativo) y la generación/región como información secundaria; a la derecha, los badges compactos de los tipos con sus colores oficiales. En móvil las zonas se apilan y los tipos pasan debajo de los metadatos. Lleva además, pegados a sus bordes y sin texto, los enlaces al Pokémon anterior y siguiente por **número de especie (1–1025)**, con los iconos Poké Ball personalizados (`DexNavigationIcons.tsx`). El padding lateral del banner se amplía para que el título y los tipos no queden bajo los botones. La navegación es un `<nav>` con `aria-label` traducido («Navegación entre Pokémon») y cada enlace lleva el suyo («Pokémon anterior»/«Pokémon siguiente»); los SVG de `DexNavigationIcons.tsx` son `aria-hidden`. En los extremos el `href` sigue apuntando a `/pokemon/0` o `/pokemon/1026`, pero el enlace lleva `aria-disabled="true"`, `tabIndex=-1` y `preventDefault()` en el click, así que no se navega a IDs inexistentes. La ruta canónica es siempre `/pokemon/:id`, incluso cuando se llegó desde `/search/:name`.
 
 ## API
 
@@ -420,7 +433,7 @@ Toda la app comparte un único lenguaje de movimiento, centrado en `transform` y
 ### Decisiones descartadas
 
 - **Virtualización (`@tanstack/react-virtual`):** diferida; choca con `layout`/`AnimatePresence` en las listas que se reacomodan.
-- **Radix/shadcn y `vaul`:** innecesarios; los diálogos ya tenían focus trap y no hay bottom sheets dedicados.
+- **Radix y `vaul`:** no se usan; los diálogos ya tenían focus trap y no hay bottom sheets dedicados. shadcn se emplea solo como cliente de registro para traer GridScan.
 - **`date-fns`:** `src/features/admin/lib/dates.ts` ya usa `Intl` con zona `America/Santiago` y locale `es-CL`.
 - **Arrastre para cerrar el Drawer:** requeriría cargar `domMax` en todo el árbol de portales; no justifica el coste.
 
@@ -441,11 +454,17 @@ npm test
 
 El backend levanta su propio servidor en el puerto 5000 para los tests de integración. Si ya hay uno corriendo, lo reutiliza.
 
+### Configuración de pruebas y herramientas
+
+- **`frontend/components.json`:** shadcn actúa solo como cliente de registro (`@react-bits` → React Bits) para traer GridScan; no hay componentes Radix ni `vaul`. `frontend/tsconfig.json` activa `allowJs: true` para importar `GridScan.jsx` desde TypeScript.
+- **`frontend/vitest.config.ts`:** entorno `jsdom`, `setupFiles: ["./tests/setup.ts"]` (`configure({ asyncUtilTimeout: 3000 })`), `maxWorkers: 2`, `minWorkers: 1` y alias `@` → `src`.
+- **`backend/vitest.config.ts`:** `globalSetup` (`tests/global-setup.ts`), `hookTimeout: 30000` y `fileParallelism: false`. El servidor de integración usa `TEST_PORT` (5000 por defecto) y se reutiliza si ya está levantado.
+
 ## Estructura
 
 ```
 backend/
-  prisma/schema.prisma     # modelos User y Favorite (userId + pokemonId único)
+  prisma/schema.prisma     # User, Favorite, PasswordReset y DataCenterSnapshot
   prisma/seed.ts           # crea la cuenta administradora
   src/routes/              # definición de endpoints (incluye /api/admin)
   src/controllers/         # validación HTTP
@@ -456,25 +475,32 @@ backend/
   src/services/dataCenter*.ts # analíticas, matriz de tipos, catálogos y snapshots
   src/services/i18n.ts     # idioma por petición, fallback y textos propios
   src/data/localizedNames.json # nombres y efectos es/en generados desde PokéAPI
-  scripts/                 # generador del diccionario local de idiomas
+  data/nameOverrides.json  # nombres curados (formas de Koraidon y Miraidon)
+  data/artworkOverrides.json # fuente curada de assets locales y animados
+  scripts/                 # generate-localized-names.mjs y download-artwork-overrides.mjs
   src/middleware/          # auth por token/rol y manejo de errores
   tests/
 frontend/
+  components.json          # shadcn como cliente de registro (@react-bits)
+  vitest.config.ts         # jsdom, setupFiles, workers y alias @
   src/pages/               # Home, detalle, favoritos, login, tipo y admin
   src/components/admin/    # CRUD de entrenadores y regalones
-  src/components/          # buscador predictivo, card, cadena evolutiva, megas, dinamax, variantes y filtros
+  src/components/          # buscador, card, MovesPanel, MoveDetails, MoveChip, Popover, SpriteLightbox, NoImagePlaceholder, GridScan.jsx/.css, cadena evolutiva, megas, dinamax, variantes y filtros
   src/components/forms/    # primitivas compartidas de Megaevoluciones y Gigamax
+  src/components/layout/   # header, footer, navegación de la ficha y LanguageSwitcher
   src/context/             # AuthContext, MotionProvider y LayoutMotionProvider
   src/hooks/               # count-up, movimiento reducido, previews y restauración de scroll
   src/lib/motion.ts        # tokens y variants del sistema de animaciones
   src/features/admin/      # panel: tabs, tablas, drawers, modales, gráficos y esquemas zod
   src/features/dataCenter/ # Centro de Datos: secciones Pokémon, Tipos y catálogos
-  src/i18n/                # Idioma: provider, selector, diccionarios y nombres locales
+  src/i18n/                # index.tsx, runtime.ts, dictionaries.ts, dictionaryCache.ts, messages/en.* y localizedNames.json
+  src/data/artworkOverrides.json # manifiesto generado de assets locales
   src/utils/dynamax.ts     # multiplicador de PS, niveles y restricciones de Dinamax
   src/utils/maxMoves.ts    # Max Moves genéricos y nota de potencia
   src/services/api.ts      # cliente Axios tipado
-  public/                  # favicon original (SVG, ICO y PNG)
+  public/                  # favicon original (SVG, ICO y PNG) y pokemon/ (assets locales servidos por nginx)
   tests/
+VARIANTES-FORMAS.md        # nota de investigación sobre formas y variantes
 ```
 
 ## Licencia
@@ -492,7 +518,7 @@ Esta licencia cubre solo el código y el arte original de PokeChile. Los nombres
 - **Administración por rol:** el rol se valida en el backend contra la base de datos en cada petición; no se confía en datos del cliente.
 - **Favoritos aislados por usuario:** el backend deriva el `userId` del token firmado, nunca de un header manipulable.
 - **Regalones al eliminar cuentas:** al borrar un entrenador se eliminan también sus regalones.
-- **Caché en memoria:** las respuestas de PokéAPI se guardan 10 minutos por proceso. Con varias instancias cada una tiene su propia caché.
+- **Caché en memoria:** las respuestas sueltas de PokéAPI se guardan 10 minutos por proceso (cada instancia tiene la suya). El Centro de Datos, en cambio, persiste el dataset en PostgreSQL (`DataCenterSnapshot`) y lo precarga en memoria al arrancar; en el cliente usa `staleTime` de 1 h y `gcTime` de 24 h.
 - **Idiomas:** el backend elige las variantes localizadas que ya trae PokéAPI y separa por idioma las cachés con texto visible. El diccionario `localizedNames.json` se genera una vez con `node backend/scripts/generate-localized-names.mjs`; no se consulta la API en tiempo de ejecución para traducir.
 - **Dinamax calculado en el cliente:** PokéAPI no expone la transformación ni sus PS; el multiplicador y las restricciones viven en `frontend/src/utils/dynamax.ts`. Las formas Gigamax sí llegan desde la API como variedades de la especie.
 - **Movimientos Max y G-Max curados:** PokéAPI no incluye los G-Max Moves y usa potencias de relleno para los Max Moves. Los Max Moves genéricos viven en el frontend; el G-Max Move de cada forma lo resuelve el backend y viaja en `gmaxForms[].gmaxMove`. Ambos catálogos deben revisarse al añadir especies nuevas.
@@ -503,3 +529,4 @@ Esta licencia cubre solo el código y el arte original de PokeChile. Los nombres
 - **Docker Compose levanta servidores de desarrollo:** para producción hay que construir los artefactos y servir el frontend con un servidor estático.
 - **Movimiento reducido:** todas las animaciones se desactivan con `prefers-reduced-motion`; las filas `<tr>` de las tablas no usan `layout` porque generarían anidamiento DOM inválido, así que esas listas se reordenan de forma instantánea.
 - **Validación de formularios:** los formularios del panel usan esquemas zod compartidos (`frontend/src/features/admin/lib/formSchemas.ts`) que reflejan las mismas reglas que el backend; los mensajes de error son anunciados por lectores de pantalla.
+- **GridScan sin seguimiento de imagen:** se descartó mover la imagen del hero con el barrido WebGL por coste y complejidad; el canvas es decorativo (`aria-hidden`) y la ficha usa `interactive={false}`.
