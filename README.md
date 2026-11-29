@@ -140,7 +140,7 @@ Todas las imágenes de Pokémon pasan por el resolvedor `frontend/src/utils/artw
 
 `hasAnimation()` decide si el Pokémon tiene animación **mostrable**: solo cuenta el WebP animado de Escarlata/Púrpura presente en la ficha o un asset local marcado como animado en el manifest. Los GIF antiguos de Showdown/generación V no cuentan (aunque existan), para no ofrecer una animación que el botón no puede mostrar. Si hay animación, la ficha la muestra por defecto y ofrece el botón «Ver arte estático»; si no la hay (#16, por ejemplo), el botón no aparece. Con `prefers-reduced-motion` el estado inicial es estático, pero el usuario puede activar la animación explícitamente.
 
-El marco del hero lleva un **anillo en órbita** del color del primer tipo (`--type-accent` desde `getTypeBadge`): un arco delgado con `conic-gradient` que gira en 14 s sobre un borde teñido. Es decorativo (`aria-hidden`, `pointer-events-none`) y se congela con movimiento reducido conservando el color. Las imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout.
+El marco del hero mantiene el layout de **dos columnas** (imagen a la izquierda, «Entrá de la Pokédex» y datos a la derecha) y su ancho máximo pasa de 360 a **720 px**. El fondo usa el componente real de [React Bits GridScan](https://reactbits.dev/backgrounds/grid-scan), instalado con `npx shadcn@latest add @react-bits/GridScan-JS-CSS` (`frontend/src/components/GridScan.jsx` + `.css`): rejilla WebGL en perspectiva con barrido de luz, teñida con el color del primer tipo (`linesColor = getTypeBadge(t).accent`, `scanColor = badge`) y ajustada al modo claro del sitio (`lightMode`). La imagen no se desplaza con el barrido (se descartó esa parte por coste y complejidad). El canvas es decorativo (`aria-hidden`) y respeta `prefers-reduced-motion`. Las imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout.
 
 **Assets locales y mantenimiento:** las URLs y su procedencia están en `backend/data/artworkOverrides.json`. Para añadir o actualizar una imagen: editar ese archivo, ejecutar `node backend/scripts/download-artwork-overrides.mjs` (requiere `ffmpeg` para reducir los WebP animados a 256 px/12 fps), verificar `frontend/public/pokemon/` y `frontend/src/data/artworkOverrides.json`, y ejecutar los tests. No se consulta ninguna web en tiempo de ejecución.
 
@@ -150,7 +150,7 @@ El marco del hero lleva un **anillo en órbita** del color del primer tipo (`--t
 
 ## Navegación en la ficha
 
-La cabecera de `/pokemon/:id` incluye enlaces al Pokémon anterior y siguiente por **número de especie (1–1025)**, con los iconos Poké Ball personalizados (`DexNavigationIcons.tsx`). En los extremos los botones quedan deshabilitados: no se navega a IDs inexistentes como 1026. La navegación usa siempre `/pokemon/:id` como ruta canónica, incluso cuando se llegó desde `/search/:name`.
+El banner degradado de `/pokemon/:id` lleva, pegados a sus bordes y sin texto, los enlaces al Pokémon anterior y siguiente por **número de especie (1–1025)**, con los iconos Poké Ball personalizados (`DexNavigationIcons.tsx`). El padding lateral del banner se amplía para que el título y los tipos no queden bajo los botones. En los extremos los botones quedan deshabilitados: no se navega a IDs inexistentes como 1026. La navegación usa siempre `/pokemon/:id` como ruta canónica, incluso cuando se llegó desde `/search/:name`.
 
 ## API
 
