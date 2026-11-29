@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { m } from "framer-motion";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useLanguage } from "../i18n";
@@ -14,9 +15,13 @@ import SpriteLightbox from "../components/SpriteLightbox";
 import type { SpriteItem } from "../components/SpriteLightbox";
 import PokemonArtwork from "../components/PokemonArtwork";
 import { useReducedMotionSafe } from "../hooks/useReducedMotionSafe";
-import { artworkCandidates, resolveArtwork } from "../utils/artwork";
+import { artworkCandidates, hasAnimation, resolveArtwork } from "../utils/artwork";
 import VariantsAndForms from "../components/VariantsAndForms";
-import { STAT_NAMES, GENERATIONS } from "../utils/pokemon";
+import {
+  DexNextIcon,
+  DexPreviousIcon,
+} from "../components/layout/DexNavigationIcons";
+import { getTypeBadge, STAT_NAMES, GENERATIONS } from "../utils/pokemon";
 import TypeBadge from "../components/TypeBadge";
 import AbilityChip from "../components/AbilityChip";
 import MoveChip from "../components/MoveChip";
@@ -59,11 +64,18 @@ export default function PokemonDetail() {
     [data?.id, data?.name]
   );
 
-  // Siempre arranca en estático; con movimiento reducido no se activa solo,
-  // aunque el botón sigue disponible para pedirlo explícitamente.
+  // Solo cuenta como animación el WebP de Escarlata/Púrpura o un asset local
+  // del manifest; Showdown y gen V siguen siendo respaldos estáticos.
+  const canAnimate = useMemo(
+    () => (heroPokemon ? hasAnimation(heroPokemon) : false),
+    [heroPokemon]
+  );
+
+  // Al abrir la ficha se muestra la animación cuando existe, salvo con
+  // movimiento reducido. El conmutador sigue disponible si el usuario la pide.
   useEffect(() => {
-    setAnimateArtwork(false);
-  }, [pokemonId, name]);
+    setAnimateArtwork(canAnimate && !reduceMotion);
+  }, [pokemonId, name, canAnimate]);
 
   useEffect(() => {
     if (reduceMotion) setAnimateArtwork(false);
@@ -104,7 +116,15 @@ export default function PokemonDetail() {
     );
 
   const formattedId = String(data.id).padStart(3, "0");
+  const heroAccent = getTypeBadge(data.types?.[0] ?? "").accent;
   const genInfo = data.generation ? GENERATIONS.find((g) => g.id === data.generation) : null;
+
+  // La navegación por ID cubre solo las especies 1–1025; las formas con ID
+  // superior no enlazan a fichas inexistentes.
+  const previousId = data.id - 1;
+  const nextId = data.id + 1;
+  const hasPrevious = previousId >= 1 && previousId <= 1025;
+  const hasNext = nextId >= 1 && nextId <= 1025;
 
   // Recopilar lista de todos los sprites disponibles para el modal
   const allSprites: SpriteItem[] = [];
@@ -194,6 +214,43 @@ export default function PokemonDetail() {
           <span>←</span>
           <span>{t("Volver")} 👈</span>
         </button>
+        <nav
+          aria-label={t("Navegación entre Pokémon")}
+          className="flex items-center gap-2"
+        >
+          <Link
+            to={`/pokemon/${previousId}`}
+            aria-label={t("Pokémon anterior")}
+            title={t("Pokémon anterior")}
+            aria-disabled={!hasPrevious}
+            tabIndex={hasPrevious ? undefined : -1}
+            onClick={(event) => {
+              if (!hasPrevious) event.preventDefault();
+            }}
+            className={`focus-accent inline-flex min-h-[40px] items-center gap-1 rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-50 ${
+              hasPrevious ? "" : "cursor-not-allowed opacity-50"
+            }`}
+          >
+            <DexPreviousIcon className="h-5 w-5" />
+            <span>{t("Anterior")}</span>
+          </Link>
+          <Link
+            to={`/pokemon/${nextId}`}
+            aria-label={t("Pokémon siguiente")}
+            title={t("Pokémon siguiente")}
+            aria-disabled={!hasNext}
+            tabIndex={hasNext ? undefined : -1}
+            onClick={(event) => {
+              if (!hasNext) event.preventDefault();
+            }}
+            className={`focus-accent inline-flex min-h-[40px] items-center gap-1 rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-50 ${
+              hasNext ? "" : "cursor-not-allowed opacity-50"
+            }`}
+          >
+            <span>{t("Siguiente")}</span>
+            <DexNextIcon className="h-5 w-5" />
+          </Link>
+        </nav>
         <div className="flex items-center gap-2">
           <FavoriteButton pokemonId={data.id} name={data.name} />
         </div>
@@ -257,12 +314,22 @@ export default function PokemonDetail() {
               disabled={allSprites.length === 0}
               title={t("Haz clic para ver en pantalla completa")}
               aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
-              className={`artwork-frame group relative mx-auto flex aspect-square w-full max-w-[360px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 ${
+              className={`artwork-frame artwork-orbit-frame group relative mx-auto flex aspect-square w-full max-w-[360px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 ${
                 allSprites.length > 0
                   ? "cursor-pointer hover:border-slate-300"
                   : "cursor-default"
               }`}
+              style={
+                {
+                  "--type-accent": heroAccent,
+                  borderColor: heroAccent,
+                } as CSSProperties
+              }
             >
+              <span
+                aria-hidden="true"
+                className="artwork-orbit pointer-events-none"
+              />
               <PokemonArtwork
                 id={data.id}
                 name={data.name}
@@ -297,24 +364,26 @@ export default function PokemonDetail() {
                 <span>{showShiny ? t("Versión normal") : t("Ver variocolor (shiny)")}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setAnimateArtwork((current) => !current)}
-                aria-pressed={animateArtwork}
-                title={
-                  animateArtwork
-                    ? t("Volver al arte estático, más ligero")
-                    : t("Carga la animación completa solo cuando la pides")
-                }
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-xs font-bold transition ${
-                  animateArtwork
-                    ? "border-red-300 bg-red-100 text-red-900 shadow-sm"
-                    : "border-line bg-slate-100 text-ink-700 hover:bg-slate-200"
-                }`}
-              >
-                <span aria-hidden="true">{animateArtwork ? "🖼️" : "🎬"}</span>
-                <span>{animateArtwork ? t("Ver arte estático") : t("Ver animación")}</span>
-              </button>
+              {canAnimate && (
+                <button
+                  type="button"
+                  onClick={() => setAnimateArtwork((current) => !current)}
+                  aria-pressed={animateArtwork}
+                  title={
+                    animateArtwork
+                      ? t("Volver al arte estático, más ligero")
+                      : t("Carga la animación completa solo cuando la pides")
+                  }
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-xs font-bold transition ${
+                    animateArtwork
+                      ? "border-red-300 bg-red-100 text-red-900 shadow-sm"
+                      : "border-line bg-slate-100 text-ink-700 hover:bg-slate-200"
+                  }`}
+                >
+                  <span aria-hidden="true">{animateArtwork ? "🖼️" : "🎬"}</span>
+                  <span>{animateArtwork ? t("Ver arte estático") : t("Ver animación")}</span>
+                </button>
+              )}
 
               {data.cries?.latest && (
                 <button
@@ -564,6 +633,7 @@ export default function PokemonDetail() {
         onSelect={setSelectedSprite}
         onClose={() => setModalOpen(false)}
         animate={animateArtwork}
+        hasAnimation={canAnimate}
         shiny={showShiny}
         onAnimateChange={setAnimateArtwork}
       />

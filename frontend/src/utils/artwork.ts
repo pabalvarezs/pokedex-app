@@ -17,6 +17,12 @@ const localArtwork = new Map(
     .filter((entry) => entry.kind === "artwork")
     .map((entry) => [entry.id, entry.file])
 );
+/** IDs con un asset local animado declarado explícitamente en el manifest. */
+const localAnimatedArtwork = new Set(
+  artworkOverrides
+    .filter((entry) => entry.kind === "artwork" && entry.animated)
+    .map((entry) => entry.id)
+);
 const localBaseForm = new Map(
   artworkOverrides
     .filter((entry) => entry.kind === "base-form")
@@ -117,6 +123,19 @@ function usableUrl(value: unknown): string | null {
 }
 
 /**
+ * La ficha tiene una animación real: el WebP de Escarlata/Púrpura presente en
+ * los sprites o un asset local del manifest marcado como animado. Showdown y
+ * el resto de generaciones son solo respaldos estáticos y no cuentan aquí.
+ */
+export function hasAnimation(pokemon: ArtworkPokemon): boolean {
+  if (localAnimatedArtwork.has(pokemon.id)) return true;
+  const scarletViolet = pokemon.sprites?.versions?.["generation-ix"]?.["scarlet-violet"];
+  return Boolean(
+    usableUrl(scarletViolet?.front_default) || usableUrl(scarletViolet?.front_shiny)
+  );
+}
+
+/**
  * Devuelve, en orden de preferencia, todas las imágenes utilizables.
  * Las URLs se deduplican y no se inventa un artwork por ID cuando la ficha ya
  * indicó que no tiene uno (ese es el 404 conocido de las formas nuevas).
@@ -158,7 +177,9 @@ export function artworkCandidates(
     if (mode === "thumbnail") {
       add(showdownAnimatedUrl(pokemon.slug), "animated");
       add(pick(other?.showdown?.front_default, other?.showdown?.front_shiny), "animated");
-    } else {
+    } else if (!localAnimatedArtwork.has(pokemon.id)) {
+      // El asset local animado ya se añadió en el paso 1 y tiene prioridad;
+      // el WebP remoto solo entra cuando no existe esa animación local.
       add(pick(scarletViolet?.front_default, scarletViolet?.front_shiny), "gen-ix");
       if (!sprites) add(genIXWebpUrl(pokemon.id), "gen-ix");
     }
@@ -200,7 +221,7 @@ export function artworkCandidates(
   if (!sprites) {
     add(officialArtworkUrl(pokemon.id), "by-id");
     add(pokemonSpriteUrl(pokemon.id), "by-id");
-    if (mode !== "thumbnail" || animate) add(genIXWebpUrl(pokemon.id), "gen-ix");
+    // Sin petición explícita de animación no se inventa un WebP por ID.
   }
 
   return candidates;

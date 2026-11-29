@@ -26,6 +26,8 @@ interface SpriteLightboxProps {
   onClose: () => void;
   /** Lo fija la ficha para que hero, galería y lightbox vayan juntos. */
   animate?: boolean;
+  /** `false` = la especie no tiene animación: se oculta el conmutador. */
+  hasAnimation?: boolean;
   shiny?: boolean;
   onAnimateChange?: (animate: boolean) => void;
 }
@@ -52,9 +54,12 @@ export default function SpriteLightbox({
   onSelect,
   onClose,
   animate = false,
+  hasAnimation,
   shiny = false,
   onAnimateChange,
 }: SpriteLightboxProps) {
+  const canAnimate = hasAnimation !== false;
+  const effectiveAnimate = animate && canAnimate;
   const { t } = useLanguage();
   // Mantiene el modal montado durante la animación de cierre.
   const [mounted, setMounted] = useState(open);
@@ -79,12 +84,20 @@ export default function SpriteLightbox({
       slug: selected.pokemon?.slug ?? selected.pokemon?.name ?? pokemonName,
       providedArtwork: selected.url,
     };
-    const resolved = artworkCandidates(base, { mode: "lightbox", animate, shiny });
+    const resolved = artworkCandidates(base, {
+      mode: "lightbox",
+      animate: effectiveAnimate,
+      shiny,
+    });
+    // Sin animación disponible no se cuelan candidatos WebP inventados por ID.
+    const fallbacks = canAnimate
+      ? resolved
+      : resolved.filter((candidate) => candidate.source !== "gen-ix");
     return [
       selected.url,
-      ...resolved.map((candidate) => candidate.url).filter((url) => url !== selected.url),
+      ...fallbacks.map((candidate) => candidate.url).filter((url) => url !== selected.url),
     ];
-  }, [selected, numericId, pokemonName, animate, shiny]);
+  }, [selected, numericId, pokemonName, effectiveAnimate, canAnimate, shiny]);
 
   // Las miniaturas fuerzan su URL concreta: sin `sprites`, el resolvedor
   // Prioriza el `src` de cada vista antes que el arte oficial de la especie.
@@ -333,7 +346,7 @@ export default function SpriteLightbox({
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">
                 {t("Cambiar vista")}
               </p>
-              {onAnimateChange && (
+              {canAnimate && onAnimateChange && (
                 <button
                   type="button"
                   onClick={() => onAnimateChange(!animate)}
