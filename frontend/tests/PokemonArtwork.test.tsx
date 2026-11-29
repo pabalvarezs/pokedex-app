@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import PokemonArtwork from "../src/components/PokemonArtwork";
 import {
   artworkCandidates,
+  artworkFit,
   hasAnimation,
   resolveArtwork,
   type ArtworkPokemon,
@@ -284,5 +285,64 @@ describe("hasAnimation", () => {
     expect(hasAnimation(form({ id: 10270, slug: "miraidon-aquatic-mode" }))).toBe(
       true
     );
+  });
+});
+
+describe("artworkFit", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("amplía el #6 hasta el fill máximo medido", () => {
+    const fit = artworkFit(6);
+
+    expect(fit).not.toBeNull();
+    expect(fit!.scale).toBeGreaterThan(1);
+    expect(fit!.unionFill).toBeLessThanOrEqual(0.92);
+  });
+
+  it("deja el #25 casi a escala 1: ya ocupa cerca del 80% del frame", () => {
+    const fit = artworkFit(25);
+
+    expect(fit).not.toBeNull();
+    expect(fit!.scale).toBeGreaterThanOrEqual(0.9);
+    expect(fit!.scale).toBeLessThanOrEqual(1.1);
+  });
+
+  it("devuelve null para un id sin medida", () => {
+    expect(artworkFit(999999)).toBeNull();
+  });
+
+  it("aplica translate y scale al <img> cuando se pasa fit", () => {
+    const fit = artworkFit(6)!;
+
+    render(
+      <PokemonArtwork
+        id={6}
+        name="forma-rara"
+        pokemon={form({ sprites: { front_default: OFFICIAL } })}
+        fit={fit}
+      />
+    );
+
+    const img = screen.getByAltText("forma-rara");
+    expect(img.style.transform).toContain("translate(");
+    expect(img.style.transform).toContain("scale(");
+    expect(img.style.transform).toContain(`scale(${fit.scale})`);
+    expect(img.style.transformOrigin).toBe("center");
+  });
+
+  it("no aplica ningún transform sin fit", () => {
+    render(
+      <PokemonArtwork
+        id={6}
+        name="forma-rara"
+        pokemon={form({ sprites: { front_default: OFFICIAL } })}
+      />
+    );
+
+    const img = screen.getByAltText("forma-rara");
+    expect(img.style.transform).toBe("");
+    expect(img.getAttribute("style") ?? "").not.toContain("transform");
   });
 });

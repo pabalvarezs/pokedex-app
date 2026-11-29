@@ -216,12 +216,23 @@ describe("PokemonDetail: conmutador de animación", () => {
     expect(frame).toBeTruthy();
     expect(frame.tagName).toBe("BUTTON");
     expect(frame.className).toContain("max-w-[432px]");
+    // El padding se redujo para dar más sitio al dibujo: ya no es p-6 sm:p-10.
+    expect(frame.className).toContain("p-3");
+    expect(frame.className).toContain("sm:p-4");
+    expect(frame.className).not.toContain("p-6");
+    expect(frame.className).not.toContain("sm:p-10");
     expect(frame.getAttribute("aria-label")).toBe(
       "Ampliar la ilustración de charizard"
     );
     expect(frame.style.getPropertyValue("--type-accent")).toBe(
       getTypeBadge("fire").accent
     );
+
+    // El hero (#6) recibe el encuadre medido como transform inline.
+    const heroImage = frame.querySelector("img") as HTMLImageElement;
+    expect(heroImage).toBeTruthy();
+    expect(heroImage.style.transform).toContain("translate(");
+    expect(heroImage.style.transform).toContain("scale(");
 
     // Imagen y datos comparten 6 columnas cada una en escritorio.
     expect(frame.parentElement?.classList.contains("md:col-span-6")).toBe(true);
