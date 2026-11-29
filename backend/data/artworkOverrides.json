@@ -1,0 +1,69 @@
+{
+  "source": "PokeAPI sprites repo (CC0) y Showdown/Smogon",
+  "note": "Assets locales para formas sin artwork oficial y para el avatar por defecto. Ejecutar node backend/scripts/download-artwork-overrides.mjs tras editar este archivo; requiere ffmpeg para redimensionar los WebP animados a 256px/12fps.",
+  "entries": [
+    {
+      "id": 10264,
+      "slug": "koraidon-limited-build",
+      "kind": "artwork",
+      "file": "pokemon/10264.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10264.webp",
+      "animated": true,
+      "resize": true
+    },
+    {
+      "id": 10266,
+      "slug": "koraidon-swimming-build",
+      "kind": "artwork",
+      "file": "pokemon/10266.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10266.webp",
+      "animated": true,
+      "resize": true
+    },
+    {
+      "id": 10268,
+      "slug": "miraidon-low-power-mode",
+      "kind": "artwork",
+      "file": "pokemon/10268.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10268.webp",
+      "animated": true,
+      "resize": true
+    },
+    {
+      "id": 10270,
+      "slug": "miraidon-aquatic-mode",
+      "kind": "artwork",
+      "file": "pokemon/10270.webp",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10270.webp",
+      "animated": true,
+      "resize": true
+    },
+    {
+      "id": 1007,
+      "slug": "koraidon",
+      "kind": "base-form",
+      "file": "pokemon/1007.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1007.png",
+      "animated": false,
+      "resize": false
+    },
+    {
+      "id": 1008,
+      "slug": "miraidon",
+      "kind": "base-form",
+      "file": "pokemon/1008.png",
+      "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1008.png",
+      "animated": false,
+      "resize": false
+    },
+    {
+      "id": 25,
+      "slug": "pikachu",
+      "kind": "avatar-fallback",
+      "file": "pokemon/fallback.gif",
+      "source": "https://play.pokemonshowdown.com/sprites/ani/pikachu.gif",
+      "animated": true,
+      "resize": false
+    }
+  ]
+}

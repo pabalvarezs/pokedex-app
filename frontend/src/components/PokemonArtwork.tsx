@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n";
-import { artworkCandidates, type ArtworkPokemon } from "../utils/artwork";
+import {
+  artworkCandidates,
+  type ArtworkOptions,
+  type ArtworkPokemon,
+} from "../utils/artwork";
 import NoImagePlaceholder from "./NoImagePlaceholder";
 
-interface PokemonArtworkProps {
+interface PokemonArtworkProps extends ArtworkOptions {
   id: number;
   name: string;
   /** Fuente preferida (por ejemplo, el artwork que ya entrega la API). */
@@ -16,12 +20,14 @@ interface PokemonArtworkProps {
   /** Arte de la especie base para formas sin ilustración propia. */
   baseArtwork?: string;
   speciesId?: number;
+  /** Slug de PokéAPI, necesario para el GIF animado de Showdown. */
+  slug?: string;
 }
 
 /**
- * Ilustración con respaldo centralizado: artwork oficial, sprite, HOME,
- * Showdown, WebP de generación IX y, como último recurso, el arte de la especie
- * base (con leyenda visible) antes del placeholder. Evita íconos rotos.
+ * Ilustración con respaldo centralizado: asset local, GIF animado ligero,
+ * artwork oficial, sprite, HOME, WebP bajo demanda y, como último recurso, el
+ * arte de la especie base antes del placeholder. Evita íconos rotos.
  */
 export default function PokemonArtwork({
   id,
@@ -32,21 +38,29 @@ export default function PokemonArtwork({
   pokemon,
   baseArtwork,
   speciesId,
+  slug,
+  mode = "hero",
+  animate = false,
+  shiny = false,
 }: PokemonArtworkProps) {
   const { t } = useLanguage();
 
   const candidates = useMemo(
     () =>
-      artworkCandidates({
-        id,
-        name,
-        speciesId: pokemon?.speciesId ?? speciesId,
-        sprites: pokemon?.sprites,
-        variantFamily: pokemon?.variantFamily,
-        providedArtwork: src ?? pokemon?.providedArtwork,
-        baseArtwork: pokemon?.baseArtwork ?? baseArtwork,
-      }),
-    [id, name, src, pokemon, speciesId, baseArtwork]
+      artworkCandidates(
+        {
+          id,
+          name,
+          slug: slug ?? pokemon?.slug,
+          speciesId: pokemon?.speciesId ?? speciesId,
+          sprites: pokemon?.sprites,
+          variantFamily: pokemon?.variantFamily,
+          providedArtwork: src ?? pokemon?.providedArtwork,
+          baseArtwork: pokemon?.baseArtwork ?? baseArtwork,
+        },
+        { mode, animate, shiny }
+      ),
+    [id, name, slug, src, pokemon, speciesId, baseArtwork, mode, animate, shiny]
   );
   const signature = candidates.map((candidate) => candidate.url).join("|");
 
@@ -73,6 +87,12 @@ export default function PokemonArtwork({
 
   return (
     <>
+      {!loaded && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 animate-pulse rounded-[inherit] bg-slate-100 motion-reduce:animate-none"
+        />
+      )}
       <img
         ref={imageRef}
         key={current.url}

@@ -1,14 +1,46 @@
 import type { Pokemon } from "../services/api";
+import artworkOverridesData from "../data/artworkOverrides.json";
+
+interface ArtworkOverride {
+  id: number;
+  slug: string;
+  kind: "artwork" | "base-form" | "avatar-fallback";
+  file: string;
+  source: string;
+  animated: boolean;
+  resize: boolean;
+}
+
+const artworkOverrides = artworkOverridesData.entries as ArtworkOverride[];
+const localArtwork = new Map(
+  artworkOverrides
+    .filter((entry) => entry.kind === "artwork")
+    .map((entry) => [entry.id, entry.file])
+);
+const localBaseForm = new Map(
+  artworkOverrides
+    .filter((entry) => entry.kind === "base-form")
+    .map((entry) => [entry.id, entry.file])
+);
+const avatarFallback = artworkOverrides.find(
+  (entry) => entry.kind === "avatar-fallback"
+);
+
+function publicUrl(file: string): string {
+  return `${import.meta.env.BASE_URL}${file.replace(/^\//, "")}`;
+}
+
+/** URL local del avatar por defecto (Pikachu animado), sin depender de terceros. */
+export function fallbackAvatarUrl(): string {
+  return avatarFallback ? publicUrl(avatarFallback.file) : publicUrl("pokemon/fallback.gif");
+}
 
 /**
  * Resolución centralizada de imágenes de Pokémon.
  *
- * La ficha de algunas formas nuevas (por ejemplo la familia de Ogerpon) no trae
- * `official-artwork` ni sprites clásicos: la única imagen válida vive en
- * `sprites.versions["generation-ix"]["scarlet-violet"]` y es WebP. Construir la
- * URL por ID en ese caso produce un 404, así que aquí solo se generan URLs
- * propias cuando la ficha no ha entregado ningún objeto `sprites` (tarjetas del
- * catálogo) o cuando se trata de la especie base.
+ * Prioriza un asset local para los casos que antes fallaban, usa GIF animado
+ * ligero en miniaturas y deja el WebP de 512px para cuando el usuario pide
+ * animación en la ficha. El arte oficial es la base estática universal.
  */
 
 export type ArtworkSource =
@@ -19,7 +51,9 @@ export type ArtworkSource =
   | "gen-ix"
   | "provided"
   | "base-form"
-  | "by-id";
+  | "by-id"
+  | "local"
+  | "animated";
 
 export interface ArtworkCandidate {
   url: string;
@@ -32,6 +66,7 @@ export interface ArtworkCandidate {
 export interface ArtworkPokemon {
   id: number;
   name?: string;
+  slug?: string;
   speciesId?: number;
   sprites?: Pokemon["sprites"];
   variantFamily?: Pokemon["variantFamily"];
@@ -44,6 +79,10 @@ export interface ArtworkPokemon {
 export interface ArtworkOptions {
   /** Prefiere los campos shiny; si no existen, cae a los normales. */
   shiny?: boolean;
+  /** Contexto de render: las miniaturas favorecen GIF ligero, la ficha arte oficial. */
+  mode?: "thumbnail" | "hero" | "lightbox";
+  /** El usuario pidió animación; el WebP pesado solo entra aquí. */
+  animate?: boolean;
 }
 
 const SPRITE_ROOT =
@@ -57,22 +96,23 @@ export function pokemonSpriteUrl(id: number): string {
   return `${SPRITE_ROOT}/${id}.png`;
 }
 
-/**
- * Las formas recientes (por ejemplo 10264, 10268 o 10270) no tienen artwork
- * oficial ni sprite clásico: su única ilustración es el WebP de Escarlata y
- * Púrpura. Es un patrón determinista, así que también se ofrece cuando solo
- * conocemos el ID (tarjetas y sugerencias del buscador).
- */
+/** WebP animado de Escarlata/Púrpura (512px, solo bajo demanda). */
 export function genIXWebpUrl(id: number): string {
   return `${SPRITE_ROOT}/versions/generation-ix/scarlet-violet/${id}.webp`;
 }
 
-/** Descarta valores vacíos, nulos y rutas relativas que sabemos que no cargan. */
+/** GIF animado ligero de Showdown; solo para slugs conocidos. */
+export function showdownAnimatedUrl(slug?: string): string | null {
+  if (!slug) return null;
+  return `https://play.pokemonshowdown.com/sprites/ani/${slug}.gif`;
+}
+
+/** Acepta URLs absolutas y rutas locales servidas desde `public/`. */
 function usableUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const url = value.trim();
   if (!url || url === "null" || url === "undefined") return null;
-  if (!/^https?:\/\//i.test(url)) return null;
+  if (!/^https?:\/\//i.test(url) && !url.startsWith("/")) return null;
   return url;
 }
 
@@ -87,6 +127,9 @@ export function artworkCandidates(
 ): ArtworkCandidate[] {
   const candidates: ArtworkCandidate[] = [];
   const seen = new Set<string>();
+  const mode = options.mode ?? "hero";
+  const animate = options.animate === true;
+  const shiny = options.shiny === true;
 
   const add = (
     value: unknown,
@@ -99,7 +142,6 @@ export function artworkCandidates(
     candidates.push({ url, source, isBaseForm });
   };
 
-  const shiny = options.shiny === true;
   const pick = (normal?: string | null, shinyValue?: string | null) =>
     shiny ? shinyValue ?? normal ?? undefined : normal ?? shinyValue ?? undefined;
 
@@ -107,8 +149,22 @@ export function artworkCandidates(
   const other = sprites?.other;
   const scarletViolet = sprites?.versions?.["generation-ix"]?.["scarlet-violet"];
 
-  // 1. Arte oficial, 2. sprite clásico, 3. HOME / Showdown,
-  // 4. WebP de Escarlata y Púrpura.
+  // 1. Asset local: cero dependencia de terceros en los casos que antes fallaban.
+  const local = localArtwork.get(pokemon.id);
+  if (local) add(publicUrl(local), "local");
+
+  // 2. Animación: GIF ligero en miniaturas; WebP de 512px solo bajo demanda.
+  if (animate) {
+    if (mode === "thumbnail") {
+      add(showdownAnimatedUrl(pokemon.slug), "animated");
+      add(pick(other?.showdown?.front_default, other?.showdown?.front_shiny), "animated");
+    } else {
+      add(pick(scarletViolet?.front_default, scarletViolet?.front_shiny), "gen-ix");
+      if (!sprites) add(genIXWebpUrl(pokemon.id), "gen-ix");
+    }
+  }
+
+  // 3. Base estática universal.
   add(
     pick(
       other?.["official-artwork"]?.front_default,
@@ -119,14 +175,20 @@ export function artworkCandidates(
   add(pick(sprites?.front_default, sprites?.front_shiny), "front-sprite");
   add(pick(other?.home?.front_default, other?.home?.front_shiny), "home");
   add(pick(other?.showdown?.front_default, other?.showdown?.front_shiny), "showdown");
-  add(pick(scarletViolet?.front_default, scarletViolet?.front_shiny), "gen-ix");
+
+  // 4. WebP como último recurso; nunca en miniaturas por defecto (pesado).
+  if (!animate && mode !== "thumbnail") {
+    add(pick(scarletViolet?.front_default, scarletViolet?.front_shiny), "gen-ix");
+  }
 
   // URL ya resuelta por otra capa (familia de variantes, previews, etc.).
   add(pokemon.providedArtwork, "provided");
 
-  // 5. Arte de la especie base: se señala para poder mostrar la leyenda.
+  // 5. Arte de la especie base: primero copia local, luego remota.
   const baseId = pokemon.variantFamily?.baseId ?? pokemon.speciesId;
   if (baseId && baseId !== pokemon.id) {
+    const localBase = localBaseForm.get(baseId);
+    if (localBase) add(publicUrl(localBase), "base-form", true);
     const baseArtwork =
       pokemon.baseArtwork ??
       pokemon.variantFamily?.baseArtwork ??
@@ -134,14 +196,11 @@ export function artworkCandidates(
     add(baseArtwork, "base-form", true);
   }
 
-  // Las tarjetas del listado y las sugerencias solo traen id y nombre: ahí sí
-  // construimos las URLs canónicas, incluido el WebP de generación IX como
-  // último recurso antes del placeholder. Con una ficha cargada no se inventan:
-  // se prefiere el WebP o el arte base antes que un 404.
+  // Las tarjetas del listado y las sugerencias solo traen id y nombre.
   if (!sprites) {
     add(officialArtworkUrl(pokemon.id), "by-id");
     add(pokemonSpriteUrl(pokemon.id), "by-id");
-    add(genIXWebpUrl(pokemon.id), "gen-ix");
+    if (mode !== "thumbnail" || animate) add(genIXWebpUrl(pokemon.id), "gen-ix");
   }
 
   return candidates;
