@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarChart3, ChevronDown, Info, PieChart } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronsUpDown, Info, PieChart } from "lucide-react";
 import { useLanguage } from "../i18n";
 import {
   MOVE_CLASSES_ES,
@@ -65,6 +65,8 @@ const CATEGORY_INFO_LABEL = "Información sobre la categoría de ataque";
 const CHART_TOGGLE_LABEL = "Alternar entre barras y anillos de progreso";
 const RINGS_LABEL = "Ver como anillos de progreso";
 const BARS_LABEL = "Ver como barras de progreso";
+const COLLAPSE_ALL_LABEL = "Colapsar todo";
+const EXPAND_ALL_LABEL = "Desplegar todo";
 
 /**
  * Misma comparación de MovesPopover (potencia desc, nulos al final) con el PP
@@ -94,6 +96,15 @@ function compareMoves(a: ResolvedMove, b: ResolvedMove): number {
 export default function MovesPanel({ moves, moveSlugs, types }: Props) {
   const { t } = useLanguage();
   const [chartVariant, setChartVariant] = useState<ChartVariant>("bar");
+  const [openGroups, setOpenGroups] = useState<Record<GroupKey, boolean>>({
+    best: true,
+    spam: false,
+    status: false,
+  });
+
+  // El botón actúa sobre el estado, nunca sobre el orden ni los contadores.
+  const anyGroupOpen = GROUPS.some((group) => openGroups[group.key]);
+  const allGroupsLabel = t(anyGroupOpen ? COLLAPSE_ALL_LABEL : EXPAND_ALL_LABEL);
 
   const grouped = useMemo(() => {
     const result: Record<GroupKey, ResolvedMove[]> = {
@@ -140,8 +151,10 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
   const { maxPower, maxPp } = useMemo(() => {
     const all = [...grouped.best, ...grouped.spam, ...grouped.status];
     return {
-      maxPower: Math.max(120, ...all.map((item) => item.info?.[3] ?? 0)),
-      maxPp: Math.max(40, ...all.map((item) => item.info?.[5] ?? 0)),
+      // El 100% es siempre el valor real más alto del Pokémon; el 1 evita
+      // dividir por cero si no hay datos (todos los movimientos son nulos).
+      maxPower: Math.max(1, ...all.map((item) => item.info?.[3] ?? 0)),
+      maxPp: Math.max(1, ...all.map((item) => item.info?.[5] ?? 0)),
     };
   }, [grouped]);
 
@@ -189,6 +202,22 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
         </span>
         <button
           type="button"
+          aria-pressed={!anyGroupOpen}
+          aria-label={allGroupsLabel}
+          title={allGroupsLabel}
+          onClick={() =>
+            setOpenGroups(
+              anyGroupOpen
+                ? { best: false, spam: false, status: false }
+                : { best: true, spam: true, status: true }
+            )
+          }
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control border border-line bg-white text-ink-700 shadow-sm hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 motion-safe:transition-colors motion-safe:duration-150"
+        >
+          <ChevronsUpDown aria-hidden="true" className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
           aria-pressed={chartVariant === "ring"}
           aria-label={t(CHART_TOGGLE_LABEL)}
           title={toggleLabel}
@@ -212,7 +241,14 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
             key={group.key}
             className="glass-surface rounded-card border border-line shadow-soft"
           >
-            <details open className="group">
+            <details
+              open={openGroups[group.key]}
+              onToggle={(event) => {
+                const isOpen = (event.currentTarget as HTMLDetailsElement).open;
+                setOpenGroups((current) => ({ ...current, [group.key]: isOpen }));
+              }}
+              className="group"
+            >
               <summary className="list-none cursor-pointer rounded-t-card border-b border-line-soft bg-slate-50/70 px-3 py-2.5 [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">

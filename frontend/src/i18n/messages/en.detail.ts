@@ -67,6 +67,8 @@ const messages: Record<string, string> = {
   "Alternar entre barras y anillos de progreso": "Toggle between bars and progress rings",
   "Ver como anillos de progreso": "View as progress rings",
   "Ver como barras de progreso": "View as progress bars",
+  "Colapsar todo": "Collapse all",
+  "Desplegar todo": "Expand all",
   "Oculta": "Hidden",
   "Escondía": "Hidden",
   "Descripción no disponible.": "Description unavailable.",

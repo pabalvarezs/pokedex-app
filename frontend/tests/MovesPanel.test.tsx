@@ -44,6 +44,30 @@ function cardWithName(name: string): HTMLElement {
   return card;
 }
 
+/** El contenido de un grupo cerrado sigue en el DOM, aunque no sea visible. */
+function cardByText(name: string): HTMLElement {
+  const button = Array.from(document.querySelectorAll<HTMLElement>("article button")).find(
+    (element) => element.textContent?.trim() === name
+  );
+  const card = button?.closest("article") as HTMLElement | null;
+  if (!card) throw new Error(`Tarjeta no encontrada: ${name}`);
+  return card;
+}
+
+/** El <details> controlado de cada sección, con o sin el atributo open. */
+function detailsIn(section: HTMLElement): HTMLDetailsElement {
+  const details = section.querySelector("details");
+  if (!details) throw new Error("<details> no encontrado en la sección");
+  return details;
+}
+
+/** Fondos de los anillos de progreso (conic-gradient) de una tarjeta. */
+function ringBackgrounds(card: HTMLElement): string[] {
+  return Array.from(card.querySelectorAll<HTMLElement>("div.relative.h-10.w-10")).map(
+    (ring) => (ring.firstElementChild as HTMLElement).style.background
+  );
+}
+
 /**
  * La etiqueta sr-only vive dentro del botón del popover de cada estadística;
  * su fila es el tercer ascendiente y contiene el valor legible.
@@ -96,20 +120,57 @@ describe("MovesPanel", () => {
     expect(namesIn(spam)).toEqual(["Aire Cortante", "Doble Golpe"]);
     expect(namesIn(status)).toEqual(["Destello"]);
 
+    // Estado inicial: solo «Mejores ataques» abierto; las tarjetas de los otros
+    // dos grupos permanecen en el DOM aunque sus <details> estén cerrados.
     const groups = [
-      [best, "(2)", "Ordenados por potencia"],
-      [spam, "(2)", "Poco daño, mucha consistencia"],
-      [status, "(1)", "Sin daño directo"],
+      [best, "(2)", "Ordenados por potencia", true],
+      [spam, "(2)", "Poco daño, mucha consistencia", false],
+      [status, "(1)", "Sin daño directo", false],
     ] as const;
-    for (const [section, count, subtitle] of groups) {
+    for (const [section, count, subtitle, isOpen] of groups) {
       const heading = within(section).getAllByRole("heading")[0];
       const summary = heading.closest("summary") as HTMLElement | null;
       expect(summary).toBeTruthy();
       expect(summary?.parentElement?.tagName).toBe("DETAILS");
-      expect(summary?.parentElement?.hasAttribute("open")).toBe(true);
+      expect(detailsIn(section).hasAttribute("open")).toBe(isOpen);
       expect(heading.nextElementSibling?.textContent).toBe(count);
       expect(within(summary!).getByText(subtitle)).toBeTruthy();
     }
+  });
+
+  it("colapsa y despliega los tres grupos con el botón global de la leyenda", () => {
+    renderPanel({
+      moves: ["Llamarada", "Aire Cortante", "Destello"],
+      moveSlugs: ["fire-blast", "air-cutter", "flash"],
+      types: ["fire"],
+    });
+
+    const details = [
+      detailsIn(groupSection("Mejores ataques")),
+      detailsIn(groupSection("Ataques de spam")),
+      detailsIn(groupSection("Cambios de estado")),
+    ];
+    const openStates = () => details.map((group) => group.hasAttribute("open"));
+    const toggle = screen.getByRole("button", { name: "Colapsar todo" });
+
+    expect(openStates()).toEqual([true, false, false]);
+    expect(toggle.getAttribute("aria-label")).toBe("Colapsar todo");
+    expect(toggle.getAttribute("title")).toBe("Colapsar todo");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(toggle);
+
+    expect(openStates()).toEqual([false, false, false]);
+    expect(toggle.getAttribute("aria-label")).toBe("Desplegar todo");
+    expect(toggle.getAttribute("title")).toBe("Desplegar todo");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(toggle);
+
+    expect(openStates()).toEqual([true, true, true]);
+    expect(toggle.getAttribute("aria-label")).toBe("Colapsar todo");
+    expect(toggle.getAttribute("title")).toBe("Colapsar todo");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
   });
 
   it("ordena por potencia descendente y por PP como desempate en las tarjetas", () => {
@@ -168,6 +229,45 @@ describe("MovesPanel", () => {
     expect(
       (decorativeBars(thunderbolt)[2].firstElementChild as HTMLElement).style.width
     ).toBe("0%");
+  });
+
+  it("escala potencia y PP con el máximo real del Pokémon, sin suelos fijos", () => {
+    renderPanel({
+      // Aerochorro: potencia 100 y PP 5. Ácido: potencia 40 y PP 30 (spam).
+      // Ningún movimiento supera 100 de potencia ni 30 PP.
+      moves: ["Aerochorro", "Ácido"],
+      types: [],
+    });
+
+    const aerochorro = cardByText("Aerochorro");
+    const acido = cardByText("Ácido");
+    expect(statValue(aerochorro, "Potencia")).toBe("100");
+    expect(statValue(acido, "PP")).toBe("30");
+
+    // Barras en orden: potencia, precisión y PP.
+    const aeroBars = decorativeBars(aerochorro).map(
+      (bar) => (bar.firstElementChild as HTMLElement).style.width
+    );
+    const acidoBars = decorativeBars(acido).map(
+      (bar) => (bar.firstElementChild as HTMLElement).style.width
+    );
+    expect(aeroBars[0]).toBe("100%");
+    expect(acidoBars[2]).toBe("100%");
+    // Con los antiguos suelos (120 y 40) darían 83.333…% y 75%.
+    expect(aeroBars[0]).not.toBe("83.33333333333334%");
+    expect(acidoBars[2]).not.toBe("75%");
+
+    const toggle = screen.getByRole("button", {
+      name: "Alternar entre barras y anillos de progreso",
+    });
+    fireEvent.click(toggle);
+
+    const aeroRings = ringBackgrounds(aerochorro);
+    const acidoRings = ringBackgrounds(acido);
+    expect(aeroRings[0]).toContain("0% 100%");
+    expect(acidoRings[2]).toContain("0% 100%");
+    expect(aeroRings[0]).not.toContain("83.3333");
+    expect(acidoRings[2]).not.toContain("75%");
   });
 
   it("explica potencia, precisión y PP en popovers al enfocar o pasar el ratón", () => {

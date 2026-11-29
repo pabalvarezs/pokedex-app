@@ -335,18 +335,19 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
     expect(dataColumn).toBeTruthy();
     expect(dataColumn.contains(section)).toBe(false);
 
-    // Tres grupos <details open> con título, contador y subtítulo en <summary>.
+    // Tres grupos <details> controlados: solo «Mejores ataques» arranca abierto.
+    // Las tarjetas de los grupos cerrados siguen presentes en el DOM.
     const groups = [
-      ["Mejores ataques", "(2)", "Ordenados por potencia"],
-      ["Ataques de spam", "(0)", "Poco daño, mucha consistencia"],
-      ["Cambios de estado", "(0)", "Sin daño directo"],
+      ["Mejores ataques", "(2)", "Ordenados por potencia", true],
+      ["Ataques de spam", "(0)", "Poco daño, mucha consistencia", false],
+      ["Cambios de estado", "(0)", "Sin daño directo", false],
     ] as const;
-    for (const [label, count, subtitle] of groups) {
+    for (const [label, count, subtitle, isOpen] of groups) {
       const groupHeading = within(section).getByRole("heading", { name: label });
       const summary = groupHeading.closest("summary") as HTMLElement | null;
       expect(summary).toBeTruthy();
       expect(summary?.parentElement?.tagName).toBe("DETAILS");
-      expect(summary?.parentElement?.hasAttribute("open")).toBe(true);
+      expect(summary?.parentElement?.hasAttribute("open")).toBe(isOpen);
       expect(within(summary!).getByText(label)).toBe(groupHeading);
       expect(within(summary!).getByText(count)).toBeTruthy();
       expect(within(summary!).getByText(subtitle)).toBeTruthy();
@@ -380,6 +381,11 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
       name: "Alternar entre barras y anillos de progreso",
     });
     expect(chartToggle.getAttribute("aria-pressed")).toBe("false");
+
+    const collapseAll = within(legend).getByRole("button", { name: "Colapsar todo" });
+    expect(collapseAll.getAttribute("aria-label")).toBe("Colapsar todo");
+    expect(collapseAll.getAttribute("title")).toBe("Colapsar todo");
+    expect(collapseAll.getAttribute("aria-pressed")).toBe("false");
 
     // El grid sustituye a la antigua tabla: una tarjeta por movimiento del fixture.
     expect(section.querySelector("table")).toBeNull();
