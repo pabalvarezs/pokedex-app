@@ -127,6 +127,25 @@ Los Pokémon paradoja #1007 (Koraidon) y #1008 (Miraidon) tienen ocho variedades
 
 **Fuente:** [WikiDex/Miraidon](https://www.wikidex.net/wiki/Miraidon) y [WikiDex/Koraidon](https://www.wikidex.net/wiki/Koraidon). La consulta a WikiDex es manual y solo ocurre al documentar el override: **la aplicación nunca consulta la web en tiempo de ejecución**, solo lee los JSON generados.
 
+## Imágenes y animación
+
+Todas las imágenes de Pokémon pasan por el resolvedor `frontend/src/utils/artwork.ts` y el componente `PokemonArtwork`. La cascada es:
+
+1. **Asset local** (`public/pokemon/`) para las formas que antes fallaban: #10264, #10266, #10268, #10270 y el arte base de #1007/#1008.
+2. **GIF animado ligero** de Showdown/Smogon (`other.showdown` o `ani/{slug}.gif`) en miniaturas de 36–56 px; 14–130 KB y transparente.
+3. **Arte oficial** `official-artwork` PNG (475×475, ~100 % de cobertura) como base estática universal.
+4. `front_default` / HOME / Showdown estático.
+5. **WebP animado de Escarlata/Púrpura** (512 px, 0,4–4 MB): solo se carga cuando el usuario pulsa «Ver animación» en la ficha o el lightbox. Nunca en listados.
+6. Arte de la especie base (con leyenda visible) y, si no hay nada, `NoImagePlaceholder` compartido.
+
+El botón de animación respeta `prefers-reduced-motion`: con movimiento reducido la imagen estática es el estado inicial, pero el usuario puede activar la animación explícitamente. Las imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout.
+
+**Assets locales y mantenimiento:** las URLs y su procedencia están en `backend/data/artworkOverrides.json`. Para añadir o actualizar una imagen: editar ese archivo, ejecutar `node backend/scripts/download-artwork-overrides.mjs` (requiere `ffmpeg` para reducir los WebP animados a 256 px/12 fps), verificar `frontend/public/pokemon/` y `frontend/src/data/artworkOverrides.json`, y ejecutar los tests. No se consulta ninguna web en tiempo de ejecución.
+
+**Por qué no usamos otras webs en runtime:** los sprites viven en el repo de [PokeAPI](https://github.com/PokeAPI/sprites) (CC0) y las animaciones son obra de [Smogon/Showdown](https://play.pokemonshowdown.com). WikiDex tiene imágenes bajo *fair use* con URLs que incluyen hash y timestamp de revisión (cambian al actualizarse) y su hosting depende de una sola persona; Pokéos usa una API propia, sufijos `(DLC1)/(DLC2)` y normalización Unicode no determinista. Ninguna de las dos es fiable como fallback automático. Crédito: sprites © Nintendo/Game Freak/Creatures vía PokeAPI; animaciones por Smogon.
+
+`frontend/nginx.conf` sirve `public/pokemon/` con caché de un año (incluido `.webp`) y devuelve 404 para rutas de imagen inexistentes, de modo que `onError` pueda avanzar al siguiente candidato en vez de recibir el `index.html` del SPA.
+
 ## API
 
 | Método | Ruta | Descripción |
