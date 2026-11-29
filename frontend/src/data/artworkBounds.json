@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-11-29T20:17:08.286Z",
+  "source": "PokeAPI scarlet-violet WebP",
+  "targetFill": 0.8,
+  "maxFill": 0.92,
+  "entries": {
+    "1": {
+      "normal": {
+        "scale": 1,
+        "tx": 0.195,
+        "ty": -3.516,
+        "unionFill": 0.82,
+        "medianFill": 0.82
+      }
+    },
+    "6": {
+      "normal": {
+        "scale": 1.356,
+        "tx": 6.623,
+        "ty": 3.444,
+        "unionFill": 0.59,
+        "medianFill": 0.59
+      }
+    },
+    "25": {
+      "normal": {
+        "scale": 1.04,
+        "tx": 0.203,
+        "ty": -1.421,
+        "unionFill": 0.77,
+        "medianFill": 0.77
+      }
+    },
+    "150": {
+      "normal": {
+        "scale": 1.432,
+        "tx": 8.671,
+        "ty": 0.28,
+        "unionFill": 0.559,
+        "medianFill": 0.559
+      }
+    },
+    "448": {
+      "normal": {
+        "scale": 1,
+        "tx": 0.195,
+        "ty": -2.148,
+        "unionFill": 0.863,
+        "medianFill": 0.863
+      }
+    },
+    "658": {
+      "normal": {
+        "scale": 1.45,
+        "tx": 21.807,
+        "ty": -3.115,
+        "unionFill": 0.527,
+        "medianFill": 0.52
+      }
+    },
+    "895": {
+      "normal": {
+        "scale": 1,
+        "tx": 0,
+        "ty": -0.977,
+        "unionFill": 0.875,
+        "medianFill": 0.871
+      }
+    },
+    "896": {
+      "normal": {
+        "scale": 1.113,
+        "tx": 0.652,
+        "ty": -7.174,
+        "unionFill": 0.723,
+        "medianFill": 0.719
+      }
+    },
+    "1007": {
+      "normal": {
+        "scale": 1.164,
+        "tx": 0.909,
+        "ty": 0.455,
+        "unionFill": 0.688,
+        "medianFill": 0.688
+      }
+    },
+    "1008": {
+      "normal": {
+        "scale": 1.17,
+        "tx": 4.571,
+        "ty": 1.6,
+        "unionFill": 0.684,
+        "medianFill": 0.684
+      }
+    },
+    "10264": {
+      "normal": {
+        "scale": 1.004,
+        "tx": 0.392,
+        "ty": 0,
+        "unionFill": 0.797,
+        "medianFill": 0.797
+      }
+    },
+    "10266": {
+      "normal": {
+        "scale": 1.004,
+        "tx": 0.392,
+        "ty": 0,
+        "unionFill": 0.797,
+        "medianFill": 0.797
+      }
+    },
+    "10268": {
+      "normal": {
+        "scale": 1.004,
+        "tx": 0.392,
+        "ty": 0,
+        "unionFill": 0.797,
+        "medianFill": 0.797
+      }
+    },
+    "10270": {
+      "normal": {
+        "scale": 1.014,
+        "tx": 0,
+        "ty": 0,
+        "unionFill": 0.797,
+        "medianFill": 0.789
+      }
+    }
+  }
+}

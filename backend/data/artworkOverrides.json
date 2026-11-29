@@ -1,6 +1,6 @@
 {
   "source": "PokeAPI sprites repo (CC0) y Showdown/Smogon",
-  "note": "Assets locales para formas sin artwork oficial y para el avatar por defecto. Ejecutar node backend/scripts/download-artwork-overrides.mjs tras editar este archivo; requiere ffmpeg para redimensionar los WebP animados a 256px/12fps.",
+  "note": "Assets locales para formas sin artwork oficial y para el avatar por defecto. Ejecutar node backend/scripts/download-artwork-overrides.mjs tras editar este archivo; requiere ffmpeg para recortar los WebP animados a su caja unión y redimensionarlos a 256px/12fps. El campo opcional crop {x,y,w,h} fija la caja medida para que la generación sea reproducible.",
   "entries": [
     {
       "id": 10264,
@@ -9,7 +9,8 @@
       "file": "pokemon/10264.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10264.webp",
       "animated": true,
-      "resize": true
+      "resize": true,
+      "crop": { "x": 68, "y": 34, "w": 334, "h": 410 }
     },
     {
       "id": 10266,
@@ -18,7 +19,8 @@
       "file": "pokemon/10266.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10266.webp",
       "animated": true,
-      "resize": true
+      "resize": true,
+      "crop": { "x": 90, "y": 52, "w": 330, "h": 406 }
     },
     {
       "id": 10268,
@@ -27,7 +29,8 @@
       "file": "pokemon/10268.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10268.webp",
       "animated": true,
-      "resize": true
+      "resize": true,
+      "crop": { "x": 128, "y": 64, "w": 282, "h": 374 }
     },
     {
       "id": 10270,
@@ -36,7 +39,8 @@
       "file": "pokemon/10270.webp",
       "source": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10270.webp",
       "animated": true,
-      "resize": true
+      "resize": true,
+      "crop": { "x": 84, "y": 72, "w": 348, "h": 400 }
     },
     {
       "id": 1007,
