@@ -1,5 +1,13 @@
+import {
+  Repeat2,
+  Sparkles,
+  Swords,
+  Target,
+  WandSparkles,
+  type LucideIcon,
+} from "lucide-react";
 import { useLanguage } from "../i18n";
-import { MOVE_CLASSES_ES, type MoveRow } from "../utils/moves";
+import { MOVE_CLASSES_ES, type MoveCategory, type MoveRow } from "../utils/moves";
 import MoveDetails from "./MoveDetails";
 import MoveStatBar from "./MoveStatBar";
 import Popover from "./Popover";
@@ -18,7 +26,23 @@ interface Props {
   maxPower: number;
   /** Escala global de PP del Pokémon. */
   maxPp: number;
+  /** Estilo de las estadísticas: barras o anillos de progreso. */
+  variant?: "bar" | "ring";
 }
+
+/** Iconos compartidos con la leyenda del panel para las clases de ataque. */
+export const MOVE_CATEGORY_ICONS: Record<MoveCategory, LucideIcon> = {
+  fisico: Swords,
+  especial: Sparkles,
+  estado: WandSparkles,
+};
+
+const POWER_HINT = "Daño base del movimiento, antes de aplicar estadísticas.";
+const ACCURACY_HINT = "Probabilidad de acertar al objetivo.";
+const PP_HINT = "Veces que puede usarse el movimiento antes de agotarse.";
+
+const HINT_CLASS =
+  "px-2.5 py-2 text-[10px] font-semibold leading-snug text-ink-700";
 
 /** Etiqueta corta reutilizando la clave i18n existente de la clase estado. */
 export function noDirectDamageLabel(t: (text: string) => string): string {
@@ -31,12 +55,27 @@ const POWER_COLORS = {
   desconocido: "#94A3B8",
 } as const;
 
-/** Tarjeta compacta de un movimiento destacado, con sus tres barras. */
-export default function MoveCard({ name, slug, info, typeKey, maxPower, maxPp }: Props) {
+/** Tarjeta compacta de un movimiento destacado, con sus tres estadísticas. */
+export default function MoveCard({
+  name,
+  slug,
+  info,
+  typeKey,
+  maxPower,
+  maxPp,
+  variant = "bar",
+}: Props) {
   const { t, localizedName } = useLanguage();
   const category = info ? MOVE_CLASSES_ES[info[2]] : undefined;
+  const CategoryIcon = info ? MOVE_CATEGORY_ICONS[info[2]] : undefined;
   const isStatus = info?.[2] === "estado";
   const typeLabel = typeKey ? localizedName("type", typeKey, info?.[1]) : undefined;
+  const powerColor =
+    info?.[2] === "fisico"
+      ? POWER_COLORS.fisico
+      : info?.[2] === "especial"
+        ? POWER_COLORS.especial
+        : POWER_COLORS.desconocido;
 
   return (
     <article className="flex min-w-0 flex-col gap-2 rounded-control border border-line bg-white/70 p-3 shadow-soft">
@@ -58,10 +97,11 @@ export default function MoveCard({ name, slug, info, typeKey, maxPower, maxPp }:
       </div>
 
       <div className="flex min-w-0 items-center">
-        {category ? (
+        {category && CategoryIcon ? (
           <span
-            className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${category.chip}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${category.chip}`}
           >
+            <CategoryIcon aria-hidden="true" className="h-2.5 w-2.5" strokeWidth={2.5} />
             {t(category.label)}
           </span>
         ) : (
@@ -71,34 +111,51 @@ export default function MoveCard({ name, slug, info, typeKey, maxPower, maxPp }:
 
       <div className="mt-auto min-w-0 space-y-1.5">
         {isStatus ? (
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="sr-only">{t("Potencia")}</span>
-            <span className="min-w-0 truncate text-[10px] font-bold text-violet-700">
-              {noDirectDamageLabel(t)}
-            </span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Popover
+              width={240}
+              chipClassName="inline-flex min-w-0 max-w-full items-center rounded-full text-left text-[10px] font-bold text-violet-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 motion-safe:transition-colors motion-safe:duration-150"
+              popover={
+                <p className={HINT_CLASS}>
+                  <span className="font-black text-ink-900">{t("Potencia")}</span> ·{" "}
+                  {t(POWER_HINT)}
+                </p>
+              }
+            >
+              <span className="sr-only">{t("Potencia")}</span>
+              <span className="min-w-0 truncate">{noDirectDamageLabel(t)}</span>
+            </Popover>
           </div>
         ) : (
           <MoveStatBar
             label={t("Potencia")}
+            hint={t(POWER_HINT)}
+            icon={Swords}
             value={info?.[3] ?? null}
             max={maxPower}
-            color={
-              info?.[2] === "fisico"
-                ? POWER_COLORS.fisico
-                : info?.[2] === "especial"
-                  ? POWER_COLORS.especial
-                  : POWER_COLORS.desconocido
-            }
+            color={powerColor}
+            variant={variant}
           />
         )}
         <MoveStatBar
           label={t("Precisión")}
+          hint={t(ACCURACY_HINT)}
+          icon={Target}
           value={info?.[4] ?? null}
           max={100}
           color="#14B8A6"
           suffix="%"
+          variant={variant}
         />
-        <MoveStatBar label={t("PP")} value={info?.[5] ?? null} max={maxPp} color="#94A3B8" />
+        <MoveStatBar
+          label={t("PP")}
+          hint={t(PP_HINT)}
+          icon={Repeat2}
+          value={info?.[5] ?? null}
+          max={maxPp}
+          color="#94A3B8"
+          variant={variant}
+        />
       </div>
     </article>
   );

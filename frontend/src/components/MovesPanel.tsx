@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { BarChart3, ChevronDown, Info, PieChart } from "lucide-react";
 import { useLanguage } from "../i18n";
 import {
   MOVE_CLASSES_ES,
@@ -7,7 +8,8 @@ import {
   type MoveRow,
 } from "../utils/moves";
 import { POKEMON_TYPES } from "../utils/pokemon";
-import MoveCard, { noDirectDamageLabel } from "./MoveCard";
+import MoveCard, { MOVE_CATEGORY_ICONS, noDirectDamageLabel } from "./MoveCard";
+import Popover from "./Popover";
 
 interface Props {
   moves: string[];
@@ -18,6 +20,7 @@ interface Props {
 type GroupKey = "best" | "spam" | "status";
 type MoveClass = (typeof MOVE_CLASSES_ES)[MoveCategory];
 type Translate = (text: string) => string;
+type ChartVariant = "bar" | "ring";
 
 interface ResolvedMove {
   key: string;
@@ -56,6 +59,13 @@ const GROUPS: GroupConfig[] = [
   },
 ];
 
+const CATEGORY_HINT =
+  "Clase del movimiento: física, especial o estado. No es el tipo Pokémon del ataque.";
+const CATEGORY_INFO_LABEL = "Información sobre la categoría de ataque";
+const CHART_TOGGLE_LABEL = "Alternar entre barras y anillos de progreso";
+const RINGS_LABEL = "Ver como anillos de progreso";
+const BARS_LABEL = "Ver como barras de progreso";
+
 /**
  * Misma comparación de MovesPopover (potencia desc, nulos al final) con el PP
  * y el nombre como desempates.
@@ -83,6 +93,7 @@ function compareMoves(a: ResolvedMove, b: ResolvedMove): number {
 /** Panel de movimientos destacados agrupados por papel en combate. */
 export default function MovesPanel({ moves, moveSlugs, types }: Props) {
   const { t } = useLanguage();
+  const [chartVariant, setChartVariant] = useState<ChartVariant>("bar");
 
   const grouped = useMemo(() => {
     const result: Record<GroupKey, ResolvedMove[]> = {
@@ -107,7 +118,7 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
           (typeKey && knownTypes.includes(typeKey.toLowerCase())))
       );
       const pp = info?.[5];
-      const isSpam = !isStab && !isStatus && pp != null && pp >= 20;
+      const isSpam = !isStab && !isStatus && pp != null && pp >= 10;
 
       // Los movimientos sin datos (y el resto de ataques) caen en "Mejores ataques".
       const group: GroupKey = isStatus ? "status" : isSpam ? "spam" : "best";
@@ -134,21 +145,59 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
     };
   }, [grouped]);
 
+  const toggleLabel = chartVariant === "bar" ? t(RINGS_LABEL) : t(BARS_LABEL);
+
   return (
     <div className="space-y-3">
-      {/* Leyenda decorativa: los chips de clase no son interactivos. */}
-      <div aria-hidden="true" className="flex flex-wrap items-center justify-end gap-1.5">
-        {(Object.keys(MOVE_CLASSES_ES) as MoveCategory[]).map((category) => {
-          const info = MOVE_CLASSES_ES[category];
-          return (
-            <span
-              key={category}
-              className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${info.chip}`}
-            >
-              {t(info.label)}
-            </span>
-          );
-        })}
+      {/* La leyenda es decorativa: solo el botón de información es interactivo. */}
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
+        <span className="mr-auto text-[9px] font-black uppercase tracking-wider text-ink-500">
+          {t("Categoría de ataque")}
+        </span>
+        <Popover
+          width={260}
+          chipClassName="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-soft bg-white text-ink-500 hover:bg-slate-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 motion-safe:transition-colors motion-safe:duration-150"
+          popover={
+            <p className="px-2.5 py-2 text-[10px] font-semibold leading-snug text-ink-700">
+              {t(CATEGORY_HINT)}
+            </p>
+          }
+        >
+          <span className="sr-only">{t(CATEGORY_INFO_LABEL)}</span>
+          <Info aria-hidden="true" className="h-3 w-3" />
+        </Popover>
+        <span aria-hidden="true" className="mx-0.5 h-3 w-px bg-line" />
+        <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1.5">
+          {(Object.keys(MOVE_CLASSES_ES) as MoveCategory[]).map((category) => {
+            const info = MOVE_CLASSES_ES[category];
+            const Icon = MOVE_CATEGORY_ICONS[category];
+            return (
+              <span
+                key={category}
+                className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${info.chip}`}
+              >
+                <Icon aria-hidden="true" className="h-2.5 w-2.5" strokeWidth={2.5} />
+                {t(info.label)}
+              </span>
+            );
+          })}
+        </span>
+        <button
+          type="button"
+          aria-pressed={chartVariant === "ring"}
+          aria-label={t(CHART_TOGGLE_LABEL)}
+          title={toggleLabel}
+          onClick={() =>
+            setChartVariant((current) => (current === "bar" ? "ring" : "bar"))
+          }
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control border border-line bg-white text-ink-700 shadow-sm hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 motion-safe:transition-colors motion-safe:duration-150"
+        >
+          {chartVariant === "bar" ? (
+            <PieChart aria-hidden="true" className="h-3.5 w-3.5" />
+          ) : (
+            <BarChart3 aria-hidden="true" className="h-3.5 w-3.5" />
+          )}
+        </button>
       </div>
 
       {GROUPS.map((group) => {
@@ -158,42 +207,53 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
             key={group.key}
             className="glass-surface rounded-card border border-line shadow-soft"
           >
-            <header className="border-b border-line-soft bg-slate-50/70 px-3 py-2.5">
-              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-white px-2.5 py-1 shadow-sm">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: group.color }}
-                />
-                <h4 className="min-w-0 truncate text-section font-black leading-none text-ink-900">
-                  {t(group.label)}
-                </h4>
-                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider tabular-nums text-ink-500">
-                  ({items.length})
-                </span>
-              </div>
-              <p className="mt-1.5 text-[10px] font-semibold text-ink-500">
-                {group.subtitle(t)}
-              </p>
-            </header>
-
-            <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
-              {items.length === 0 ? (
-                <p className="col-span-full py-3 text-center text-[11px] text-ink-500">—</p>
-              ) : (
-                items.map((item) => (
-                  <MoveCard
-                    key={item.key}
-                    name={item.name}
-                    slug={item.slug}
-                    info={item.info}
-                    typeKey={item.typeKey}
-                    maxPower={maxPower}
-                    maxPp={maxPp}
+            <details open className="group">
+              <summary className="list-none cursor-pointer rounded-t-card border-b border-line-soft bg-slate-50/70 px-3 py-2.5 [&::-webkit-details-marker]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-white px-2.5 py-1 shadow-sm">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: group.color }}
+                      />
+                      <h4 className="min-w-0 truncate text-section font-black leading-none text-ink-900">
+                        {t(group.label)}
+                      </h4>
+                      <span className="shrink-0 text-[10px] font-black uppercase tracking-wider tabular-nums text-ink-500">
+                        ({items.length})
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[10px] font-semibold text-ink-500">
+                      {group.subtitle(t)}
+                    </p>
+                  </div>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="mt-1 h-4 w-4 shrink-0 text-ink-500 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
                   />
-                ))
-              )}
-            </div>
+                </div>
+              </summary>
+
+              <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+                {items.length === 0 ? (
+                  <p className="col-span-full py-3 text-center text-[11px] text-ink-500">—</p>
+                ) : (
+                  items.map((item) => (
+                    <MoveCard
+                      key={item.key}
+                      name={item.name}
+                      slug={item.slug}
+                      info={item.info}
+                      typeKey={item.typeKey}
+                      maxPower={maxPower}
+                      maxPp={maxPp}
+                      variant={chartVariant}
+                    />
+                  ))
+                )}
+              </div>
+            </details>
           </section>
         );
       })}

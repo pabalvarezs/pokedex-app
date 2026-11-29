@@ -1,36 +1,88 @@
+import type { LucideIcon } from "lucide-react";
+import Popover from "./Popover";
+
 interface Props {
   /** Nombre accesible de la estadística (se oculta visualmente). */
   label: string;
+  /** Explicación breve de la estadística, ya traducida. */
+  hint: string;
+  /** Icono pequeño que hace de etiqueta interactiva. */
+  icon: LucideIcon;
   /** Valor a mostrar; `null` se representa con «—». */
   value: number | null;
   /** Techo de la escala compartida por todos los movimientos del Pokémon. */
   max: number;
-  /** Color de relleno de la barra. */
+  /** Color de relleno de la barra o del anillo. */
   color: string;
   /** Unidad que acompaña al valor, p. ej. «%». */
   suffix?: string;
+  /** Barras clásicas o anillos de progreso radial. */
+  variant?: "bar" | "ring";
 }
 
-/** Barra de estadística decorativa con su valor legible como texto. */
-export default function MoveStatBar({ label, value, max, color, suffix = "" }: Props) {
+const TRIGGER_CLASS =
+  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-soft bg-white/80 text-ink-500 hover:bg-slate-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 motion-safe:transition-colors motion-safe:duration-150";
+
+/** Estadística decorativa con su valor legible y su etiqueta explicativa. */
+export default function MoveStatBar({
+  label,
+  hint,
+  icon: Icon,
+  value,
+  max,
+  color,
+  suffix = "",
+  variant = "bar",
+}: Props) {
   const percentage =
     value == null || max <= 0 ? 0 : Math.min(100, Math.max(0, (value / max) * 100));
+  const display = value == null ? "—" : `${value}${suffix}`;
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="sr-only">{label}</span>
-      <div
-        aria-hidden="true"
-        className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200/80"
+    <div className="flex min-w-0 items-center gap-1.5">
+      <Popover
+        width={240}
+        chipClassName={TRIGGER_CLASS}
+        popover={
+          <p className="px-2.5 py-2 text-[10px] font-semibold leading-snug text-ink-700">
+            <span className="font-black text-ink-900">{label}</span> · {hint}
+          </p>
+        }
       >
-        <div
-          className="h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300"
-          style={{ width: `${percentage}%`, backgroundColor: color }}
-        />
-      </div>
-      <span className="w-9 shrink-0 text-right text-[10px] font-black tabular-nums text-ink-700">
-        {value == null ? "—" : `${value}${suffix}`}
-      </span>
+        <span className="sr-only">{label}</span>
+        <Icon aria-hidden="true" className="h-3 w-3" strokeWidth={2.4} />
+      </Popover>
+
+      {variant === "ring" ? (
+        <div className="relative h-8 w-8 shrink-0">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full"
+            style={{
+              background: `conic-gradient(${color} 0% ${percentage}%, rgba(148, 163, 184, 0.25) ${percentage}% 100%)`,
+            }}
+          />
+          <div aria-hidden="true" className="absolute inset-[3px] rounded-full bg-white" />
+          <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black tabular-nums text-ink-900">
+            {display}
+          </span>
+        </div>
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200/80"
+          >
+            <div
+              className="h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300"
+              style={{ width: `${percentage}%`, backgroundColor: color }}
+            />
+          </div>
+          <span className="w-9 shrink-0 text-right text-[10px] font-black tabular-nums text-ink-700">
+            {display}
+          </span>
+        </>
+      )}
     </div>
   );
 }
