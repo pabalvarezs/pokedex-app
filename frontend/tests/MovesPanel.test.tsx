@@ -26,14 +26,14 @@ function groupSection(label: string): HTMLElement {
   return section;
 }
 
-/** Las tarjetas son artículos; cada una contiene un único botón con el nombre. */
+/** Las tarjetas son artículos; su primer botón es el nombre del movimiento. */
 function cardsIn(section: HTMLElement): HTMLElement[] {
   return Array.from(section.querySelectorAll<HTMLElement>("article"));
 }
 
 function namesIn(section: HTMLElement): string[] {
   return cardsIn(section).map(
-    (card) => within(card).getByRole("button").textContent?.trim() ?? ""
+    (card) => card.querySelector<HTMLElement>("button")?.textContent?.trim() ?? ""
   );
 }
 
@@ -44,17 +44,29 @@ function cardWithName(name: string): HTMLElement {
   return card;
 }
 
-/** Cada barra muestra su valor como texto junto a una etiqueta sr-only. */
-function statValue(card: HTMLElement, label: string): string {
+/**
+ * La etiqueta sr-only vive dentro del botón del popover de cada estadística;
+ * su fila es el tercer ascendiente y contiene el valor legible.
+ */
+function statRow(card: HTMLElement, label: string): HTMLElement {
   const srLabel = within(card).getByText(label, { selector: "span.sr-only" });
-  const value = srLabel.nextElementSibling?.nextElementSibling;
+  const row = srLabel.parentElement?.parentElement?.parentElement;
+  if (!row) throw new Error(`Fila de estadística no encontrada: ${label}`);
+  return row;
+}
+
+function statValue(card: HTMLElement, label: string): string {
+  const value = statRow(card, label).querySelector<HTMLElement>("span.tabular-nums");
   return value?.textContent?.trim() ?? "";
 }
 
 /** Rellenos decorativos: contenedor aria-hidden con un hijo que fija style.width. */
 function decorativeBars(card: HTMLElement): HTMLElement[] {
   return Array.from(card.querySelectorAll<HTMLElement>('[aria-hidden="true"]')).filter(
-    (element) => (element.firstElementChild as HTMLElement | null)?.style.width !== ""
+    (element) => {
+      const fill = element.firstElementChild as HTMLElement | null;
+      return !!fill && fill.style.width !== "";
+    }
   );
 }
 
@@ -68,10 +80,11 @@ describe("MovesPanel", () => {
     setRuntimeLanguage("es");
   });
 
-  it("agrupa el STAB en mejores ataques, el estado aparte y el spam por PP", () => {
+  it("agrupa el STAB en mejores ataques, el estado aparte y el spam con PP >= 10", () => {
     renderPanel({
-      moves: ["Llamarada", "Aire Cortante", "Destello"],
-      moveSlugs: ["fire-blast", "air-cutter", "flash"],
+      // Ventisca (PP 5) no entra en spam; Doble Golpe (PP 10) sí, en el límite.
+      moves: ["Llamarada", "Aire Cortante", "Doble Golpe", "Ventisca", "Destello"],
+      moveSlugs: ["fire-blast", "air-cutter", "double-hit", "blizzard", "flash"],
       types: ["fire"],
     });
 
@@ -79,17 +92,23 @@ describe("MovesPanel", () => {
     const spam = groupSection("Ataques de spam");
     const status = groupSection("Cambios de estado");
 
-    expect(namesIn(best)).toEqual(["Llamarada"]);
-    expect(namesIn(spam)).toEqual(["Aire Cortante"]);
+    expect(namesIn(best)).toEqual(["Llamarada", "Ventisca"]);
+    expect(namesIn(spam)).toEqual(["Aire Cortante", "Doble Golpe"]);
     expect(namesIn(status)).toEqual(["Destello"]);
 
-    for (const [section, count] of [
-      [best, "(1)"],
-      [spam, "(1)"],
-      [status, "(1)"],
-    ] as const) {
+    const groups = [
+      [best, "(2)", "Ordenados por potencia"],
+      [spam, "(2)", "Poco daño, mucha consistencia"],
+      [status, "(1)", "Sin daño directo"],
+    ] as const;
+    for (const [section, count, subtitle] of groups) {
       const heading = within(section).getAllByRole("heading")[0];
+      const summary = heading.closest("summary") as HTMLElement | null;
+      expect(summary).toBeTruthy();
+      expect(summary?.parentElement?.tagName).toBe("DETAILS");
+      expect(summary?.parentElement?.hasAttribute("open")).toBe(true);
       expect(heading.nextElementSibling?.textContent).toBe(count);
+      expect(within(summary!).getByText(subtitle)).toBeTruthy();
     }
   });
 
@@ -151,6 +170,68 @@ describe("MovesPanel", () => {
     ).toBe("0%");
   });
 
+  it("explica potencia, precisión y PP en popovers al enfocar o pasar el ratón", () => {
+    renderPanel({ moves: ["Llamarada"], moveSlugs: ["fire-blast"], types: ["fire"] });
+
+    const card = cardWithName("Llamarada");
+    const hints = [
+      ["Potencia", "Daño base del movimiento, antes de aplicar estadísticas.", "hover"],
+      ["Precisión", "Probabilidad de acertar al objetivo.", "focus"],
+      ["PP", "Veces que puede usarse el movimiento antes de agotarse.", "hover"],
+    ] as const;
+
+    for (const [label, hint, action] of hints) {
+      const trigger = within(card).getByRole("button", { name: label });
+      if (action === "focus") fireEvent.focus(trigger);
+      else fireEvent.mouseOver(trigger);
+
+      const tooltip = screen.getAllByRole("tooltip").at(-1);
+      expect(tooltip).toBeTruthy();
+      expect(tooltip?.textContent).toContain(label);
+      expect(tooltip?.textContent).toContain(hint);
+      expect(trigger.getAttribute("aria-describedby")).toBe(tooltip?.id);
+
+      if (action === "focus") fireEvent.blur(trigger);
+      else fireEvent.mouseOut(trigger);
+    }
+  });
+
+  it("alterna entre barras y anillos de progreso con aria-pressed", () => {
+    renderPanel({ moves: ["Llamarada"], moveSlugs: ["fire-blast"], types: ["fire"] });
+
+    const toggle = screen.getByRole("button", {
+      name: "Alternar entre barras y anillos de progreso",
+    });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.getAttribute("title")).toBe("Ver como anillos de progreso");
+    const barIcon = toggle.querySelector("svg");
+    expect(barIcon).toBeTruthy();
+
+    const card = cardWithName("Llamarada");
+    expect(decorativeBars(card)).toHaveLength(3);
+    expect(card.querySelectorAll("div.relative.h-8.w-8")).toHaveLength(0);
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.getAttribute("title")).toBe("Ver como barras de progreso");
+    expect(toggle.querySelector("svg")).toBeTruthy();
+    expect(toggle.querySelector("svg")).not.toBe(barIcon);
+    expect(decorativeBars(card)).toHaveLength(0);
+    const rings = card.querySelectorAll<HTMLElement>("div.relative.h-8.w-8");
+    expect(rings).toHaveLength(3);
+    expect(Array.from(rings).map((ring) => ring.textContent?.trim())).toEqual([
+      "110",
+      "85%",
+      "5",
+    ]);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(decorativeBars(card)).toHaveLength(3);
+    expect(card.querySelectorAll("div.relative.h-8.w-8")).toHaveLength(0);
+  });
+
   it("abre el popover del nombre solo con nombre, descripción y fuente", () => {
     renderPanel({ moves: ["Megapuño"], moveSlugs: ["mega-punch"], types: ["normal"] });
 
@@ -163,6 +244,7 @@ describe("MovesPanel", () => {
     expect(tooltip.textContent).toContain("Puñetazo de gran potencia.");
     expect(tooltip.textContent).toContain("Fuente: WikiDex");
     expect(tooltip.querySelectorAll('th[scope="row"]')).toHaveLength(0);
+    expect(tooltip.querySelector("table")).toBeNull();
     expect(button.getAttribute("aria-describedby")).toBe(tooltip.id);
   });
 });

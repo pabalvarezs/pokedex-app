@@ -335,26 +335,51 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
     expect(dataColumn).toBeTruthy();
     expect(dataColumn.contains(section)).toBe(false);
 
-    // Tres agrupaciones con cabecera chip + punto + contador.
-    const counts: Record<string, string> = {
-      "Mejores ataques": "(2)",
-      "Ataques de spam": "(0)",
-      "Cambios de estado": "(0)",
-    };
-    for (const [label, count] of Object.entries(counts)) {
+    // Tres grupos <details open> con título, contador y subtítulo en <summary>.
+    const groups = [
+      ["Mejores ataques", "(2)", "Ordenados por potencia"],
+      ["Ataques de spam", "(0)", "Poco daño, mucha consistencia"],
+      ["Cambios de estado", "(0)", "Sin daño directo"],
+    ] as const;
+    for (const [label, count, subtitle] of groups) {
       const groupHeading = within(section).getByRole("heading", { name: label });
-      expect(groupHeading.nextElementSibling?.textContent).toBe(count);
+      const summary = groupHeading.closest("summary") as HTMLElement | null;
+      expect(summary).toBeTruthy();
+      expect(summary?.parentElement?.tagName).toBe("DETAILS");
+      expect(summary?.parentElement?.hasAttribute("open")).toBe(true);
+      expect(within(summary!).getByText(label)).toBe(groupHeading);
+      expect(within(summary!).getByText(count)).toBeTruthy();
+      expect(within(summary!).getByText(subtitle)).toBeTruthy();
     }
 
-    // Leyenda decorativa de las tres clases: no es interactiva.
+    // La leyenda muestra «Categoría de ataque», el botón Info y chips con icono.
     const panel = section.lastElementChild as HTMLElement;
     expect(panel.classList.contains("space-y-3")).toBe(true);
     const legend = panel.firstElementChild as HTMLElement;
-    expect(legend.getAttribute("aria-hidden")).toBe("true");
-    expect(within(legend).getByText("Físico")).toBeTruthy();
-    expect(within(legend).getByText("Especial")).toBeTruthy();
-    expect(within(legend).getByText("Estado")).toBeTruthy();
-    expect(within(legend).queryAllByRole("button")).toHaveLength(0);
+    expect(within(legend).getByText("Categoría de ataque")).toBeTruthy();
+
+    const info = within(legend).getByRole("button", {
+      name: "Información sobre la categoría de ataque",
+    });
+    expect(info.querySelector("svg")).toBeTruthy();
+    fireEvent.mouseOver(info);
+    const categoryTooltip = screen.getAllByRole("tooltip").at(-1);
+    expect(categoryTooltip?.textContent).toContain(
+      "Clase del movimiento: física, especial o estado. No es el tipo Pokémon del ataque."
+    );
+    expect(info.getAttribute("aria-describedby")).toBe(categoryTooltip?.id);
+    fireEvent.mouseOut(info);
+
+    for (const label of ["Físico", "Especial", "Estado"]) {
+      const chip = within(legend).getByText(label).parentElement as HTMLElement;
+      expect(chip.querySelector("svg")).toBeTruthy();
+      expect(chip.closest('[aria-hidden="true"]')).toBeTruthy();
+    }
+
+    const chartToggle = within(legend).getByRole("button", {
+      name: "Alternar entre barras y anillos de progreso",
+    });
+    expect(chartToggle.getAttribute("aria-pressed")).toBe("false");
 
     // El grid sustituye a la antigua tabla: una tarjeta por movimiento del fixture.
     expect(section.querySelector("table")).toBeNull();
@@ -374,14 +399,15 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
     expect(Array.from(cards)).toEqual(expect.arrayContaining([llamaradaCard, aereoCard]));
 
     fireEvent.mouseOver(llamarada);
-    const tooltip = screen.getByRole("tooltip");
-    expect(tooltip.textContent).toContain("Llamarada");
-    expect(llamarada.getAttribute("aria-describedby")).toBe(tooltip.id);
+    const tooltip = screen.getAllByRole("tooltip").at(-1);
+    expect(tooltip?.textContent).toContain("Llamarada");
+    expect(llamarada.getAttribute("aria-describedby")).toBe(tooltip?.id);
 
     fireEvent.keyDown(llamarada, { key: "Escape" });
     fireEvent.mouseOver(aereo);
-    await waitFor(() => expect(screen.getAllByRole("tooltip")).toHaveLength(1));
-    expect(screen.getByRole("tooltip").textContent).toContain("Ataque Aéreo");
+    await waitFor(() =>
+      expect(screen.getAllByRole("tooltip").at(-1)?.textContent).toContain("Ataque Aéreo")
+    );
 
     // Ya no queda el antiguo contenedor de chips en una sola línea.
     expect(section.querySelector("div.flex-nowrap")).toBeNull();
