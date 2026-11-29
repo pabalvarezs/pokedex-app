@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import PokemonArtwork from "../src/components/PokemonArtwork";
 import {
   artworkCandidates,
+  hasAnimation,
   resolveArtwork,
   type ArtworkPokemon,
 } from "../src/utils/artwork";
@@ -244,5 +245,44 @@ describe("resolución centralizada de imágenes", () => {
       />
     );
     expect(screen.getByAltText("forma-rara").getAttribute("src")).toBe(WEBP);
+  });
+});
+
+describe("hasAnimation", () => {
+  it("cuenta el WebP de Escarlata/Púrpura presente en los sprites", () => {
+    expect(hasAnimation(heroWithWebp())).toBe(true);
+    expect(
+      hasAnimation(
+        form({
+          sprites: {
+            versions: {
+              "generation-ix": { "scarlet-violet": { front_shiny: WEBP } },
+            },
+          },
+        })
+      )
+    ).toBe(true);
+  });
+
+  it("no cuenta Showdown ni la generación V cuando no hay WebP", () => {
+    const pokemon = form({
+      slug: "charizard",
+      sprites: {
+        other: { showdown: { front_default: SHOWDOWN_SPRITE } },
+        versions: {
+          "generation-v": {
+            "black-white": { animated: { front_default: SHOWDOWN_SPRITE } },
+          },
+        },
+      },
+    });
+
+    expect(hasAnimation(pokemon)).toBe(false);
+  });
+
+  it("cuenta el asset local animado del manifest para el id 10270", () => {
+    expect(hasAnimation(form({ id: 10270, slug: "miraidon-aquatic-mode" }))).toBe(
+      true
+    );
   });
 });

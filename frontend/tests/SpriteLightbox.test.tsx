@@ -30,7 +30,11 @@ const SPRITE_BY_ID =
 const WEBP_BY_ID =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/6.webp";
 
-function setup(selected: SpriteItem = SPRITES[0], animate = false) {
+function setup(
+  selected: SpriteItem = SPRITES[0],
+  animate = false,
+  hasAnimation?: boolean
+) {
   const onSelect = vi.fn();
   const onClose = vi.fn();
   const onAnimateChange = vi.fn();
@@ -45,6 +49,7 @@ function setup(selected: SpriteItem = SPRITES[0], animate = false) {
       onSelect={onSelect}
       onClose={onClose}
       animate={animate}
+      hasAnimation={hasAnimation}
       onAnimateChange={onAnimateChange}
     />
   );
@@ -89,7 +94,9 @@ describe("SpriteLightbox", () => {
   });
 
   it("encadena candidatos en onError antes de mostrar el aviso", () => {
-    setup();
+    // Sin animación disponible el resolvedor no inventa un WebP por ID: solo
+    // prueba el arte oficial y el sprite deducidos del ID antes del aviso.
+    setup(SPRITES[0], false, false);
 
     expect(mainImage().getAttribute("src")).toBe(SPRITES[0].url);
 
@@ -99,9 +106,6 @@ describe("SpriteLightbox", () => {
     fireEvent.error(mainImage());
     expect(mainImage().getAttribute("src")).toBe(SPRITE_BY_ID);
 
-    fireEvent.error(mainImage());
-    expect(mainImage().getAttribute("src")).toBe(WEBP_BY_ID);
-
     // Solo cuando se agotan todos los respaldos aparece el aviso.
     expect(screen.queryByText(/No pudimos cargar esta vista/i)).toBeNull();
     fireEvent.error(mainImage());
@@ -109,11 +113,22 @@ describe("SpriteLightbox", () => {
   });
 
   it("con animate el primer respaldo es el WebP de generación IX", () => {
-    setup(SPRITES[0], true);
+    setup(SPRITES[0], true, true);
 
     fireEvent.error(mainImage());
 
     expect(mainImage().getAttribute("src")).toBe(WEBP_BY_ID);
+  });
+
+  it("oculta el conmutador cuando la especie no tiene animación", () => {
+    setup(SPRITES[0], false, false);
+
+    expect(
+      screen.queryByRole("button", { name: "Ver animación" })
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Ver arte estático" })
+    ).toBeNull();
   });
 
   it("cambia de vista al hacer clic en una miniatura", () => {

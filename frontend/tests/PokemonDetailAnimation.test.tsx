@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import PokemonDetail from "../src/pages/PokemonDetail";
 import { getPokemon, type Pokemon } from "../src/services/api";
+import { LanguageProvider } from "../src/i18n";
+import { setRuntimeLanguage } from "../src/i18n/runtime";
+import { getTypeBadge } from "../src/utils/pokemon";
 
 vi.mock("../src/services/api", () => ({
   getPokemon: vi.fn(),
@@ -19,14 +22,20 @@ const OFFICIAL =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png";
 const WEBP =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/6.webp";
+const SHOWDOWN = "https://example.com/showdown/charizard.png";
+const FRONT = "https://example.com/front.png";
 
+/** Con WebP de generación IX: la ficha tiene animación real desde el inicio. */
 const CHARIZARD: Pokemon = {
   id: 6,
   name: "charizard",
   types: ["fire", "flying"],
   sprites: {
-    front_default: "https://example.com/front.png",
-    other: { "official-artwork": { front_default: OFFICIAL } },
+    front_default: FRONT,
+    other: {
+      "official-artwork": { front_default: OFFICIAL },
+      showdown: { front_default: SHOWDOWN },
+    },
     versions: {
       "generation-ix": { "scarlet-violet": { front_default: WEBP } },
     },
@@ -36,17 +45,49 @@ const CHARIZARD: Pokemon = {
   moves: [],
 };
 
-function renderDetail() {
+/**
+ * Sin WebP: Showdown y la generación V son respaldos estáticos y no activan
+ * el conmutador ni cambian el arte del hero.
+ */
+const CHARIZARD_SIN_WEBP: Pokemon = {
+  ...CHARIZARD,
+  sprites: {
+    front_default: FRONT,
+    other: {
+      "official-artwork": { front_default: OFFICIAL },
+      showdown: { front_default: SHOWDOWN },
+    },
+    versions: {
+      "generation-v": {
+        "black-white": { animated: { front_default: SHOWDOWN } },
+      },
+    },
+  },
+};
+
+function fixtureWithId(id: number): Pokemon {
+  return {
+    ...CHARIZARD_SIN_WEBP,
+    id,
+    name: id === 1 ? "bulbasaur" : "mewtwo",
+  };
+}
+
+function renderDetail(id = 6, withLanguageProvider = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  const detail = (
+    <MemoryRouter initialEntries={[`/pokemon/${id}`]}>
+      <Routes>
+        <Route path="/pokemon/:id" element={<PokemonDetail />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/pokemon/6"]}>
-        <Routes>
-          <Route path="/pokemon/:id" element={<PokemonDetail />} />
-        </Routes>
-      </MemoryRouter>
+      {withLanguageProvider ? <LanguageProvider>{detail}</LanguageProvider> : detail}
     </QueryClientProvider>
   );
 }
@@ -59,42 +100,41 @@ describe("PokemonDetail: conmutador de animación", () => {
 
   afterEach(() => {
     cleanup();
+    localStorage.clear();
+    setRuntimeLanguage("es");
+    document.documentElement.lang = "es";
   });
 
-  it("cambia animate y expone aria-pressed en un botón accesible", async () => {
+  it("con WebP arranca animado, usa el WebP sin pulsar nada y alterna aria-pressed", async () => {
     renderDetail();
 
-    // El skeleton se retira cuando llegan los datos (con retardo mínimo).
-    const startAnimation = await screen.findByRole(
+    // Al existir animación real, el botón arranca en «Ver arte estático».
+    const staticArt = await screen.findByRole(
       "button",
-      { name: "Ver animación" },
+      { name: "Ver arte estático" },
       { timeout: 3000 }
     );
-    expect(startAnimation.getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByAltText("charizard").getAttribute("src")).toBe(OFFICIAL);
-
-    fireEvent.click(startAnimation);
-
-    const staticArt = await screen.findByRole("button", {
-      name: "Ver arte estático",
-    });
     expect(staticArt.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByAltText("charizard").getAttribute("src")).toBe(WEBP);
 
     fireEvent.click(staticArt);
 
-    expect(
-      screen.getByRole("button", { name: "Ver animación" }).getAttribute("aria-pressed")
-    ).toBe("false");
+    const startAnimation = screen.getByRole("button", { name: "Ver animación" });
+    expect(startAnimation.getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByAltText("charizard").getAttribute("src")).toBe(OFFICIAL);
+
+    fireEvent.click(startAnimation);
+
+    expect(
+      screen.getByRole("button", { name: "Ver arte estático" }).getAttribute("aria-pressed")
+    ).toBe("true");
+    expect(screen.getByAltText("charizard").getAttribute("src")).toBe(WEBP);
   });
 
   it("comparte el estado con el lightbox al abrir la vista ampliada", async () => {
     renderDetail();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Ver animación" }, { timeout: 3000 })
-    );
+    await screen.findByRole("button", { name: "Ver arte estático" }, { timeout: 3000 });
     fireEvent.click(screen.getByRole("button", { name: /Ampliar la ilustración de/ }));
 
     const dialog = await screen.findByRole("dialog");
@@ -102,5 +142,125 @@ describe("PokemonDetail: conmutador de animación", () => {
       name: "Ver arte estático",
     });
     expect(lightboxToggle.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(lightboxToggle);
+
+    expect(
+      within(dialog).getByRole("button", { name: "Ver animación" }).getAttribute("aria-pressed")
+    ).toBe("false");
+    expect(screen.getByAltText("charizard").getAttribute("src")).toBe(OFFICIAL);
+  });
+
+  it("sin WebP no hay botón de animación y el hero queda en arte oficial", async () => {
+    vi.mocked(getPokemon).mockResolvedValue(CHARIZARD_SIN_WEBP);
+    renderDetail();
+
+    expect(await screen.findByAltText("charizard")).toBeTruthy();
+    expect(screen.getByAltText("charizard").getAttribute("src")).toBe(OFFICIAL);
+    expect(screen.queryByRole("button", { name: "Ver animación" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ver arte estático" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Ampliar la ilustración de/ }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Ver animación" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Ver arte estático" })).toBeNull();
+  });
+
+  it("el marco del hero expone artwork-orbit y el acento del primer tipo", async () => {
+    renderDetail();
+
+    await screen.findByAltText("charizard");
+
+    const frame = document.querySelector(".artwork-orbit-frame") as HTMLElement;
+    expect(frame).toBeTruthy();
+    expect(frame.style.getPropertyValue("--type-accent")).toBe(
+      getTypeBadge("fire").accent
+    );
+
+    const orbit = frame.querySelector(".artwork-orbit");
+    expect(orbit).toBeTruthy();
+    expect(orbit?.getAttribute("aria-hidden")).toBe("true");
+  });
+});
+
+describe("PokemonDetail: navegación entre Pokémon", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(getPokemon).mockResolvedValue(CHARIZARD);
+  });
+
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    setRuntimeLanguage("es");
+    document.documentElement.lang = "es";
+  });
+
+  it("desde #6 enlaza con #5 y #7 con etiquetas accesibles", async () => {
+    renderDetail(6);
+
+    const nav = await screen.findByRole("navigation", {
+      name: "Navegación entre Pokémon",
+    });
+    const previous = within(nav).getByRole("link", { name: "Pokémon anterior" });
+    const next = within(nav).getByRole("link", { name: "Pokémon siguiente" });
+
+    expect(previous.getAttribute("href")).toBe("/pokemon/5");
+    expect(next.getAttribute("href")).toBe("/pokemon/7");
+    expect(previous.getAttribute("aria-disabled")).toBe("false");
+    expect(next.getAttribute("aria-disabled")).toBe("false");
+    expect(previous.getAttribute("tabindex")).toBeNull();
+    expect(next.getAttribute("tabindex")).toBeNull();
+  });
+
+  it("deshabilita el enlace anterior en #1 y el siguiente en #1025", async () => {
+    vi.mocked(getPokemon).mockResolvedValue(fixtureWithId(1));
+    renderDetail(1);
+
+    let nav = await screen.findByRole("navigation", {
+      name: "Navegación entre Pokémon",
+    });
+    let previous = within(nav).getByRole("link", { name: "Pokémon anterior" });
+    let next = within(nav).getByRole("link", { name: "Pokémon siguiente" });
+
+    expect(previous.getAttribute("aria-disabled")).toBe("true");
+    expect(previous.getAttribute("tabindex")).toBe("-1");
+    expect(next.getAttribute("aria-disabled")).toBe("false");
+
+    cleanup();
+
+    vi.mocked(getPokemon).mockResolvedValue(fixtureWithId(1025));
+    renderDetail(1025);
+
+    nav = await screen.findByRole("navigation", {
+      name: "Navegación entre Pokémon",
+    });
+    previous = within(nav).getByRole("link", { name: "Pokémon anterior" });
+    next = within(nav).getByRole("link", { name: "Pokémon siguiente" });
+
+    expect(previous.getAttribute("aria-disabled")).toBe("false");
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(next.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("los iconos son decorativos y las etiquetas se traducen al inglés", async () => {
+    localStorage.setItem("pokedex_lang", "en");
+    renderDetail(6, true);
+
+    const nav = await screen.findByRole("navigation", {
+      name: "Pokémon navigation",
+    });
+    const previous = within(nav).getByRole("link", { name: "Previous Pokémon" });
+    const next = within(nav).getByRole("link", { name: "Next Pokémon" });
+
+    for (const link of [previous, next]) {
+      // El SVG es decorativo: el nombre accesible lo da solo el aria-label.
+      expect(link.querySelector("svg.dex-icon")).toBeTruthy();
+      expect(within(link).queryByRole("img")).toBeNull();
+      expect(link.getAttribute("aria-label")).toBeTruthy();
+    }
+    expect(previous.getAttribute("aria-label")).toBe("Previous Pokémon");
+    expect(next.getAttribute("aria-label")).toBe("Next Pokémon");
   });
 });
