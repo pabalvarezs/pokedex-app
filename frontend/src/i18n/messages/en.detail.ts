@@ -308,6 +308,10 @@ const messages: Record<string, string> = {
   "Del futuro": "From the future",
   "Ver ficha": "View entry",
   "Actual": "Current",
+
+  // Botón de favoritos en la ficha
+  "Conéctate para guardar": "Log in to save",
+  "¡Guardar en mis regalones!": "Save to my favorites!",
 };
 
 export default messages;
