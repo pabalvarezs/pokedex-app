@@ -10,15 +10,12 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useNavigate } from "react-router-dom";
 import { suggestPokemon, type PokemonSuggestion } from "../services/api";
 import { useLanguage } from "../i18n";
+import PokemonArtwork from "./PokemonArtwork";
 
 const DEBOUNCE_MS = 120;
 const MIN_QUERY_LENGTH = 2;
 // Consulta usada para calentar el índice del backend en segundo plano.
 const WARMUP_QUERY = "pikachu";
-
-function spriteUrl(id: number) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
-}
 
 function formatName(name: string) {
   return name
@@ -391,6 +388,11 @@ export default function PokemonSearch() {
               >
                 {suggestions.map((suggestion, index) => {
                   const isActive = index === activeIndex;
+                  const displayName = localizedName(
+                    "pokemon",
+                    suggestion.name,
+                    formatName(suggestion.name)
+                  );
                   return (
                     <li key={suggestion.id}>
                       <button
@@ -405,19 +407,14 @@ export default function PokemonSearch() {
                           isActive ? "bg-red-50" : "hover:bg-slate-50"
                         }`}
                       >
-                        <img
-                          src={spriteUrl(suggestion.id)}
-                          alt=""
-                          loading="lazy"
+                        <PokemonArtwork
+                          id={suggestion.id}
+                          name={displayName}
                           className="h-9 w-9 shrink-0 object-contain drop-shadow-sm"
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold text-ink-900">
-                            {localizedName(
-                              "pokemon",
-                              suggestion.name,
-                              formatName(suggestion.name)
-                            )}
+                            {displayName}
                           </span>
                           <span className="block text-[11px] font-semibold text-ink-500">
                             {formatId(suggestion.id)}

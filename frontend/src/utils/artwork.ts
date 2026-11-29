@@ -57,6 +57,16 @@ export function pokemonSpriteUrl(id: number): string {
   return `${SPRITE_ROOT}/${id}.png`;
 }
 
+/**
+ * Las formas recientes (por ejemplo 10264, 10268 o 10270) no tienen artwork
+ * oficial ni sprite clásico: su única ilustración es el WebP de Escarlata y
+ * Púrpura. Es un patrón determinista, así que también se ofrece cuando solo
+ * conocemos el ID (tarjetas y sugerencias del buscador).
+ */
+export function genIXWebpUrl(id: number): string {
+  return `${SPRITE_ROOT}/versions/generation-ix/scarlet-violet/${id}.webp`;
+}
+
 /** Descarta valores vacíos, nulos y rutas relativas que sabemos que no cargan. */
 function usableUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -124,12 +134,14 @@ export function artworkCandidates(
     add(baseArtwork, "base-form", true);
   }
 
-  // Las tarjetas del listado solo traen id y nombre: ahí sí construimos las
-  // URLs canónicas. Con una ficha cargada no se inventan: se prefiere el WebP
-  // o el arte base antes que un 404.
+  // Las tarjetas del listado y las sugerencias solo traen id y nombre: ahí sí
+  // construimos las URLs canónicas, incluido el WebP de generación IX como
+  // último recurso antes del placeholder. Con una ficha cargada no se inventan:
+  // se prefiere el WebP o el arte base antes que un 404.
   if (!sprites) {
     add(officialArtworkUrl(pokemon.id), "by-id");
     add(pokemonSpriteUrl(pokemon.id), "by-id");
+    add(genIXWebpUrl(pokemon.id), "gen-ix");
   }
 
   return candidates;
