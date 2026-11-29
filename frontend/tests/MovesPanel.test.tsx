@@ -209,7 +209,7 @@ describe("MovesPanel", () => {
 
     const card = cardWithName("Llamarada");
     expect(decorativeBars(card)).toHaveLength(3);
-    expect(card.querySelectorAll("div.relative.h-8.w-8")).toHaveLength(0);
+    expect(card.querySelectorAll("div.relative.h-12.w-12")).toHaveLength(0);
 
     fireEvent.click(toggle);
 
@@ -218,7 +218,7 @@ describe("MovesPanel", () => {
     expect(toggle.querySelector("svg")).toBeTruthy();
     expect(toggle.querySelector("svg")).not.toBe(barIcon);
     expect(decorativeBars(card)).toHaveLength(0);
-    const rings = card.querySelectorAll<HTMLElement>("div.relative.h-8.w-8");
+    const rings = card.querySelectorAll<HTMLElement>("div.relative.h-12.w-12");
     expect(rings).toHaveLength(3);
     expect(Array.from(rings).map((ring) => ring.textContent?.trim())).toEqual([
       "110",
@@ -229,7 +229,7 @@ describe("MovesPanel", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(decorativeBars(card)).toHaveLength(3);
-    expect(card.querySelectorAll("div.relative.h-8.w-8")).toHaveLength(0);
+    expect(card.querySelectorAll("div.relative.h-12.w-12")).toHaveLength(0);
   });
 
   it("abre el popover del nombre solo con nombre, descripción y fuente", () => {

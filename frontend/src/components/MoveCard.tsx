@@ -78,18 +78,23 @@ export default function MoveCard({
         : POWER_COLORS.desconocido;
 
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-control border border-line bg-white/70 p-3 shadow-soft">
+    <article
+      data-move-card="true"
+      className="flex min-w-0 flex-col gap-2.5 rounded-control border border-line bg-white/70 p-3.5 shadow-soft sm:p-4"
+    >
       <div className="flex min-w-0 items-start justify-between gap-2">
-        <Popover
-          width={320}
-          chipClassName="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 block min-w-0 max-w-full truncate rounded-control px-1 py-0.5 text-left text-xs font-black text-ink-900 hover:bg-slate-100 motion-safe:transition-colors motion-safe:duration-150"
-          popover={<MoveDetails name={name} slug={slug} compact />}
-        >
-          <span className="block min-w-0 truncate">{name}</span>
-        </Popover>
+        <div className="min-w-0 flex-1 truncate">
+          <Popover
+            width={320}
+            chipClassName="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 block min-w-0 max-w-full truncate rounded-control px-1 py-0.5 text-left text-xs font-black text-ink-900 hover:bg-slate-100 motion-safe:transition-colors motion-safe:duration-150"
+            popover={<MoveDetails name={name} slug={slug} compact />}
+          >
+            <span className="block min-w-0 truncate">{name}</span>
+          </Popover>
+        </div>
         {typeKey ? (
           <span className="shrink-0" title={typeLabel}>
-            <TypeBadge type={typeKey} size="xs" />
+            <TypeBadge type={typeKey} size="sm" />
           </span>
         ) : (
           <span className="shrink-0 text-[10px] text-ink-500">—</span>
@@ -109,7 +114,7 @@ export default function MoveCard({
         )}
       </div>
 
-      <div className="mt-auto min-w-0 space-y-1.5">
+      <div className="mt-auto min-w-0 space-y-2">
         {isStatus ? (
           <div className="flex min-w-0 items-center gap-1.5">
             <Popover

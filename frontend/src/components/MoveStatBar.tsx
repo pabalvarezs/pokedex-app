@@ -21,7 +21,7 @@ interface Props {
 }
 
 const TRIGGER_CLASS =
-  "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line-soft bg-white/80 text-ink-500 hover:bg-slate-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 motion-safe:transition-colors motion-safe:duration-150";
+  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-soft bg-white/80 text-ink-500 hover:bg-slate-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 motion-safe:transition-colors motion-safe:duration-150";
 
 /** Estadística decorativa con su valor legible y su etiqueta explicativa. */
 export default function MoveStatBar({
@@ -50,11 +50,11 @@ export default function MoveStatBar({
         }
       >
         <span className="sr-only">{label}</span>
-        <Icon aria-hidden="true" className="h-3 w-3" strokeWidth={2.4} />
+        <Icon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.4} />
       </Popover>
 
       {variant === "ring" ? (
-        <div className="relative h-8 w-8 shrink-0">
+        <div className="relative h-12 w-12 shrink-0">
           <div
             aria-hidden="true"
             className="absolute inset-0 rounded-full"
@@ -62,8 +62,8 @@ export default function MoveStatBar({
               background: `conic-gradient(${color} 0% ${percentage}%, rgba(148, 163, 184, 0.25) ${percentage}% 100%)`,
             }}
           />
-          <div aria-hidden="true" className="absolute inset-[3px] rounded-full bg-white" />
-          <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black tabular-nums text-ink-900">
+          <div aria-hidden="true" className="absolute inset-[4px] rounded-full bg-white" />
+          <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black tabular-nums text-ink-900">
             {display}
           </span>
         </div>
@@ -71,14 +71,14 @@ export default function MoveStatBar({
         <>
           <div
             aria-hidden="true"
-            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200/80"
+            className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200/80"
           >
             <div
               className="h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300"
               style={{ width: `${percentage}%`, backgroundColor: color }}
             />
           </div>
-          <span className="w-9 shrink-0 text-right text-[10px] font-black tabular-nums text-ink-700">
+          <span className="w-12 shrink-0 text-right text-xs font-black tabular-nums text-ink-700">
             {display}
           </span>
         </>

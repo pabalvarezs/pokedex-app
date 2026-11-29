@@ -235,7 +235,7 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
                 </div>
               </summary>
 
-              <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+              <div className="moves-grid grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
                 {items.length === 0 ? (
                   <p className="col-span-full py-3 text-center text-[11px] text-ink-500">—</p>
                 ) : (
