@@ -22,6 +22,10 @@ interface PokemonArtworkProps extends ArtworkOptions {
   speciesId?: number;
   /** Slug de PokéAPI, necesario para el GIF animado de Showdown. */
   slug?: string;
+  /** Avisa de que el frame ya está decodificado y pintado (útil para skeleton). */
+  onLoaded?: () => void;
+  /** Avisa de cada cambio de estado: `true` al empezar, `false` al estar listo. */
+  onLoadingChange?: (loading: boolean) => void;
 }
 
 /**
@@ -42,8 +46,10 @@ export default function PokemonArtwork({
   mode = "hero",
   animate = false,
   shiny = false,
+  onLoaded,
+  onLoadingChange,
 }: PokemonArtworkProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const candidates = useMemo(
     () =>
@@ -63,23 +69,89 @@ export default function PokemonArtwork({
     [id, name, slug, src, pokemon, speciesId, baseArtwork, mode, animate, shiny]
   );
   const signature = candidates.map((candidate) => candidate.url).join("|");
+  // El idioma también invalida la señal aunque la URL no cambie: la ficha
+  // puede volver a pedir los datos y conviene repetir la comprobación.
+  const resetKey = `${signature}|${language}`;
 
-  const [index, setIndex] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-  const imageRef = useRef<HTMLImageElement>(null);
+  // `cycle` identifica cada intento de carga. Las promesas de decode() que
+  // lleguen tarde se descartan comparando su generación con la actual.
+  const [loadState, setLoadState] = useState({
+    key: resetKey,
+    index: 0,
+    loaded: false,
+    cycle: 0,
+  });
 
-  useEffect(() => {
-    setIndex(0);
-    setLoaded(false);
-  }, [signature]);
+  const stale = loadState.key !== resetKey;
+  const index = stale ? 0 : loadState.index;
+  const loaded = stale ? false : loadState.loaded;
+  const cycle = stale ? loadState.cycle + 1 : loadState.cycle;
 
-  // Las imágenes en caché pueden terminar antes de que React enlace onLoad.
-  useEffect(() => {
-    const image = imageRef.current;
-    if (image?.complete && image.naturalWidth > 0) setLoaded(true);
-  }, [index, signature]);
+  if (stale) {
+    // Ajustar durante el render evita pintar un candidato del Pokémon anterior.
+    setLoadState({ key: resetKey, index: 0, loaded: false, cycle });
+  }
 
   const current = candidates[index];
+  const cycleRef = useRef(cycle);
+  cycleRef.current = cycle;
+  const imageRef = useRef<HTMLImageElement>(null);
+  const onLoadedRef = useRef(onLoaded);
+  const onLoadingChangeRef = useRef(onLoadingChange);
+  onLoadedRef.current = onLoaded;
+  onLoadingChangeRef.current = onLoadingChange;
+
+  useEffect(() => {
+    onLoadingChangeRef.current?.(!loaded);
+    if (loaded) onLoadedRef.current?.();
+  }, [loaded, cycle]);
+
+  const confirmLoaded = (generation: number) => {
+    if (generation !== cycleRef.current) return;
+    setLoadState((state) =>
+      !state.loaded && generation === state.cycle
+        ? { ...state, loaded: true }
+        : state
+    );
+  };
+
+  /**
+   * `onLoad` solo avisa de que la petición terminó; con WebP pesados eso puede
+   * ser antes de que haya un frame pintado. `decode()` espera a ese frame.
+   */
+  const markReady = (image: HTMLImageElement) => {
+    const generation = cycleRef.current;
+    if (typeof image.decode === "function") {
+      image.decode().then(
+        () => confirmLoaded(generation),
+        () => {
+          // decode() puede rechazarse en animaciones o navegadores antiguos.
+          if (image.complete && image.naturalWidth > 0) confirmLoaded(generation);
+        }
+      );
+    } else if (image.complete && image.naturalWidth > 0) {
+      confirmLoaded(generation);
+    } else {
+      // Sin decode() (o sin medidas, como en jsdom) el evento load es la
+      // única señal de que la imagen ya se puede mostrar.
+      confirmLoaded(generation);
+    }
+  };
+
+  // Las imágenes en caché pueden terminar antes de que React enlace onLoad;
+  // `cycle` fuerza la recomprobación tras un error, un cambio de candidato o
+  // un cambio de idioma con la misma URL.
+  useEffect(() => {
+    const image = imageRef.current;
+    if (image?.complete && image.naturalWidth > 0) markReady(image);
+  }, [current?.url, cycle]);
+
+  // Sin candidatos, el placeholder es el estado final: no dejamos el skeleton
+  // colgado esperando una imagen que no existe.
+  useEffect(() => {
+    if (current) return;
+    setLoadState((state) => (state.loaded ? state : { ...state, loaded: true }));
+  }, [current, cycle]);
 
   if (!current) {
     return <NoImagePlaceholder name={name} className={className} />;
@@ -104,10 +176,19 @@ export default function PokemonArtwork({
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         draggable={false}
-        onLoad={() => setLoaded(true)}
+        onLoad={() => {
+          const image = imageRef.current;
+          if (image) markReady(image);
+        }}
         onError={() => {
-          setLoaded(false);
-          setIndex((value) => value + 1);
+          // Volvemos a estado de carga y probamos el siguiente respaldo; el
+          // cambio de `cycle` invalida cualquier decode() pendiente.
+          setLoadState((state) => ({
+            ...state,
+            index: index + 1,
+            loaded: false,
+            cycle: state.cycle + 1,
+          }));
         }}
       />
       {current.isBaseForm && (

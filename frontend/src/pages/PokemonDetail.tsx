@@ -30,7 +30,7 @@ import MovesPanel from "../components/MovesPanel";
 export default function PokemonDetail() {
   const { id, name } = useParams();
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const pokemonId = id ? Number(id) : undefined;
   const [showShiny, setShowShiny] = useState(false);
   const [isPlayingCry, setIsPlayingCry] = useState(false);
@@ -81,6 +81,17 @@ export default function PokemonDetail() {
   useEffect(() => {
     if (reduceMotion) setAnimateArtwork(false);
   }, [reduceMotion]);
+
+  // El marco mantiene su skeleton hasta que el hero confirma que el frame ya
+  // está decodificado. Cualquier cambio de candidato reinicia la señal antes
+  // de pintar, para que nunca quede un fondo vacío a la espera del WebP.
+  const [heroArtworkReady, setHeroArtworkReady] = useState(false);
+  const heroArtworkKey = `${data?.id ?? ""}|${data?.name ?? ""}|${data?.speciesId ?? ""}|${language}|${showShiny}|${animateArtwork}`;
+  const [trackedHeroKey, setTrackedHeroKey] = useState(heroArtworkKey);
+  if (trackedHeroKey !== heroArtworkKey) {
+    setTrackedHeroKey(heroArtworkKey);
+    setHeroArtworkReady(false);
+  }
 
   const playCry = (url?: string) => {
     if (!url) return;
@@ -224,7 +235,7 @@ export default function PokemonDetail() {
       {/* Tarjeta Principal Hero */}
       <div className="glass-surface glass-blur overflow-hidden rounded-card border border-line bg-surface shadow-card">
         {/* Banner con gradiente de color */}
-        <div className="relative overflow-hidden bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 px-14 py-8 text-white sm:px-20 sm:py-10 lg:px-24">
+        <div className="relative overflow-hidden bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 px-20 py-8 text-white sm:px-28 sm:py-10 lg:px-32">
           {/* Navegación entre especies: solo iconos, pegada a los bordes del header. */}
           <nav
             aria-label={t("Navegación entre Pokémon")}
@@ -239,11 +250,11 @@ export default function PokemonDetail() {
               onClick={(event) => {
                 if (!hasPrevious) event.preventDefault();
               }}
-              className={`dex-btn focus-accent pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm transition hover:border-white/70 hover:bg-white/20 focus-visible:ring-4 focus-visible:ring-amber-300 sm:h-11 sm:w-11 ${
+              className={`dex-btn focus-accent pointer-events-auto ${
                 hasPrevious ? "" : "cursor-not-allowed opacity-40"
               }`}
             >
-              <DexPreviousIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+              <DexPreviousIcon />
             </Link>
             <Link
               to={`/pokemon/${nextId}`}
@@ -254,11 +265,11 @@ export default function PokemonDetail() {
               onClick={(event) => {
                 if (!hasNext) event.preventDefault();
               }}
-              className={`dex-btn focus-accent pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm transition hover:border-white/70 hover:bg-white/20 focus-visible:ring-4 focus-visible:ring-amber-300 sm:h-11 sm:w-11 ${
+              className={`dex-btn focus-accent pointer-events-auto ${
                 hasNext ? "" : "cursor-not-allowed opacity-40"
               }`}
             >
-              <DexNextIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+              <DexNextIcon />
             </Link>
           </nav>
           <div
@@ -270,38 +281,39 @@ export default function PokemonDetail() {
             className="pointer-events-none absolute -bottom-32 right-24 h-64 w-64 rounded-full bg-white/10 blur-3xl"
           />
 
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-            {/* Zona de identidad: número, nombre y metadatos jerárquicos */}
-            <div className="min-w-0 flex-1">
+          <div className="relative flex flex-col items-center gap-3 text-center sm:gap-4">
+            {/* Zona de identidad: número, nombre, metadatos y tipos, todo centrado
+                entre los botones laterales para que nada quede bajo la nav. */}
+            <div className="flex min-w-0 flex-col items-center text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white/95 ring-1 ring-inset ring-white/30 backdrop-blur-sm">
                 <span className="text-[10px] font-medium uppercase tracking-wider text-white/75">
                   {t("Pokédex")}
                 </span>{" "}
                 <span className="font-bold tabular-nums">#{formattedId}</span>
               </span>
-              <h1 className="detail-hero-title mt-2 break-words text-balance font-extrabold capitalize text-white">
+              <h1 className="detail-hero-title mt-2 max-w-full break-words text-balance font-extrabold capitalize text-white">
                 {data.name}
               </h1>
               {genInfo && (
-                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-section font-medium text-white/85">
+                <p className="mt-2 flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-section font-medium text-white/85">
                   <span>{genInfo.name}</span>
                   <span className="h-1 w-1 rounded-full bg-white/45" aria-hidden="true" />
                   <span>{t("Región de")} {genInfo.region}</span>
                 </p>
               )}
-            </div>
 
-            {/* Zona de tipos: extremo derecho en escritorio, bajo los metadatos en móvil */}
-            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-              {(data.types ?? []).map((type) => (
-                <Link
-                  key={type}
-                  to={`/type/${type}`}
-                  className="inline-flex items-center rounded-full transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                >
-                  <TypeBadge type={type} size="sm" />
-                </Link>
-              ))}
+              {/* Tipos justo bajo la generación, centrados y con salto de línea. */}
+              <div className="mt-3 flex max-w-full flex-wrap justify-center gap-2 sm:mt-4">
+                {(data.types ?? []).map((type) => (
+                  <Link
+                    key={type}
+                    to={`/type/${type}`}
+                    className="inline-flex items-center rounded-full transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                  >
+                    <TypeBadge type={type} size="md" />
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -309,14 +321,14 @@ export default function PokemonDetail() {
         {/* Cuerpo de la tarjeta */}
         <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 md:grid-cols-12 lg:gap-10 lg:p-10">
           {/* Columna izquierda: imagen con Grid Scan */}
-          <div className="flex flex-col md:col-span-5">
+          <div className="flex flex-col md:col-span-6">
             <button
               type="button"
               onClick={() => openSpriteModal()}
               disabled={allSprites.length === 0}
               title={t("Haz clic para ver en pantalla completa")}
               aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
-              className={`artwork-frame artwork-grid-frame group relative mx-auto flex aspect-square w-full max-w-[360px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-10 ${
+              className={`artwork-frame artwork-grid-frame group relative mx-auto flex aspect-square w-full max-w-[432px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-10 ${
                 allSprites.length > 0
                   ? "cursor-pointer hover:border-slate-300"
                   : "cursor-default"
@@ -343,6 +355,12 @@ export default function PokemonDetail() {
                 scanDuration={4.5}
                 scanDelay={1.2}
               />
+              {!heroArtworkReady && (
+                <span
+                  aria-hidden="true"
+                  className="skeleton pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+                />
+              )}
               <PokemonArtwork
                 id={data.id}
                 name={data.name}
@@ -354,6 +372,8 @@ export default function PokemonDetail() {
                 shiny={showShiny}
                 priority
                 className="relative z-10 max-h-full max-w-full object-contain drop-shadow-lg"
+                onLoaded={() => setHeroArtworkReady(true)}
+                onLoadingChange={(loading) => setHeroArtworkReady(!loading)}
               />
               {allSprites.length > 0 && (
                 <span className="pointer-events-none absolute bottom-3 right-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100 motion-reduce:transition-none">
@@ -460,7 +480,7 @@ export default function PokemonDetail() {
           </div>
 
           {/* Columna Derecha: Descripción, Datos, Estadísticas y Habilidades */}
-          <div className="flex flex-col gap-6 md:col-span-7">
+          <div className="flex flex-col gap-6 md:col-span-6">
             {/* Descripción oficial en español */}
             {data.description && (
               <div className="rounded-card border border-amber-200/80 bg-amber-50/70 p-6 shadow-sm">
