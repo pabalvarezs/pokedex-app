@@ -118,7 +118,7 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
     <Popover
       width={320}
       chipClassName="focus-accent block max-w-full truncate rounded-control px-1 py-1 text-left text-[11px] font-extrabold text-ink-900 transition hover:bg-slate-100 motion-reduce:transition-none"
-      popover={<MoveDetails name={item.name} slug={item.slug} />}
+      popover={<MoveDetails name={item.name} slug={item.slug} compact />}
     >
       <span className="block min-w-0 max-w-[190px] truncate">{item.name}</span>
     </Popover>

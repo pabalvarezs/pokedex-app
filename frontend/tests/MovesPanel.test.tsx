@@ -114,16 +114,18 @@ describe("MovesPanel", () => {
     expect(statsIn("Gigarrayo Fulminante")).toEqual(["195", "—", "—"]);
   });
 
-  it("abre el popover del nombre con la ficha de MoveDetails", () => {
+  it("abre el popover del nombre solo con nombre, descripción y fuente", () => {
     renderPanel({ moves: ["Megapuño"], moveSlugs: ["mega-punch"], types: ["normal"] });
 
     const button = screen.getAllByRole("button", { name: "Megapuño" })[0];
     fireEvent.mouseOver(button);
 
     const tooltip = screen.getByRole("tooltip");
-    // Los cinco campos y sus valores exactos ya se comprueban en Popovers.test.tsx.
-    expect(tooltip.querySelectorAll('th[scope="row"]')).toHaveLength(5);
+    // La ficha técnica completa de MoveChip ya se comprueba en Popovers.test.tsx.
+    expect(tooltip.textContent).toContain("Megapuño");
     expect(tooltip.textContent).toContain("Puñetazo de gran potencia.");
+    expect(tooltip.textContent).toContain("Fuente: WikiDex");
+    expect(tooltip.querySelectorAll('th[scope="row"]')).toHaveLength(0);
     expect(button.getAttribute("aria-describedby")).toBe(tooltip.id);
   });
 });
