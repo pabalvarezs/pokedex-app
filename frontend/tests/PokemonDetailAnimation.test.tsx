@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import PokemonDetail from "../src/pages/PokemonDetail";
@@ -325,7 +325,7 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
 
     await screen.findByAltText("charizard");
 
-    const heading = screen.getByText("Movimientos destacados");
+    const heading = screen.getByRole("heading", { name: "Movimientos destacados" });
     const section = heading.parentElement as HTMLElement;
     expect(section.classList.contains("border-t")).toBe(true);
     expect(section.classList.contains("bg-slate-50/70")).toBe(true);
@@ -335,13 +335,50 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
     expect(dataColumn).toBeTruthy();
     expect(dataColumn.contains(section)).toBe(false);
 
-    // Chips en una sola línea en escritorio; wrap solo en móvil muy angosto.
-    const chipsRow = section.querySelector("div.flex-nowrap") as HTMLElement;
-    expect(chipsRow).toBeTruthy();
-    expect(chipsRow.classList.contains("overflow-x-auto")).toBe(true);
-    expect(chipsRow.classList.contains("max-[420px]:flex-wrap")).toBe(true);
-    expect(within(section).getByText("Llamarada")).toBeTruthy();
-    expect(within(section).getByText("Ataque Aéreo")).toBeTruthy();
+    // Tres agrupaciones con cabecera chip + punto + contador.
+    const counts: Record<string, string> = {
+      "Mejores ataques": "(2)",
+      "Ataques de spam": "(0)",
+      "Cambios de estado": "(0)",
+    };
+    for (const [label, count] of Object.entries(counts)) {
+      const groupHeading = within(section).getByRole("heading", { name: label });
+      expect(groupHeading.nextElementSibling?.textContent).toBe(count);
+    }
+
+    // Tabla en sm+ con las seis columnas de la ficha técnica.
+    const table = section.querySelector("table") as HTMLTableElement;
+    expect(table).toBeTruthy();
+    const columnHeaders = Array.from(table.querySelectorAll("thead th"));
+    expect(columnHeaders.map((th) => th.textContent)).toEqual([
+      "Movimiento",
+      "Clase",
+      "Tipo",
+      "Potencia",
+      "Precisión",
+      "PP",
+    ]);
+    expect(columnHeaders.every((th) => th.getAttribute("scope") === "col")).toBe(true);
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(2);
+
+    // Cada nombre es un botón con popover (una vez en la tabla, otra en móvil).
+    const llamarada = within(section).getAllByRole("button", { name: "Llamarada" });
+    const aereo = within(section).getAllByRole("button", { name: "Ataque Aéreo" });
+    expect(llamarada).toHaveLength(2);
+    expect(aereo).toHaveLength(2);
+
+    fireEvent.mouseOver(llamarada[0]);
+    const tooltip = screen.getByRole("tooltip");
+    expect(tooltip.textContent).toContain("Llamarada");
+    expect(llamarada[0].getAttribute("aria-describedby")).toBe(tooltip.id);
+
+    fireEvent.keyDown(llamarada[0], { key: "Escape" });
+    fireEvent.mouseOver(aereo[0]);
+    await waitFor(() => expect(screen.getAllByRole("tooltip")).toHaveLength(1));
+    expect(screen.getByRole("tooltip").textContent).toContain("Ataque Aéreo");
+
+    // Ya no queda el antiguo contenedor de chips en una sola línea.
+    expect(section.querySelector("div.flex-nowrap")).toBeNull();
   });
 });
 
