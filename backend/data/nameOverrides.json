@@ -1,6 +1,6 @@
 {
   "source": "WikiDex (https://www.wikidex.net/wiki/Miraidon y https://www.wikidex.net/wiki/Koraidon)",
-  "note": "Solo nombres que PokéAPI no publica en español. La clave es el slug de /pokemon. Se usa al generar localizedNames.json; no se consulta en runtime.",
+  "note": "Solo nombres que PokéAPI no publica en español: las 8 formas de Koraidon (#1007) y Miraidon (#1008) tienen form_names solo en inglés. Clave = slug de /pokemon. Procedimiento: editar este archivo, ejecutar node backend/scripts/generate-localized-names.mjs, verificar backend/src/data/localizedNames.json y frontend/src/i18n/localizedNames.json, ejecutar npm test. Regenera siempre ambos diccionarios juntos (el script escribe los dos). Fuente WikiDex; no se consulta la web en runtime.",
   "pokemon": {
     "miraidon-low-power-mode": {
       "es": "Miraidon modo limitado",

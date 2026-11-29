@@ -97,9 +97,35 @@ La interfaz y los datos están disponibles en **español e inglés**. El idioma 
 - **Datos de PokéAPI:** el backend elige la variante de `names`, `flavor_text_entries`, `effect_entries` y `genera` según el idioma, con cadena de fallback `idioma → en → es → primera entrada`. No hay llamadas adicionales a la API: los recursos crudos ya se descargan y se cachean.
 - **Textos propios:** `t()` en el frontend y `msg()` en el backend traducen etiquetas, botones, errores y frases generadas. Si una clave no está traducida, se muestra el español original.
 - **Nombres de listados y búsquedas:** se usan los diccionarios locales `localizedNames.json` (backend y frontend), generados con `node backend/scripts/generate-localized-names.mjs`. Incluyen nombres y descripciones oficiales en inglés de Pokémon, movimientos, habilidades, objetos, bayas y tipos. Para los Pokémon se toma el nombre de `pokemon-species` y, en las variedades, el de `pokemon-form`; el slug humanizado es solo el último recurso.
-- **Nombres que la API no publica en español:** las formas de Koraidon y Miraidon solo tienen `form_names` en inglés. `backend/data/nameOverrides.json` contiene esos nombres tomados de [WikiDex](https://www.wikidex.net/wiki/Miraidon) y [WikiDex/Koraidon](https://www.wikidex.net/wiki/Koraidon) (p. ej. «Miraidon modo limitado», «Koraidon fisonomía nado»). El generador los fusiona antes de escribir ambos JSON; no se consulta WikiDex en tiempo de ejecución. Para añadir uno nuevo, basta una entrada por slug en ese archivo y volver a generar el diccionario.
+- **Nombres que la API no publica en español:** las formas de Koraidon y Miraidon se completan desde `backend/data/nameOverrides.json` (fuente WikiDex). El detalle y el procedimiento están en [Caso especial: formas de Koraidon y Miraidon](#caso-especial-formas-de-koraidon-y-miraidon).
 - **Imágenes:** cuando no hay artwork oficial ni sprites clásicos, se prueba el sprite WebP de `generation-ix/scarlet-violet`, luego el arte de la especie base (con la leyenda «Arte de la forma base») y finalmente un placeholder compartido. Así fichas como #10270 muestran una imagen real en vez de un icono roto.
 - **Parámetro `?lang=`:** cualquier endpoint acepta `es` o `en`. La caché de respuestas localizadas se separa por idioma. Las descripciones WikiDex propias siguen en español; en inglés se usa el texto oficial de PokéAPI cuando existe.
+
+### Caso especial: formas de Koraidon y Miraidon
+
+Los Pokémon paradoja #1007 (Koraidon) y #1008 (Miraidon) tienen ocho variedades de modo. `pokemon-species.names[]` sí entrega el nombre base en español, pero el `pokemon-form.form_names` de esas variedades solo publica la entrada en inglés: falta la de `es`. El generador no inventa la traducción y caería en el slug humanizado, así que los nombres en español se mantienen curados en `backend/data/nameOverrides.json` (la clave es el slug de `/pokemon`) y se fusionan al generar los diccionarios.
+
+| Slug | Español | Inglés |
+|---|---|---|
+| `miraidon-low-power-mode` | Miraidon modo limitado | Miraidon Low-Power Mode |
+| `miraidon-drive-mode` | Miraidon modo conducción | Miraidon Drive Mode |
+| `miraidon-aquatic-mode` | Miraidon modo flote | Miraidon Aquatic Mode |
+| `miraidon-glide-mode` | Miraidon modo planeo | Miraidon Glide Mode |
+| `koraidon-limited-build` | Koraidon fisonomía limitada | Koraidon Limited Build |
+| `koraidon-sprinting-build` | Koraidon fisonomía carrera | Koraidon Sprinting Build |
+| `koraidon-swimming-build` | Koraidon fisonomía nado | Koraidon Swimming Build |
+| `koraidon-gliding-build` | Koraidon fisonomía planeo | Koraidon Gliding Build |
+
+**Añadir o corregir un nombre:**
+
+1. Editar `backend/data/nameOverrides.json` con una entrada por slug y sus campos `es` y `en` (sin alterar las demás).
+2. Regenerar con `node backend/scripts/generate-localized-names.mjs`.
+3. Verificar `backend/src/data/localizedNames.json` y `frontend/src/i18n/localizedNames.json`: ambos deben contener el slug con los dos idiomas.
+4. Ejecutar los tests de backend y frontend (`npm test` en cada carpeta).
+
+**Dónde se consume:** en el backend, `localizedName()` y `localizedNameOr()` de `backend/src/services/i18n.ts` leen el diccionario generado con fallback `idioma → en → es`; en el frontend lo hace `useLanguage().localizedName("pokemon", slug, fallback)` desde `frontend/src/i18n/`. En la ficha, los textos propios de cada variante se resuelven con `VARIANT_METADATA` (campo `displayName`, pasado por `t()`) y su contraparte inglesa en `EN_VARIANT_MESSAGES`, ambos en `backend/src/services/variants.ts`.
+
+**Fuente:** [WikiDex/Miraidon](https://www.wikidex.net/wiki/Miraidon) y [WikiDex/Koraidon](https://www.wikidex.net/wiki/Koraidon). La consulta a WikiDex es manual y solo ocurre al documentar el override: **la aplicación nunca consulta la web en tiempo de ejecución**, solo lee los JSON generados.
 
 ## API
 
@@ -231,6 +257,8 @@ El módulo `gmaxVariantLabel` se extrajo a `gmaxLabels.ts` para evitar un ciclo 
 **Sin tabla Prisma:** Los Pokémon no viven en PostgreSQL. El catálogo backend versionado (`variants.ts`) es la fuente de metadatos, siguiendo el patrón de `gmaxMoves.ts`.
 
 `PARADOX_PAIRS` usa los 22 IDs oficiales de las paradojas de Escarlata/Púrpura (incluido el DLC) y se valida contra PokéAPI. Los nombres en español de las paradojas vienen de la API y coinciden con [WikiDex](https://www.wikidex.net/wiki/Pokémon_paradoja); las descripciones y la era se mantienen curadas en `variants.ts`. Al ver una paradoja, su relativo «presente» se resuelve con el par directo, no con el primero que tenga ese original.
+
+Las relaciones del DLC se verifican contra [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Paradox_Pok%C3%A9mon) y la Pokédex oficial: **Electrofuria ↔ Raikou**, **Flamariete ↔ Entei**, **Ferroverdor ↔ Virizion**, **Ferromole ↔ Terrakion** y **Ferrotesta ↔ Cobalion**. Ferropaladín se asocia principalmente con Gardevoir (la descripción menciona también a Gallade).
 
 ### Estructura de datos
 
