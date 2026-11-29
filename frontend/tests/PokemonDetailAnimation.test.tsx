@@ -255,7 +255,7 @@ describe("PokemonDetail: conmutador de animación", () => {
     await screen.findByAltText("charizard");
 
     expect(lastGridScanProps()).toEqual(
-      expect.objectContaining({ linesColor: "#DC0A2D", scanColor: "#F59E0B" })
+      expect.objectContaining({ linesColor: "#4d4757", scanColor: "#f43f5e" })
     );
     const fireFrame = document.querySelector(".artwork-grid-frame") as HTMLElement;
     const fireAccent = fireFrame.style.getPropertyValue("--type-accent");
@@ -269,7 +269,7 @@ describe("PokemonDetail: conmutador de animación", () => {
     await screen.findByAltText("charizard");
 
     expect(lastGridScanProps()).toEqual(
-      expect.objectContaining({ linesColor: "#DC0A2D", scanColor: "#F59E0B" })
+      expect.objectContaining({ linesColor: "#4d4757", scanColor: "#f43f5e" })
     );
     const steelFrame = document.querySelector(".artwork-grid-frame") as HTMLElement;
     expect(steelFrame.style.getPropertyValue("--type-accent")).toBe(

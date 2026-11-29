@@ -346,19 +346,33 @@ export default function PokemonDetail() {
               }
             >
               <GridScan
-                className="absolute inset-0"
-                style={{ position: "absolute", inset: 0 }}
-                linesColor="#DC0A2D"
-                scanColor="#F59E0B"
-                lightMode
-                interactive={false}
-                autoScan
+                className="absolute inset-0 pointer-events-none"
+                style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+                linesColor="#4d4757"
+                scanColor="#f43f5e"
+                cells={8}
+                depth={3}
+                scanDuration={2.4}
+                scanDelay={1.6}
+                clickEffect="ping"
+                lineThickness={1}
+                lineStyle="solid"
+                depthFade={0.6}
+                shading={0.7}
+                reflection={0.35}
                 points
-                glow={0.45}
+                scanDirection="forward"
+                scanWidth={1}
+                trail={0.5}
+                glow={0.6}
+                parallax={1}
+                autoScan
+                interactive
+                enableWebcam={false}
+                showPreview
+                intro
+                lightMode={false}
                 dpr={1}
-                cells={7}
-                scanDuration={4.5}
-                scanDelay={1.2}
               />
               {!heroArtworkReady && (
                 <span
