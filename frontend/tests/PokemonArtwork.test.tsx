@@ -7,12 +7,27 @@ import {
   type ArtworkPokemon,
 } from "../src/utils/artwork";
 
-const WEBP = "https://example.com/gen9/10270.webp";
-const OFFICIAL = "https://example.com/official/10270.png";
+const LOCAL_10270 = "/pokemon/10270.webp";
+const WEBP = "https://example.com/gen9/6.webp";
+const OFFICIAL = "https://example.com/official/6.png";
 const BASE = "https://example.com/official/25.png";
+const SHOWDOWN_GIF = "https://play.pokemonshowdown.com/sprites/ani/charizard.gif";
+const SHOWDOWN_SPRITE = "https://example.com/showdown/charizard.png";
 
+/** Id 6 no tiene asset local: permite comprobar el orden del resolvedor. */
 function form(overrides: Partial<ArtworkPokemon> = {}): ArtworkPokemon {
-  return { id: 10270, name: "forma-rara", sprites: {}, ...overrides };
+  return { id: 6, name: "forma-rara", sprites: {}, ...overrides };
+}
+
+function heroWithWebp(): ArtworkPokemon {
+  return form({
+    sprites: {
+      other: { "official-artwork": { front_default: OFFICIAL } },
+      versions: {
+        "generation-ix": { "scarlet-violet": { front_default: WEBP } },
+      },
+    },
+  });
 }
 
 describe("resolución centralizada de imágenes", () => {
@@ -20,7 +35,7 @@ describe("resolución centralizada de imágenes", () => {
     cleanup();
   });
 
-  it("prioriza el WebP de generación IX cuando no hay artwork oficial", () => {
+  it("prioriza el WebP de generación IX como último recurso en la ficha", () => {
     const pokemon = form({
       sprites: {
         front_default: null,
@@ -84,6 +99,7 @@ describe("resolución centralizada de imágenes", () => {
 
     expect(artworkCandidates(pokemon)[0]).toMatchObject({
       url: BASE,
+      source: "base-form",
       isBaseForm: true,
     });
 
@@ -109,8 +125,124 @@ describe("resolución centralizada de imágenes", () => {
       <PokemonArtwork id={pokemon.id} name="forma-rara" pokemon={pokemon} />
     );
 
+    expect(screen.getByAltText("forma-rara").getAttribute("src")).toBe(OFFICIAL);
     fireEvent.error(screen.getByAltText("forma-rara"));
 
+    expect(screen.getByAltText("forma-rara").getAttribute("src")).toBe(WEBP);
+  });
+
+  it("resolver prioriza el asset local para el id 10270", () => {
+    const pokemon = form({
+      id: 10270,
+      slug: "miraidon-aquatic-mode",
+      sprites: {
+        other: { "official-artwork": { front_default: OFFICIAL } },
+        versions: {
+          "generation-ix": { "scarlet-violet": { front_default: WEBP } },
+        },
+      },
+    });
+
+    // Ni la animación ni el artwork oficial desplazan al asset servido desde public/.
+    expect(
+      artworkCandidates(pokemon, { mode: "thumbnail", animate: true })[0]
+    ).toEqual({ url: LOCAL_10270, source: "local", isBaseForm: false });
+    expect(resolveArtwork(pokemon, { mode: "hero", animate: true })).toBe(
+      LOCAL_10270
+    );
+
+    render(
+      <PokemonArtwork
+        id={pokemon.id}
+        name="forma-rara"
+        pokemon={pokemon}
+        slug="miraidon-aquatic-mode"
+        mode="thumbnail"
+        animate
+      />
+    );
+
+    expect(screen.getByAltText("forma-rara").getAttribute("src")).toBe(
+      LOCAL_10270
+    );
+  });
+
+  it("mode=thumbnail con animate usa el GIF de Showdown cuando hay slug", () => {
+    const pokemon = form({
+      slug: "charizard",
+      sprites: {
+        other: { showdown: { front_default: SHOWDOWN_SPRITE } },
+      },
+    });
+    const options = { mode: "thumbnail" as const, animate: true };
+
+    expect(artworkCandidates(pokemon, options)[0]).toEqual({
+      url: SHOWDOWN_GIF,
+      source: "animated",
+      isBaseForm: false,
+    });
+    // La miniatura nunca arrastra el WebP pesado de 512 px.
+    expect(artworkCandidates(pokemon, options).some((c) => c.url === WEBP)).toBe(
+      false
+    );
+
+    render(
+      <PokemonArtwork
+        id={pokemon.id}
+        name="forma-rara"
+        pokemon={pokemon}
+        slug="charizard"
+        mode="thumbnail"
+        animate
+      />
+    );
+    expect(screen.getByAltText("forma-rara").getAttribute("src")).toBe(
+      SHOWDOWN_GIF
+    );
+    cleanup();
+
+    // Sin slug no se inventa la URL del GIF.
+    const sinSlug = form({ sprites: {} });
+    expect(
+      artworkCandidates(sinSlug, options).some(
+        (candidate) => candidate.source === "animated"
+      )
+    ).toBe(false);
+  });
+
+  it("mode=hero no carga el WebP pesado por defecto y sí con animate", () => {
+    const pokemon = heroWithWebp();
+    const estaticos = artworkCandidates(pokemon);
+
+    expect(resolveArtwork(pokemon)).toBe(OFFICIAL);
+    expect(estaticos[estaticos.length - 1]).toEqual({
+      url: WEBP,
+      source: "gen-ix",
+      isBaseForm: false,
+    });
+
+    render(
+      <PokemonArtwork id={pokemon.id} name="forma-rara" pokemon={pokemon} />
+    );
+    expect(screen.getByAltText("forma-rara").getAttribute("src")).toBe(OFFICIAL);
+    cleanup();
+
+    const animados = artworkCandidates(pokemon, { mode: "hero", animate: true });
+    expect(animados[0]).toEqual({
+      url: WEBP,
+      source: "gen-ix",
+      isBaseForm: false,
+    });
+
+    render(
+      <PokemonArtwork
+        id={pokemon.id}
+        name="forma-rara"
+        pokemon={pokemon}
+        mode="hero"
+        animate
+      />
+    );
     expect(screen.getByAltText("forma-rara").getAttribute("src")).toBe(WEBP);
   });
 });

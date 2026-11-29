@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import App from "../src/App";
 import MotionProvider from "../src/context/MotionProvider";
 import type { CatalogIndexResponse } from "../src/features/dataCenter/lib/types";
-import { getDataCenterCatalog } from "../src/services/api";
+import { getDataCenterCatalog, getDataCenterCatalogItem } from "../src/services/api";
 
 vi.mock("../src/services/api", () => ({
   listPokemon: vi.fn(async () => ({ pokemon: [], total: 0 })),
@@ -274,5 +274,115 @@ describe("Centro de Datos: catálogos", () => {
     expect(screen.getByText("Recursos")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Ver detalle de Baya Cheri" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Bolsas de objetos" })).toBeNull();
+  });
+
+  it("muestra el placeholder si falla el sprite de una tarjeta de objeto", async () => {
+    const sprite = "https://example.com/sprites/potion.png";
+    vi.mocked(getDataCenterCatalog).mockResolvedValue(
+      indexFor([
+        {
+          id: 1,
+          name: "potion",
+          label: "Poción",
+          group: "item",
+          sprite,
+          pocket: "medicine",
+          category: "potion",
+          categoryLabel: "Poción",
+        },
+      ])
+    );
+    const { container } = renderApp();
+
+    fireEvent.click(
+      await screen.findByRole(
+        "button",
+        { name: /Medicina, 1 objetos/ },
+        { timeout: 5000 }
+      )
+    );
+    const image = container.querySelector(`img[src="${sprite}"]`) as HTMLImageElement;
+    expect(image).toBeTruthy();
+
+    fireEvent.error(image);
+
+    expect(
+      screen.getByRole("img", { name: "Ilustración no disponible de Poción" })
+    ).toBeTruthy();
+    expect(container.querySelector(`img[src="${sprite}"]`)).toBeNull();
+    // La tarjeta sigue siendo utilizable aunque no haya sprite.
+    expect(screen.getByRole("button", { name: "Ver detalle de Poción" })).toBeTruthy();
+  });
+
+  it("muestra el placeholder si falla el sprite de una baya", async () => {
+    const sprite = "https://example.com/sprites/cheri-berry.png";
+    vi.mocked(getDataCenterCatalog).mockResolvedValue(
+      indexFor(
+        [{ id: 10, name: "cheri-berry", label: "Baya Cheri", group: "berry", sprite }],
+        "berries"
+      )
+    );
+    const { container } = renderApp("berries");
+
+    expect(
+      await screen.findByRole("heading", { name: "Catálogo de bayas" }, { timeout: 5000 })
+    ).toBeTruthy();
+    const image = container.querySelector(`img[src="${sprite}"]`) as HTMLImageElement;
+    expect(image).toBeTruthy();
+
+    fireEvent.error(image);
+
+    expect(
+      screen.getByRole("img", {
+        name: "Ilustración no disponible de Baya Cheri",
+      })
+    ).toBeTruthy();
+    expect(container.querySelector(`img[src="${sprite}"]`)).toBeNull();
+    expect(screen.getByRole("button", { name: "Ver detalle de Baya Cheri" })).toBeTruthy();
+  });
+
+  it("muestra el placeholder si falla el sprite en el panel de detalle", async () => {
+    const sprite = "https://example.com/sprites/potion-detail.png";
+    vi.mocked(getDataCenterCatalogItem).mockResolvedValue({
+      category: "items",
+      id: 1,
+      name: "potion",
+      label: "Poción",
+      group: "item",
+      sprite,
+      summary: "Restaura 20 PS.",
+      attributes: [],
+    });
+    renderApp();
+
+    fireEvent.click(
+      await screen.findByRole(
+        "button",
+        { name: /Medicina, 2 objetos/ },
+        { timeout: 5000 }
+      )
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Ver detalle de Poción" })
+    );
+
+    const detail = await screen.findByRole(
+      "region",
+      { name: "Detalle del recurso" },
+      { timeout: 5000 }
+    );
+    await within(detail).findByText("Restaura 20 PS.");
+
+    const image = detail.querySelector(`img[src="${sprite}"]`) as HTMLImageElement;
+    expect(image).toBeTruthy();
+
+    fireEvent.error(image);
+
+    expect(
+      within(detail).getByRole("img", {
+        name: "Ilustración no disponible de Poción",
+      })
+    ).toBeTruthy();
+    expect(within(detail).getByText("Restaura 20 PS.")).toBeTruthy();
   });
 });

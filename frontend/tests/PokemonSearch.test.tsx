@@ -10,12 +10,13 @@ vi.mock("../src/services/api", () => ({
   setApiLanguage: vi.fn(),
 }));
 
-const WEBP =
-  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/10270.webp";
 const OFFICIAL =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10270.png";
 const SPRITE =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10270.png";
+
+/** Asset local servido desde `public/` (no depende de la red). */
+const LOCAL_10270 = "/pokemon/10270.webp";
 
 function renderSearch() {
   const queryClient = new QueryClient({
@@ -54,7 +55,7 @@ describe("PokemonSearch: miniaturas del predictivo", () => {
     cleanup();
   });
 
-  it("usa el WebP de generación IX cuando no hay artwork oficial ni sprite", async () => {
+  it("usa el asset local para 10270 y respalda por ID sin cargar el WebP en miniaturas", async () => {
     vi.mocked(suggestPokemon).mockResolvedValue([
       { id: 10270, name: "miraidon-aquatic-mode" },
     ]);
@@ -62,6 +63,11 @@ describe("PokemonSearch: miniaturas del predictivo", () => {
     searchFor("10270");
 
     expect(await screen.findByAltText("Miraidon Aquatic Mode")).toBeTruthy();
+    expect(screen.getByAltText("Miraidon Aquatic Mode").getAttribute("src")).toBe(
+      LOCAL_10270
+    );
+
+    fireEvent.error(screen.getByAltText("Miraidon Aquatic Mode"));
     expect(screen.getByAltText("Miraidon Aquatic Mode").getAttribute("src")).toBe(
       OFFICIAL
     );
@@ -71,10 +77,18 @@ describe("PokemonSearch: miniaturas del predictivo", () => {
       SPRITE
     );
 
+    // En modo thumbnail el WebP pesado no entra en la cadena de respaldos.
     fireEvent.error(screen.getByAltText("Miraidon Aquatic Mode"));
-    expect(screen.getByAltText("Miraidon Aquatic Mode").getAttribute("src")).toBe(
-      WEBP
-    );
+    expect(screen.queryByAltText("Miraidon Aquatic Mode")).toBeNull();
+    expect(document.querySelector('img[src*="scarlet-violet"]')).toBeNull();
+    expect(
+      screen.getByRole("img", {
+        name: "Ilustración no disponible de Miraidon Aquatic Mode",
+      })
+    ).toBeTruthy();
+    // El texto de la sugerencia se conserva tras agotar los candidatos.
+    expect(screen.getByText("Miraidon Aquatic Mode")).toBeTruthy();
+    expect(screen.getByText("#10270")).toBeTruthy();
   });
 
   it("muestra el placeholder compartido y ningún <img> roto si no hay imagen", async () => {
@@ -85,6 +99,13 @@ describe("PokemonSearch: miniaturas del predictivo", () => {
     searchFor("sin-imagen");
 
     expect(await screen.findByAltText("Sin Imagen")).toBeTruthy();
+    expect(screen.getByAltText("Sin Imagen").getAttribute("src")).toBe(
+      "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/999999.png"
+    );
+    fireEvent.error(screen.getByAltText("Sin Imagen"));
+    expect(screen.getByAltText("Sin Imagen").getAttribute("src")).toBe(
+      "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/999999.png"
+    );
     exhaustImages("Sin Imagen");
 
     expect(screen.queryByAltText("Sin Imagen")).toBeNull();
