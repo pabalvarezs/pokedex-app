@@ -22,7 +22,9 @@ export default function PokemonDetailSkeleton() {
 
       <div className="glass-surface glass-blur overflow-hidden rounded-card border border-line bg-surface shadow-card">
         {/* Banner con la identidad del sitio */}
-        <div className="relative overflow-hidden bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 px-6 py-8 text-white sm:px-8 sm:py-10 lg:px-10">
+        <div className="relative overflow-hidden bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 px-14 py-8 text-white sm:px-20 sm:py-10 lg:px-24">
+          <div className="skeleton absolute left-3 top-1/2 h-11 w-11 -translate-y-1/2 rounded-full bg-white/25 sm:left-4 sm:h-12 sm:w-12" />
+          <div className="skeleton absolute right-3 top-1/2 h-11 w-11 -translate-y-1/2 rounded-full bg-white/25 sm:right-4 sm:h-12 sm:w-12" />
           <PokeballIcon
             aria-hidden="true"
             className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 text-white/15 motion-safe:animate-pokemon-idle"
@@ -48,8 +50,8 @@ export default function PokemonDetailSkeleton() {
 
         {/* Cuerpo: retrato a la izquierda, datos a la derecha */}
         <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 md:grid-cols-12 lg:gap-10 lg:p-10">
-          <div className="flex flex-col md:col-span-5">
-            <div className="skeleton mx-auto aspect-square w-full max-w-[360px] rounded-card" />
+          <div className="flex flex-col md:col-span-7">
+            <div className="skeleton mx-auto aspect-square w-full max-w-[720px] rounded-card" />
             <div className="mt-6 flex gap-2">
               <div className="skeleton h-11 flex-1 rounded-control" />
               <div className="skeleton h-11 w-28 rounded-control" />
@@ -61,7 +63,7 @@ export default function PokemonDetailSkeleton() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-6 md:col-span-7">
+          <div className="flex flex-col gap-6 md:col-span-5">
             <div className="skeleton h-32 rounded-card" />
             <div className="skeleton h-24 rounded-card" />
             <div>

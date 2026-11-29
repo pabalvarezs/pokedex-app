@@ -14,6 +14,7 @@ import DynamaxForms from "../components/DynamaxForms";
 import SpriteLightbox from "../components/SpriteLightbox";
 import type { SpriteItem } from "../components/SpriteLightbox";
 import PokemonArtwork from "../components/PokemonArtwork";
+import GridScan from "../components/GridScan";
 import { useReducedMotionSafe } from "../hooks/useReducedMotionSafe";
 import { artworkCandidates, hasAnimation, resolveArtwork } from "../utils/artwork";
 import VariantsAndForms from "../components/VariantsAndForms";
@@ -116,7 +117,8 @@ export default function PokemonDetail() {
     );
 
   const formattedId = String(data.id).padStart(3, "0");
-  const heroAccent = getTypeBadge(data.types?.[0] ?? "").accent;
+  const primaryType = getTypeBadge(data.types?.[0] ?? "");
+  const heroAccent = primaryType.accent;
   const genInfo = data.generation ? GENERATIONS.find((g) => g.id === data.generation) : null;
 
   // La navegación por ID cubre solo las especies 1–1025; las formas con ID
@@ -204,7 +206,7 @@ export default function PokemonDetail() {
 
   return (
     <div className="mx-auto w-full max-w-ficha pb-12">
-      {/* Botón Volver y Header superior */}
+      {/* Botón Volver y favorito */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -214,43 +216,6 @@ export default function PokemonDetail() {
           <span>←</span>
           <span>{t("Volver")} 👈</span>
         </button>
-        <nav
-          aria-label={t("Navegación entre Pokémon")}
-          className="flex items-center gap-2"
-        >
-          <Link
-            to={`/pokemon/${previousId}`}
-            aria-label={t("Pokémon anterior")}
-            title={t("Pokémon anterior")}
-            aria-disabled={!hasPrevious}
-            tabIndex={hasPrevious ? undefined : -1}
-            onClick={(event) => {
-              if (!hasPrevious) event.preventDefault();
-            }}
-            className={`focus-accent inline-flex min-h-[40px] items-center gap-1 rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-50 ${
-              hasPrevious ? "" : "cursor-not-allowed opacity-50"
-            }`}
-          >
-            <DexPreviousIcon className="h-5 w-5" />
-            <span>{t("Anterior")}</span>
-          </Link>
-          <Link
-            to={`/pokemon/${nextId}`}
-            aria-label={t("Pokémon siguiente")}
-            title={t("Pokémon siguiente")}
-            aria-disabled={!hasNext}
-            tabIndex={hasNext ? undefined : -1}
-            onClick={(event) => {
-              if (!hasNext) event.preventDefault();
-            }}
-            className={`focus-accent inline-flex min-h-[40px] items-center gap-1 rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-50 ${
-              hasNext ? "" : "cursor-not-allowed opacity-50"
-            }`}
-          >
-            <span>{t("Siguiente")}</span>
-            <DexNextIcon className="h-5 w-5" />
-          </Link>
-        </nav>
         <div className="flex items-center gap-2">
           <FavoriteButton pokemonId={data.id} name={data.name} />
         </div>
@@ -259,7 +224,43 @@ export default function PokemonDetail() {
       {/* Tarjeta Principal Hero */}
       <div className="glass-surface glass-blur overflow-hidden rounded-card border border-line bg-surface shadow-card">
         {/* Banner con gradiente de color */}
-        <div className="relative overflow-hidden bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 px-6 py-8 text-white sm:px-8 sm:py-10 lg:px-10">
+        <div className="relative overflow-hidden bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 px-14 py-8 text-white sm:px-20 sm:py-10 lg:px-24">
+          {/* Navegación entre especies: solo iconos, pegada a los bordes del header. */}
+          <nav
+            aria-label={t("Navegación entre Pokémon")}
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-between px-2 sm:px-4"
+          >
+            <Link
+              to={`/pokemon/${previousId}`}
+              aria-label={t("Pokémon anterior")}
+              title={t("Pokémon anterior")}
+              aria-disabled={!hasPrevious}
+              tabIndex={hasPrevious ? undefined : -1}
+              onClick={(event) => {
+                if (!hasPrevious) event.preventDefault();
+              }}
+              className={`dex-btn focus-accent pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm transition hover:border-white/70 hover:bg-white/20 focus-visible:ring-4 focus-visible:ring-amber-300 sm:h-11 sm:w-11 ${
+                hasPrevious ? "" : "cursor-not-allowed opacity-40"
+              }`}
+            >
+              <DexPreviousIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+            </Link>
+            <Link
+              to={`/pokemon/${nextId}`}
+              aria-label={t("Pokémon siguiente")}
+              title={t("Pokémon siguiente")}
+              aria-disabled={!hasNext}
+              tabIndex={hasNext ? undefined : -1}
+              onClick={(event) => {
+                if (!hasNext) event.preventDefault();
+              }}
+              className={`dex-btn focus-accent pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm transition hover:border-white/70 hover:bg-white/20 focus-visible:ring-4 focus-visible:ring-amber-300 sm:h-11 sm:w-11 ${
+                hasNext ? "" : "cursor-not-allowed opacity-40"
+              }`}
+            >
+              <DexNextIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+            </Link>
+          </nav>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full border-[44px] border-white/10"
@@ -306,15 +307,15 @@ export default function PokemonDetail() {
 
         {/* Cuerpo de la tarjeta */}
         <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 md:grid-cols-12 lg:gap-10 lg:p-10">
-          {/* Columna Izquierda: Imagen, controles y galería */}
-          <div className="flex flex-col md:col-span-5">
+          {/* Columna izquierda: imagen con Grid Scan */}
+          <div className="flex flex-col md:col-span-7">
             <button
               type="button"
               onClick={() => openSpriteModal()}
               disabled={allSprites.length === 0}
               title={t("Haz clic para ver en pantalla completa")}
               aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
-              className={`artwork-frame artwork-orbit-frame group relative mx-auto flex aspect-square w-full max-w-[360px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 ${
+              className={`artwork-frame artwork-grid-frame group relative mx-auto flex aspect-square w-full max-w-[720px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-10 ${
                 allSprites.length > 0
                   ? "cursor-pointer hover:border-slate-300"
                   : "cursor-default"
@@ -326,9 +327,20 @@ export default function PokemonDetail() {
                 } as CSSProperties
               }
             >
-              <span
-                aria-hidden="true"
-                className="artwork-orbit pointer-events-none"
+              <GridScan
+                className="absolute inset-0"
+                style={{ position: "absolute", inset: 0 }}
+                linesColor={heroAccent}
+                scanColor={primaryType.badge}
+                lightMode
+                interactive={false}
+                autoScan
+                points
+                glow={0.45}
+                dpr={1}
+                cells={7}
+                scanDuration={4.5}
+                scanDelay={1.2}
               />
               <PokemonArtwork
                 id={data.id}
@@ -340,7 +352,7 @@ export default function PokemonDetail() {
                 animate={animateArtwork}
                 shiny={showShiny}
                 priority
-                className="relative max-h-full max-w-full object-contain drop-shadow-lg"
+                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-lg"
               />
               {allSprites.length > 0 && (
                 <span className="pointer-events-none absolute bottom-3 right-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100 motion-reduce:transition-none">
@@ -447,7 +459,7 @@ export default function PokemonDetail() {
           </div>
 
           {/* Columna Derecha: Descripción, Datos, Estadísticas y Habilidades */}
-          <div className="flex flex-col gap-6 md:col-span-7">
+          <div className="flex flex-col gap-6 md:col-span-5">
             {/* Descripción oficial en español */}
             {data.description && (
               <div className="rounded-card border border-amber-200/80 bg-amber-50/70 p-6 shadow-sm">
