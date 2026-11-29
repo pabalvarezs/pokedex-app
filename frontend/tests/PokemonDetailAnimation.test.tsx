@@ -18,6 +18,27 @@ vi.mock("../src/services/api", () => ({
   getApiErrorMessage: vi.fn((_error: unknown, fallback?: string) => fallback ?? "error"),
 }));
 
+/**
+ * GridScan pinta los colores dentro de un canvas WebGL: jsdom no expone esos
+ * valores en el DOM. Envolvemos el componente real para observar las props que
+ * recibe en cada render sin cambiar su marcado (.grid-scan y su canvas).
+ */
+const { gridScanProps } = vi.hoisted(() => ({
+  gridScanProps: [] as Array<{ linesColor?: string; scanColor?: string }>,
+}));
+
+vi.mock("../src/components/GridScan", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/components/GridScan")>();
+  const OriginalGridScan = actual.default;
+  return {
+    ...actual,
+    default: (props: { linesColor?: string; scanColor?: string }) => {
+      gridScanProps.push({ linesColor: props.linesColor, scanColor: props.scanColor });
+      return <OriginalGridScan {...props} />;
+    },
+  };
+});
+
 const OFFICIAL =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png";
 const WEBP =
@@ -73,6 +94,24 @@ function fixtureWithId(id: number): Pokemon {
   };
 }
 
+/** Ficha con metadatos y movimientos para comprobar la jerarquía del header. */
+const CHARIZARD_CON_DATOS: Pokemon = {
+  ...CHARIZARD,
+  generation: 1,
+  moves: ["Llamarada", "Ataque Aéreo"],
+};
+
+/** Busca elementos por token de clase (los prefijos responsive contienen ":"). */
+function byClassToken(token: string): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("div")).filter((element) =>
+    element.classList.contains(token)
+  );
+}
+
+function lastGridScanProps() {
+  return gridScanProps[gridScanProps.length - 1];
+}
+
 function renderDetail(id = 6, withLanguageProvider = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -95,6 +134,7 @@ function renderDetail(id = 6, withLanguageProvider = false) {
 describe("PokemonDetail: conmutador de animación", () => {
   beforeEach(() => {
     localStorage.clear();
+    gridScanProps.length = 0;
     vi.mocked(getPokemon).mockResolvedValue(CHARIZARD);
   });
 
@@ -167,7 +207,7 @@ describe("PokemonDetail: conmutador de animación", () => {
     expect(within(dialog).queryByRole("button", { name: "Ver arte estático" })).toBeNull();
   });
 
-  it("el marco del hero usa Grid Scan, el acento del primer tipo y el ancho ampliado", async () => {
+  it("el marco del hero usa Grid Scan, el acento del primer tipo y el ancho reducido", async () => {
     renderDetail();
 
     await screen.findByAltText("charizard");
@@ -175,13 +215,17 @@ describe("PokemonDetail: conmutador de animación", () => {
     const frame = document.querySelector(".artwork-grid-frame") as HTMLElement;
     expect(frame).toBeTruthy();
     expect(frame.tagName).toBe("BUTTON");
-    expect(frame.className).toContain("max-w-[720px]");
+    expect(frame.className).toContain("max-w-[360px]");
     expect(frame.getAttribute("aria-label")).toBe(
       "Ampliar la ilustración de charizard"
     );
     expect(frame.style.getPropertyValue("--type-accent")).toBe(
       getTypeBadge("fire").accent
     );
+
+    // La imagen ocupa 5 columnas y los datos 7 en escritorio.
+    expect(frame.parentElement?.classList.contains("md:col-span-5")).toBe(true);
+    expect(byClassToken("md:col-span-7")).toHaveLength(1);
 
     // Componente real de React Bits (GridScan.jsx), con su canvas decorativo.
     const gridScan = frame.querySelector(".grid-scan");
@@ -193,11 +237,118 @@ describe("PokemonDetail: conmutador de animación", () => {
     expect(document.querySelector(".artwork-orbit-frame")).toBeNull();
     expect(document.querySelector(".artwork-orbit")).toBeNull();
   });
+
+  it("los colores del Grid Scan son fijos y no dependen del tipo del Pokémon", async () => {
+    renderDetail();
+
+    await screen.findByAltText("charizard");
+
+    expect(lastGridScanProps()).toEqual(
+      expect.objectContaining({ linesColor: "#DC0A2D", scanColor: "#F59E0B" })
+    );
+    const fireFrame = document.querySelector(".artwork-grid-frame") as HTMLElement;
+    const fireAccent = fireFrame.style.getPropertyValue("--type-accent");
+    expect(fireAccent).toBe(getTypeBadge("fire").accent);
+
+    cleanup();
+
+    vi.mocked(getPokemon).mockResolvedValue({ ...CHARIZARD, types: ["steel"] });
+    renderDetail();
+
+    await screen.findByAltText("charizard");
+
+    expect(lastGridScanProps()).toEqual(
+      expect.objectContaining({ linesColor: "#DC0A2D", scanColor: "#F59E0B" })
+    );
+    const steelFrame = document.querySelector(".artwork-grid-frame") as HTMLElement;
+    expect(steelFrame.style.getPropertyValue("--type-accent")).toBe(
+      getTypeBadge("steel").accent
+    );
+    expect(steelFrame.style.getPropertyValue("--type-accent")).not.toBe(fireAccent);
+  });
+});
+
+describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    gridScanProps.length = 0;
+    vi.mocked(getPokemon).mockResolvedValue(CHARIZARD_CON_DATOS);
+  });
+
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    setRuntimeLanguage("es");
+    document.documentElement.lang = "es";
+  });
+
+  it("muestra la píldora del número sobre el nombre, la generación/región debajo y los tipos a la derecha", async () => {
+    renderDetail();
+
+    await screen.findByAltText("charizard");
+
+    // El nombre dominante es el h1 y conserva la clase de tipografía del hero.
+    const title = document.querySelector<HTMLElement>(".detail-hero-title");
+    expect(title).toBeTruthy();
+    expect(title?.tagName).toBe("H1");
+    expect(title?.textContent).toBe("charizard");
+    expect(title?.classList.contains("font-extrabold")).toBe(true);
+
+    // La píldora compacta del Pokédex precede al nombre en el DOM.
+    const pill = title?.previousElementSibling as HTMLElement | null;
+    expect(pill?.tagName).toBe("SPAN");
+    expect(pill?.classList.contains("rounded-full")).toBe(true);
+    expect(pill?.textContent).toContain("#006");
+    expect(pill?.compareDocumentPosition(title!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // La generación y la región van después del nombre, con un separador discreto.
+    const meta = title?.nextElementSibling as HTMLElement | null;
+    expect(meta?.tagName).toBe("P");
+    expect(meta?.textContent).toContain("Gen 1");
+    expect(meta?.textContent).toContain("Kanto");
+    expect(meta?.querySelector('[aria-hidden="true"]')).toBeTruthy();
+    expect(title?.compareDocumentPosition(meta!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    // Los badges comparten fila con la identidad, pero se alinean al final.
+    const typesColumn = byClassToken("sm:justify-end")[0];
+    expect(typesColumn).toBeTruthy();
+    expect(typesColumn.parentElement).toBe(title?.parentElement?.parentElement);
+    expect(typesColumn.querySelector('a[href="/type/fire"]')).toBeTruthy();
+    expect(typesColumn.querySelector('a[href="/type/flying"]')).toBeTruthy();
+    for (const badge of typesColumn.querySelectorAll("span.rounded-full")) {
+      expect(badge.classList.contains("text-[10px]")).toBe(true);
+    }
+  });
+
+  it("los movimientos destacados ocupan una fila propia fuera de la columna de datos", async () => {
+    renderDetail();
+
+    await screen.findByAltText("charizard");
+
+    const heading = screen.getByText("Movimientos destacados");
+    const section = heading.parentElement as HTMLElement;
+    expect(section.classList.contains("border-t")).toBe(true);
+    expect(section.classList.contains("bg-slate-50/70")).toBe(true);
+
+    // La fila es hermana de la cuadrícula, no hija de la columna md:col-span-7.
+    const dataColumn = byClassToken("md:col-span-7")[0];
+    expect(dataColumn).toBeTruthy();
+    expect(dataColumn.contains(section)).toBe(false);
+
+    // Chips en una sola línea en escritorio; wrap solo en móvil muy angosto.
+    const chipsRow = section.querySelector("div.flex-nowrap") as HTMLElement;
+    expect(chipsRow).toBeTruthy();
+    expect(chipsRow.classList.contains("overflow-x-auto")).toBe(true);
+    expect(chipsRow.classList.contains("max-[420px]:flex-wrap")).toBe(true);
+    expect(within(section).getByText("Llamarada")).toBeTruthy();
+    expect(within(section).getByText("Ataque Aéreo")).toBeTruthy();
+  });
 });
 
 describe("PokemonDetail: navegación entre Pokémon", () => {
   beforeEach(() => {
     localStorage.clear();
+    gridScanProps.length = 0;
     vi.mocked(getPokemon).mockResolvedValue(CHARIZARD);
   });
 
