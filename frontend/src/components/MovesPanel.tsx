@@ -7,9 +7,7 @@ import {
   type MoveRow,
 } from "../utils/moves";
 import { POKEMON_TYPES } from "../utils/pokemon";
-import MoveDetails from "./MoveDetails";
-import Popover from "./Popover";
-import TypeBadge from "./TypeBadge";
+import MoveCard, { noDirectDamageLabel } from "./MoveCard";
 
 interface Props {
   moves: string[];
@@ -19,6 +17,7 @@ interface Props {
 
 type GroupKey = "best" | "spam" | "status";
 type MoveClass = (typeof MOVE_CLASSES_ES)[MoveCategory];
+type Translate = (text: string) => string;
 
 interface ResolvedMove {
   key: string;
@@ -29,20 +28,32 @@ interface ResolvedMove {
   category?: MoveClass;
 }
 
-const GROUPS: { key: GroupKey; label: string; color: string }[] = [
-  { key: "best", label: "Mejores ataques", color: "#DC0A2D" },
-  { key: "spam", label: "Ataques de spam", color: "#F59E0B" },
-  { key: "status", label: "Cambios de estado", color: "#8B5CF6" },
-];
+interface GroupConfig {
+  key: GroupKey;
+  label: string;
+  subtitle: (t: Translate) => string;
+  color: string;
+}
 
-const COLUMNS = ["Movimiento", "Clase", "Tipo", "Potencia", "Precisión", "PP"];
-const COLUMN_WIDTHS = [
-  "w-[30%]",
-  "w-[16%]",
-  "w-[18%]",
-  "w-[12%]",
-  "w-[14%]",
-  "w-[10%]",
+const GROUPS: GroupConfig[] = [
+  {
+    key: "best",
+    label: "Mejores ataques",
+    subtitle: (t) => t("Ordenados por potencia"),
+    color: "#DC0A2D",
+  },
+  {
+    key: "spam",
+    label: "Ataques de spam",
+    subtitle: (t) => t("Poco daño, mucha consistencia"),
+    color: "#F59E0B",
+  },
+  {
+    key: "status",
+    label: "Cambios de estado",
+    subtitle: noDirectDamageLabel,
+    color: "#8B5CF6",
+  },
 ];
 
 /**
@@ -114,37 +125,40 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
     return result;
   }, [moves, moveSlugs, types]);
 
-  const moveButton = (item: ResolvedMove) => (
-    <Popover
-      width={320}
-      chipClassName="focus-accent block max-w-full truncate rounded-control px-1 py-1 text-left text-[11px] font-extrabold text-ink-900 transition hover:bg-slate-100 motion-reduce:transition-none"
-      popover={<MoveDetails name={item.name} slug={item.slug} compact />}
-    >
-      <span className="block min-w-0 max-w-[190px] truncate">{item.name}</span>
-    </Popover>
-  );
-
-  const categoryChip = (item: ResolvedMove) =>
-    item.category ? (
-      <span
-        className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${item.category.chip}`}
-      >
-        {t(item.category.label)}
-      </span>
-    ) : (
-      <span className="text-[11px] text-ink-500">—</span>
-    );
+  // Escalas compartidas por todos los movimientos del Pokémon, no por grupo.
+  const { maxPower, maxPp } = useMemo(() => {
+    const all = [...grouped.best, ...grouped.spam, ...grouped.status];
+    return {
+      maxPower: Math.max(120, ...all.map((item) => item.info?.[3] ?? 0)),
+      maxPp: Math.max(40, ...all.map((item) => item.info?.[5] ?? 0)),
+    };
+  }, [grouped]);
 
   return (
     <div className="space-y-3">
+      {/* Leyenda decorativa: los chips de clase no son interactivos. */}
+      <div aria-hidden="true" className="flex flex-wrap items-center justify-end gap-1.5">
+        {(Object.keys(MOVE_CLASSES_ES) as MoveCategory[]).map((category) => {
+          const info = MOVE_CLASSES_ES[category];
+          return (
+            <span
+              key={category}
+              className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${info.chip}`}
+            >
+              {t(info.label)}
+            </span>
+          );
+        })}
+      </div>
+
       {GROUPS.map((group) => {
         const items = grouped[group.key];
         return (
           <section
             key={group.key}
-            className="glass-surface overflow-hidden rounded-card border border-line shadow-soft"
+            className="glass-surface rounded-card border border-line shadow-soft"
           >
-            <header className="border-b border-line-soft bg-slate-50/70 px-3 py-2">
+            <header className="border-b border-line-soft bg-slate-50/70 px-3 py-2.5">
               <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-white px-2.5 py-1 shadow-sm">
                 <span
                   aria-hidden="true"
@@ -158,93 +172,28 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
                   ({items.length})
                 </span>
               </div>
+              <p className="mt-1.5 text-[10px] font-semibold text-ink-500">
+                {group.subtitle(t)}
+              </p>
             </header>
 
-            {/* sm+: tabla alineada con los encabezados de la ficha. */}
-            <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full table-fixed border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-line-soft bg-white/60">
-                    {COLUMNS.map((column, index) => (
-                      <th
-                        key={column}
-                        scope="col"
-                        className={`${COLUMN_WIDTHS[index]} px-2 py-1.5 text-[10px] font-black uppercase tracking-wider text-ink-500`}
-                      >
-                        {t(column)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line-soft">
-                  {items.length === 0 ? (
-                    <tr>
-                      <td colSpan={COLUMNS.length} className="px-3 py-3 text-center text-[11px] text-ink-500">
-                        —
-                      </td>
-                    </tr>
-                  ) : (
-                    items.map((item) => (
-                      <tr key={item.key} className="odd:bg-white/40">
-                        <td className="min-w-0 px-2 py-1.5">{moveButton(item)}</td>
-                        <td className="px-2 py-1.5">{categoryChip(item)}</td>
-                        <td className="px-2 py-1.5">
-                          {item.typeKey ? (
-                            <TypeBadge type={item.typeKey} size="xs" />
-                          ) : (
-                            <span className="text-[11px] text-ink-500">—</span>
-                          )}
-                        </td>
-                        <td className="px-2 py-1.5 text-right text-[11px] font-black tabular-nums text-ink-900">
-                          {item.info?.[3] ?? "—"}
-                        </td>
-                        <td className="px-2 py-1.5 text-right text-[11px] font-black tabular-nums text-ink-900">
-                          {item.info?.[4] != null ? `${item.info[4]}%` : "—"}
-                        </td>
-                        <td className="px-2 py-1.5 text-right text-[11px] font-black tabular-nums text-ink-900">
-                          {item.info?.[5] ?? "—"}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Móvil: tarjetas compactas sin desbordamiento. */}
-            <ul className="divide-y divide-line-soft sm:hidden">
+            <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
               {items.length === 0 ? (
-                <li className="px-3 py-3 text-center text-[11px] text-ink-500">—</li>
+                <p className="col-span-full py-3 text-center text-[11px] text-ink-500">—</p>
               ) : (
                 items.map((item) => (
-                  <li key={item.key} className="flex min-w-0 items-start gap-2 px-3 py-2.5">
-                    <div className="min-w-0 flex-1">
-                      {moveButton(item)}
-                      <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
-                        {categoryChip(item)}
-                        {item.typeKey && <TypeBadge type={item.typeKey} size="xs" />}
-                      </div>
-                    </div>
-                    <p className="shrink-0 whitespace-nowrap text-right text-[10px] font-black tabular-nums text-ink-700">
-                      <span>
-                        <span className="sr-only">{t("Potencia")} </span>
-                        {item.info?.[3] ?? "—"}
-                      </span>
-                      <span aria-hidden="true" className="px-1 text-ink-500">·</span>
-                      <span>
-                        <span className="sr-only">{t("Precisión")} </span>
-                        {item.info?.[4] != null ? `${item.info[4]}%` : "—"}
-                      </span>
-                      <span aria-hidden="true" className="px-1 text-ink-500">·</span>
-                      <span>
-                        <span className="sr-only">{t("PP")} </span>
-                        {item.info?.[5] ?? "—"}
-                      </span>
-                    </p>
-                  </li>
+                  <MoveCard
+                    key={item.key}
+                    name={item.name}
+                    slug={item.slug}
+                    info={item.info}
+                    typeKey={item.typeKey}
+                    maxPower={maxPower}
+                    maxPp={maxPp}
+                  />
                 ))
               )}
-            </ul>
+            </div>
           </section>
         );
       })}
