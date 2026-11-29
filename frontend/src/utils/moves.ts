@@ -2035,6 +2035,7 @@ const MOVE_NAME_ALIASES: Record<string, string> = {
   "veneno-x": "cross-poison",
   "venganza": "bide",
   "ventisca": "blizzard",
+  "vice-grip": "vise-grip",
   "viento-aciago": "ominous-wind",
   "viento-afin": "tailwind",
   "viento-carambano": "mountain-gale",

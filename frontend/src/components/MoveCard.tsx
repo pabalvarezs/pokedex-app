@@ -41,9 +41,6 @@ const POWER_HINT = "Daño base del movimiento, antes de aplicar estadísticas.";
 const ACCURACY_HINT = "Probabilidad de acertar al objetivo.";
 const PP_HINT = "Veces que puede usarse el movimiento antes de agotarse.";
 
-const HINT_CLASS =
-  "px-2.5 py-2 text-[10px] font-semibold leading-snug text-ink-700";
-
 /** Etiqueta corta reutilizando la clave i18n existente de la clase estado. */
 export function noDirectDamageLabel(t: (text: string) => string): string {
   return t(MOVE_CLASSES_ES.estado.detail).split(":")[0];
@@ -92,15 +89,15 @@ export default function MoveCard({
             : "flex min-w-0 items-start justify-between gap-2"
         }
       >
-        <div className={isRing ? "flex min-w-0 w-full justify-center" : "min-w-0 flex-1 truncate"}>
+        <div className={isRing ? "flex min-w-0 w-full justify-center" : "min-w-0 flex-1"}>
           <Popover
             width={320}
-            chipClassName={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 block min-w-0 max-w-full truncate rounded-control px-1 py-0.5 text-xs font-black text-ink-900 hover:bg-slate-100 motion-safe:transition-colors motion-safe:duration-150 ${
+            chipClassName={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 block min-w-0 max-w-full rounded-control px-1 py-0.5 text-[15px] font-extrabold leading-tight tracking-tight text-ink-900 text-balance break-words line-clamp-2 hover:bg-slate-100 motion-safe:transition-colors motion-safe:duration-150 sm:text-base ${
               isRing ? "text-center" : "text-left"
             }`}
             popover={<MoveDetails name={name} slug={slug} compact />}
           >
-            <span className="block min-w-0 truncate">{name}</span>
+            {name}
           </Popover>
         </div>
         {typeKey ? (
@@ -115,7 +112,7 @@ export default function MoveCard({
       <div className={isRing ? "flex min-w-0 justify-center" : "flex min-w-0 items-center"}>
         {category && CategoryIcon ? (
           <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${category.chip}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${category.chip}`}
           >
             <CategoryIcon aria-hidden="true" className="h-2.5 w-2.5" strokeWidth={2.5} />
             {t(category.label)}
@@ -132,23 +129,7 @@ export default function MoveCard({
             : "mt-auto min-w-0 space-y-2"
         }
       >
-        {isStatus ? (
-          <div className="flex min-w-0 items-center gap-1.5">
-            <Popover
-              width={240}
-              chipClassName="inline-flex min-w-0 max-w-full items-center rounded-full text-left text-[10px] font-bold text-violet-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 motion-safe:transition-colors motion-safe:duration-150"
-              popover={
-                <p className={HINT_CLASS}>
-                  <span className="font-black text-ink-900">{t("Potencia")}</span> ·{" "}
-                  {t(POWER_HINT)}
-                </p>
-              }
-            >
-              <span className="sr-only">{t("Potencia")}</span>
-              <span className="min-w-0 truncate">{noDirectDamageLabel(t)}</span>
-            </Popover>
-          </div>
-        ) : (
+        {!isStatus && (
           <MoveStatBar
             label={t("Potencia")}
             hint={t(POWER_HINT)}
