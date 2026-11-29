@@ -14,7 +14,7 @@ import DynamaxForms from "../components/DynamaxForms";
 import SpriteLightbox from "../components/SpriteLightbox";
 import type { SpriteItem } from "../components/SpriteLightbox";
 import PokemonArtwork from "../components/PokemonArtwork";
-import GridScan from "../components/GridScan";
+import MagicRings from "../components/MagicRings";
 import { useReducedMotionSafe } from "../hooks/useReducedMotionSafe";
 import {
   artworkCandidates,
@@ -325,7 +325,7 @@ export default function PokemonDetail() {
 
         {/* Cuerpo de la tarjeta */}
         <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 md:grid-cols-12 lg:gap-10 lg:p-10">
-          {/* Columna izquierda: imagen con Grid Scan */}
+          {/* Columna izquierda: imagen con MagicRings */}
           <div className="flex flex-col md:col-span-6">
             <button
               type="button"
@@ -345,34 +345,34 @@ export default function PokemonDetail() {
                 } as CSSProperties
               }
             >
-              <GridScan
+              <MagicRings
                 className="absolute inset-0 pointer-events-none"
                 style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-                linesColor="#d4d4d8"
-                scanColor="#f43f5e"
-                cells={3}
-                depth={3.3}
-                scanDuration={4.9}
-                scanDelay={1.6}
-                clickEffect="scan"
-                lineThickness={1}
-                lineStyle="solid"
-                depthFade={0.6}
-                shading={0.7}
-                reflection={0.35}
-                points
-                scanDirection="pingpong"
-                scanWidth={1}
-                trail={0.7}
+                color="#A855F7"
+                colorTwo="#6366F1"
+                motion="breathe"
+                ringCount={5}
+                speed={1}
+                lineThickness={1.5}
                 glow={0.6}
-                parallax={1}
-                autoScan
-                interactive
-                enableWebcam={false}
-                showPreview
+                hoverScale={1.2}
+                clickBurst
+                baseRadius={0.35}
+                radiusStep={0.1}
+                expansion={0.1}
+                taper={1.25}
+                rotation={0}
+                spin={0}
+                tilt={0}
+                dispersion={0}
+                grain={0}
+                opacity={1}
+                followMouse={false}
+                mouseInfluence={0.1}
+                hoverIntensity={1}
+                parallax={0.05}
                 intro={false}
-                lightMode
-                dpr={1}
+                theme="light"
               />
               {!heroArtworkReady && (
                 <span

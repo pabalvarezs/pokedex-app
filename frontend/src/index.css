@@ -143,12 +143,12 @@
       radial-gradient(circle at 50% 36%, #ffffff 0%, #f8fafc 48%, #eef2f7 100%);
   }
 
-  /* Grid Scan adaptado: rejilla en perspectiva y barrido de luz del tipo. */
+  /* Marco de la ilustración: el borde toma el color del tipo. */
   .artwork-grid-frame {
     border-color: var(--type-accent, #e2e8f0);
   }
 
-  /* El Grid Scan real (React Bits) se monta dentro del marco del hero;
+  /* El efecto MagicRings (React Bits) se monta dentro del marco del hero;
      aquí solo se mantiene el borde del tipo. */
 
   /* Cuadrícula del catálogo: 2 columnas en móvil y autoajuste desde tablet */

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -18,26 +19,87 @@ vi.mock("../src/services/api", () => ({
   getApiErrorMessage: vi.fn((_error: unknown, fallback?: string) => fallback ?? "error"),
 }));
 
+/** Props del hero que nos interesa observar en cada render de MagicRings. */
+type MagicRingsProps = {
+  className?: string;
+  style?: CSSProperties;
+  color?: string;
+  colorTwo?: string;
+  motion?: string;
+  ringCount?: number;
+  speed?: number;
+  lineThickness?: number;
+  glow?: number;
+  hoverScale?: number;
+  clickBurst?: boolean;
+  baseRadius?: number;
+  radiusStep?: number;
+  expansion?: number;
+  taper?: number;
+  rotation?: number;
+  spin?: number;
+  tilt?: number;
+  dispersion?: number;
+  grain?: number;
+  opacity?: number;
+  followMouse?: boolean;
+  mouseInfluence?: number;
+  hoverIntensity?: number;
+  parallax?: number;
+  intro?: boolean;
+  theme?: string;
+};
+
 /**
- * GridScan pinta los colores dentro de un canvas WebGL: jsdom no expone esos
- * valores en el DOM. Envolvemos el componente real para observar las props que
- * recibe en cada render sin cambiar su marcado (.grid-scan y su canvas).
+ * MagicRings pinta los anillos en un canvas WebGL2 y usa ResizeObserver e
+ * IntersectionObserver: jsdom no ofrece ninguno de ellos, así que montar el
+ * componente real ensucia la consola con errores "Not implemented". El mock
+ * conserva el marcado real (.magic-rings y su canvas decorativo aria-hidden)
+ * sin ejecutar los efectos y captura las props que recibe del hero.
  */
-const { gridScanProps } = vi.hoisted(() => ({
-  gridScanProps: [] as Array<{ linesColor?: string; scanColor?: string }>,
+const { magicRingsProps } = vi.hoisted(() => ({
+  magicRingsProps: [] as MagicRingsProps[],
 }));
 
-vi.mock("../src/components/GridScan", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/components/GridScan")>();
-  const OriginalGridScan = actual.default;
-  return {
-    ...actual,
-    default: (props: { linesColor?: string; scanColor?: string }) => {
-      gridScanProps.push({ linesColor: props.linesColor, scanColor: props.scanColor });
-      return <OriginalGridScan {...props} />;
-    },
-  };
-});
+vi.mock("../src/components/MagicRings", () => ({
+  default: (props: MagicRingsProps) => {
+    magicRingsProps.push({ ...props });
+    return (
+      <div className={`magic-rings${props.className ? ` ${props.className}` : ""}`} style={props.style}>
+        <canvas className="magic-rings__canvas" aria-hidden="true" />
+      </div>
+    );
+  },
+}));
+
+/** Configuración fija que PokemonDetail pasa al hero (independiente del tipo). */
+const MAGIC_RINGS_DEL_HERO: MagicRingsProps = {
+  color: "#A855F7",
+  colorTwo: "#6366F1",
+  motion: "breathe",
+  ringCount: 5,
+  speed: 1,
+  lineThickness: 1.5,
+  glow: 0.6,
+  hoverScale: 1.2,
+  clickBurst: true,
+  baseRadius: 0.35,
+  radiusStep: 0.1,
+  expansion: 0.1,
+  taper: 1.25,
+  rotation: 0,
+  spin: 0,
+  tilt: 0,
+  dispersion: 0,
+  grain: 0,
+  opacity: 1,
+  followMouse: false,
+  mouseInfluence: 0.1,
+  hoverIntensity: 1,
+  parallax: 0.05,
+  intro: false,
+  theme: "light",
+};
 
 const OFFICIAL =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png";
@@ -108,8 +170,8 @@ function byClassToken(token: string): HTMLElement[] {
   );
 }
 
-function lastGridScanProps() {
-  return gridScanProps[gridScanProps.length - 1];
+function lastMagicRingsProps() {
+  return magicRingsProps[magicRingsProps.length - 1];
 }
 
 function renderDetail(id = 6, withLanguageProvider = false) {
@@ -134,7 +196,7 @@ function renderDetail(id = 6, withLanguageProvider = false) {
 describe("PokemonDetail: conmutador de animación", () => {
   beforeEach(() => {
     localStorage.clear();
-    gridScanProps.length = 0;
+    magicRingsProps.length = 0;
     vi.mocked(getPokemon).mockResolvedValue(CHARIZARD);
   });
 
@@ -207,7 +269,7 @@ describe("PokemonDetail: conmutador de animación", () => {
     expect(within(dialog).queryByRole("button", { name: "Ver arte estático" })).toBeNull();
   });
 
-  it("el marco del hero usa Grid Scan, el acento del primer tipo y el ancho reducido", async () => {
+  it("el marco del hero usa MagicRings, el acento del primer tipo y el ancho reducido", async () => {
     renderDetail();
 
     await screen.findByAltText("charizard");
@@ -238,25 +300,26 @@ describe("PokemonDetail: conmutador de animación", () => {
     expect(frame.parentElement?.classList.contains("md:col-span-6")).toBe(true);
     expect(byClassToken("md:col-span-6")).toHaveLength(2);
 
-    // Componente real de React Bits (GridScan.jsx), con su canvas decorativo.
-    const gridScan = frame.querySelector(".grid-scan");
-    expect(gridScan).toBeTruthy();
-    const canvas = frame.querySelector("canvas.grid-scan-canvas");
+    // MagicRings (React Bits) se monta dentro del marco, con su canvas decorativo.
+    const rings = frame.querySelector(".magic-rings");
+    expect(rings).toBeTruthy();
+    expect(rings?.classList.contains("pointer-events-none")).toBe(true);
+    const canvas = rings?.querySelector("canvas.magic-rings__canvas");
+    expect(canvas).toBeTruthy();
     expect(canvas?.getAttribute("aria-hidden")).toBe("true");
+    expect(lastMagicRingsProps()).toEqual(expect.objectContaining(MAGIC_RINGS_DEL_HERO));
 
     // El antiguo anillo en órbita ya no forma parte del diseño.
     expect(document.querySelector(".artwork-orbit-frame")).toBeNull();
     expect(document.querySelector(".artwork-orbit")).toBeNull();
   });
 
-  it("los colores del Grid Scan son fijos y no dependen del tipo del Pokémon", async () => {
+  it("los ajustes de MagicRings son fijos y no dependen del tipo del Pokémon", async () => {
     renderDetail();
 
     await screen.findByAltText("charizard");
 
-    expect(lastGridScanProps()).toEqual(
-      expect.objectContaining({ linesColor: "#d4d4d8", scanColor: "#f43f5e" })
-    );
+    expect(lastMagicRingsProps()).toEqual(expect.objectContaining(MAGIC_RINGS_DEL_HERO));
     const fireFrame = document.querySelector(".artwork-grid-frame") as HTMLElement;
     const fireAccent = fireFrame.style.getPropertyValue("--type-accent");
     expect(fireAccent).toBe(getTypeBadge("fire").accent);
@@ -268,9 +331,7 @@ describe("PokemonDetail: conmutador de animación", () => {
 
     await screen.findByAltText("charizard");
 
-    expect(lastGridScanProps()).toEqual(
-      expect.objectContaining({ linesColor: "#d4d4d8", scanColor: "#f43f5e" })
-    );
+    expect(lastMagicRingsProps()).toEqual(expect.objectContaining(MAGIC_RINGS_DEL_HERO));
     const steelFrame = document.querySelector(".artwork-grid-frame") as HTMLElement;
     expect(steelFrame.style.getPropertyValue("--type-accent")).toBe(
       getTypeBadge("steel").accent
@@ -282,7 +343,7 @@ describe("PokemonDetail: conmutador de animación", () => {
 describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
   beforeEach(() => {
     localStorage.clear();
-    gridScanProps.length = 0;
+    magicRingsProps.length = 0;
     vi.mocked(getPokemon).mockResolvedValue(CHARIZARD_CON_DATOS);
   });
 
@@ -438,7 +499,7 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
 describe("PokemonDetail: navegación entre Pokémon", () => {
   beforeEach(() => {
     localStorage.clear();
-    gridScanProps.length = 0;
+    magicRingsProps.length = 0;
     vi.mocked(getPokemon).mockResolvedValue(CHARIZARD);
   });
 
