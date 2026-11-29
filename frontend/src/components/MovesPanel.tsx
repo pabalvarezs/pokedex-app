@@ -146,6 +146,11 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
   }, [grouped]);
 
   const toggleLabel = chartVariant === "bar" ? t(RINGS_LABEL) : t(BARS_LABEL);
+  // Los anillos son más compactos: caben más tarjetas por fila.
+  const gridColumns =
+    chartVariant === "ring"
+      ? "grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
 
   return (
     <div className="space-y-3">
@@ -235,7 +240,10 @@ export default function MovesPanel({ moves, moveSlugs, types }: Props) {
                 </div>
               </summary>
 
-              <div className="moves-grid grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+              <div
+                data-variant={chartVariant}
+                className={`moves-grid grid gap-2 p-3 sm:p-4 ${gridColumns}`}
+              >
                 {items.length === 0 ? (
                   <p className="col-span-full py-3 text-center text-[11px] text-ink-500">—</p>
                 ) : (

@@ -208,17 +208,22 @@ describe("MovesPanel", () => {
     expect(barIcon).toBeTruthy();
 
     const card = cardWithName("Llamarada");
+    const grid = card.closest(".moves-grid") as HTMLElement;
+    expect(grid.getAttribute("data-variant")).toBe("bar");
+    expect(grid.className).toContain("lg:grid-cols-3");
     expect(decorativeBars(card)).toHaveLength(3);
-    expect(card.querySelectorAll("div.relative.h-12.w-12")).toHaveLength(0);
+    expect(card.querySelectorAll("div.relative.h-10.w-10")).toHaveLength(0);
 
     fireEvent.click(toggle);
+    expect(grid.getAttribute("data-variant")).toBe("ring");
+    expect(grid.className).toContain("xl:grid-cols-5");
 
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     expect(toggle.getAttribute("title")).toBe("Ver como barras de progreso");
     expect(toggle.querySelector("svg")).toBeTruthy();
     expect(toggle.querySelector("svg")).not.toBe(barIcon);
     expect(decorativeBars(card)).toHaveLength(0);
-    const rings = card.querySelectorAll<HTMLElement>("div.relative.h-12.w-12");
+    const rings = card.querySelectorAll<HTMLElement>("div.relative.h-10.w-10");
     expect(rings).toHaveLength(3);
     expect(Array.from(rings).map((ring) => ring.textContent?.trim())).toEqual([
       "110",
@@ -228,8 +233,10 @@ describe("MovesPanel", () => {
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(grid.getAttribute("data-variant")).toBe("bar");
+    expect(grid.className).toContain("lg:grid-cols-3");
     expect(decorativeBars(card)).toHaveLength(3);
-    expect(card.querySelectorAll("div.relative.h-12.w-12")).toHaveLength(0);
+    expect(card.querySelectorAll("div.relative.h-10.w-10")).toHaveLength(0);
   });
 
   it("abre el popover del nombre solo con nombre, descripción y fuente", () => {

@@ -66,6 +66,7 @@ export default function MoveCard({
   variant = "bar",
 }: Props) {
   const { t, localizedName } = useLanguage();
+  const isRing = variant === "ring";
   const category = info ? MOVE_CLASSES_ES[info[2]] : undefined;
   const CategoryIcon = info ? MOVE_CATEGORY_ICONS[info[2]] : undefined;
   const isStatus = info?.[2] === "estado";
@@ -80,13 +81,23 @@ export default function MoveCard({
   return (
     <article
       data-move-card="true"
-      className="flex min-w-0 flex-col gap-2.5 rounded-control border border-line bg-white/70 p-3.5 shadow-soft sm:p-4"
+      className={`flex min-w-0 flex-col rounded-control border border-line bg-white/70 shadow-soft ${
+        isRing ? "gap-1.5 p-2.5 text-center sm:p-3" : "gap-2.5 p-3.5 sm:p-4"
+      }`}
     >
-      <div className="flex min-w-0 items-start justify-between gap-2">
-        <div className="min-w-0 flex-1 truncate">
+      <div
+        className={
+          isRing
+            ? "flex min-w-0 w-full flex-col items-center gap-1"
+            : "flex min-w-0 items-start justify-between gap-2"
+        }
+      >
+        <div className={isRing ? "flex min-w-0 w-full justify-center" : "min-w-0 flex-1 truncate"}>
           <Popover
             width={320}
-            chipClassName="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 block min-w-0 max-w-full truncate rounded-control px-1 py-0.5 text-left text-xs font-black text-ink-900 hover:bg-slate-100 motion-safe:transition-colors motion-safe:duration-150"
+            chipClassName={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-1 block min-w-0 max-w-full truncate rounded-control px-1 py-0.5 text-xs font-black text-ink-900 hover:bg-slate-100 motion-safe:transition-colors motion-safe:duration-150 ${
+              isRing ? "text-center" : "text-left"
+            }`}
             popover={<MoveDetails name={name} slug={slug} compact />}
           >
             <span className="block min-w-0 truncate">{name}</span>
@@ -101,7 +112,7 @@ export default function MoveCard({
         )}
       </div>
 
-      <div className="flex min-w-0 items-center">
+      <div className={isRing ? "flex min-w-0 justify-center" : "flex min-w-0 items-center"}>
         {category && CategoryIcon ? (
           <span
             className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-extrabold ${category.chip}`}
@@ -114,7 +125,13 @@ export default function MoveCard({
         )}
       </div>
 
-      <div className="mt-auto min-w-0 space-y-2">
+      <div
+        className={
+          isRing
+            ? "mt-auto flex min-w-0 flex-row items-center justify-center gap-1.5 sm:gap-2"
+            : "mt-auto min-w-0 space-y-2"
+        }
+      >
         {isStatus ? (
           <div className="flex min-w-0 items-center gap-1.5">
             <Popover
