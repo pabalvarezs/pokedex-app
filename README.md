@@ -153,7 +153,7 @@ Los movimientos destacados ocupan una fila propia y completa debajo de la cuadr�
 
 Las escalas de los gráficos son **relativas al Pokémon**, sin suelos fijos (antes 120 de potencia y 40 de PP): `maxPower = Math.max(1, ...potencias reales)` y `maxPp = Math.max(1, ...PP reales)`, de modo que el 100 % es exactamente el movimiento más fuerte o con más PP de la ficha. La precisión siempre se mide sobre 100. El porcentaje es `min(100, max(0, valor / max * 100))`, sin redondear, y un valor `null` se muestra como «—» con la barra al 0 %. Ejemplo real: #895 Regidrago tiene un máximo de 30 PP → 5 PP = 16,7 %, 25 PP = 83,3 % y 30 PP = 100 % (con el suelo anterior, 30 PP se dibujaba al 75 %); con potencia, 100 sobre un máximo de 100 ahora dibuja 100 % (antes 83,3 %). Los movimientos de estado pueden fallar pese a no hacer daño directo: `dark-void` 50 %, `hypnosis` 60 %, `sing`/`supersonic` 55 %, `toxic` 90 % y `will-o-wisp` 85 %, entre otros. El alias `vice-grip` se corrigió a `vise-grip` para que «Agarre» resuelva sus métricas en #895.
 
-El fondo usa el componente vendored de [React Bits GridScan](https://reactbits.dev/backgrounds/grid-scan), traído con `npx shadcn@latest add @react-bits/GridScan-JS-CSS` (`frontend/src/components/GridScan.jsx` + `.css`). shadcn se usa **solo como cliente de registro** (`frontend/components.json`, registry `@react-bits`): no hay componentes Radix ni `vaul`. El componente conserva las capacidades del original —webcam con face-api.js desde CDN, giroscopio, ping por clic y parallax—. En la ficha se usa con `interactive`, `autoScan`, `clickEffect="scan"`, `scanDirection="pingpong"`, `parallax={1}`, `cells={3}`, `depth={3.3}`, `scanDuration={4.9}`, `scanDelay={1.6}`, `trail={0.7}`, `glow={0.6}`, `intro={false}` y `lightMode`; la webcam queda desactivada (`enableWebcam={false}`, `showPreview`). La rejilla WebGL en perspectiva con barrido de luz usa colores **fijos y uniformes en todas las fichas** (`linesColor = #d4d4d8`, `scanColor = #f43f5e`), independientes del tipo del Pokémon; el borde del marco sí conserva el acento del primer tipo. El contenedor es `pointer-events-none` para no interceptar el clic que abre el lightbox. Sin WebGL2 el canvas queda vacío. El canvas es decorativo (`aria-hidden`) y respeta `prefers-reduced-motion`.
+El fondo del marco del hero usa [MagicRings de React Bits](https://reactbits.dev/), traído con `npx shadcn@latest add @react-bits/MagicRings-JS-CSS` (`frontend/src/components/MagicRings.jsx` + `.css`) en sustitución del antiguo GridScan, que se eliminó del repo. shadcn se usa **solo como cliente de registro** (`frontend/components.json`, registry `@react-bits`): no hay componentes Radix ni `vaul`. El componente dibuja en WebGL2 anillos concéntricos con colores **fijos y uniformes en todas las fichas** (`color = #A855F7`, `colorTwo = #6366F1`), independientes del tipo del Pokémon; el borde del marco sí conserva el acento del primer tipo. En la ficha se usa con `motion="breathe"`, `ringCount={5}`, `speed={1}`, `lineThickness={1.5}`, `glow={0.6}`, `hoverScale={1.2}`, `clickBurst`, `baseRadius={0.35}`, `radiusStep={0.1}`, `expansion={0.1}`, `taper={1.25}`, `rotation={0}`, `spin={0}`, `tilt={0}`, `dispersion={0}`, `grain={0}`, `opacity={1}`, `followMouse={false}`, `mouseInfluence={0.1}`, `hoverIntensity={1}`, `parallax={0.05}`, `intro={false}` y `theme="light"`. El contenedor es `absolute inset-0` dentro del marco `aspect-square max-w-[432px]` y `pointer-events-none` para no interceptar el clic que abre el lightbox. Sin WebGL2 el canvas queda vacío. El canvas es decorativo (`aria-hidden`) y respeta `prefers-reduced-motion`.
 
 La imagen del hero usa `priority` → `loading="eager"`; el resto de imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout. El skeleton del marco se mantiene hasta que `img.decode()` confirma que hay un frame pintado (incluido el WebP animado); si `decode()` falla o no está disponible se usa `load`/`complete` como respaldo, y un `onError` reinicia la señal al probar el siguiente candidato.
 
@@ -437,7 +437,7 @@ Toda la app comparte un único lenguaje de movimiento, centrado en `transform` y
 ### Decisiones descartadas
 
 - **Virtualización (`@tanstack/react-virtual`):** diferida; choca con `layout`/`AnimatePresence` en las listas que se reacomodan.
-- **Radix y `vaul`:** no se usan; los diálogos ya tenían focus trap y no hay bottom sheets dedicados. shadcn se emplea solo como cliente de registro para traer GridScan.
+- **Radix y `vaul`:** no se usan; los diálogos ya tenían focus trap y no hay bottom sheets dedicados. shadcn se emplea solo como cliente de registro para traer MagicRings.
 - **`date-fns`:** `src/features/admin/lib/dates.ts` ya usa `Intl` con zona `America/Santiago` y locale `es-CL`.
 - **Arrastre para cerrar el Drawer:** requeriría cargar `domMax` en todo el árbol de portales; no justifica el coste.
 
@@ -460,7 +460,7 @@ El backend levanta su propio servidor en el puerto 5000 para los tests de integr
 
 ### Configuración de pruebas y herramientas
 
-- **`frontend/components.json`:** shadcn actúa solo como cliente de registro (`@react-bits` → React Bits) para traer GridScan; no hay componentes Radix ni `vaul`. `frontend/tsconfig.json` activa `allowJs: true` para importar `GridScan.jsx` desde TypeScript.
+- **`frontend/components.json`:** shadcn actúa solo como cliente de registro (`@react-bits` → React Bits) para traer MagicRings; no hay componentes Radix ni `vaul`. `frontend/tsconfig.json` activa `allowJs: true` para importar `MagicRings.jsx` desde TypeScript.
 - **`frontend/vitest.config.ts`:** entorno `jsdom`, `setupFiles: ["./tests/setup.ts"]` (`configure({ asyncUtilTimeout: 3000 })`), `maxWorkers: 2`, `minWorkers: 1` y alias `@` → `src`.
 - **`backend/vitest.config.ts`:** `globalSetup` (`tests/global-setup.ts`), `hookTimeout: 30000` y `fileParallelism: false`. El servidor de integración usa `TEST_PORT` (5000 por defecto) y se reutiliza si ya está levantado.
 
@@ -489,7 +489,7 @@ frontend/
   vitest.config.ts         # jsdom, setupFiles, workers y alias @
   src/pages/               # Home, detalle, favoritos, login, tipo y admin
   src/components/admin/    # CRUD de entrenadores y regalones
-  src/components/          # buscador, card, MovesPanel, MoveDetails, MoveChip, Popover, SpriteLightbox, NoImagePlaceholder, GridScan.jsx/.css, cadena evolutiva, megas, dinamax, variantes y filtros
+  src/components/          # buscador, card, MovesPanel, MoveDetails, MoveChip, Popover, SpriteLightbox, NoImagePlaceholder, MagicRings.jsx/.css, cadena evolutiva, megas, dinamax, variantes y filtros
   src/components/forms/    # primitivas compartidas de Megaevoluciones y Gigamax
   src/components/layout/   # header, footer, navegación de la ficha y LanguageSwitcher
   src/context/             # AuthContext, MotionProvider y LayoutMotionProvider
@@ -534,4 +534,4 @@ Esta licencia cubre solo el código y el arte original de PokeChile. Los nombres
 - **Docker Compose levanta servidores de desarrollo:** para producción hay que construir los artefactos y servir el frontend con un servidor estático.
 - **Movimiento reducido:** todas las animaciones se desactivan con `prefers-reduced-motion`; las filas `<tr>` de las tablas no usan `layout` porque generarían anidamiento DOM inválido, así que esas listas se reordenan de forma instantánea.
 - **Validación de formularios:** los formularios del panel usan esquemas zod compartidos (`frontend/src/features/admin/lib/formSchemas.ts`) que reflejan las mismas reglas que el backend; los mensajes de error son anunciados por lectores de pantalla.
-- **GridScan sin seguimiento de imagen:** se descartó mover la imagen del hero con el barrido WebGL por coste y complejidad; el canvas es decorativo (`aria-hidden`) y `pointer-events-none`, aunque el componente recibe `interactive` para el parallax del barrido.
+- **MagicRings sin seguimiento de imagen:** se descartó mover la imagen del hero con los anillos por coste y complejidad; el canvas es decorativo (`aria-hidden`) y `pointer-events-none`, y el componente se usa sin seguimiento del ratón (`followMouse={false}`) y sin animación de entrada (`intro={false}`), solo con un parallax muy leve (`0.05`).
