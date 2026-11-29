@@ -138,13 +138,19 @@ Todas las imágenes de Pokémon pasan por el resolvedor `frontend/src/utils/artw
 5. **WebP animado de Escarlata/Púrpura** (512 px, 0,4–4 MB): solo se carga cuando el usuario pulsa «Ver animación» en la ficha o el lightbox. Nunca en listados.
 6. Arte de la especie base (con leyenda visible) y, si no hay nada, `NoImagePlaceholder` compartido.
 
-El botón de animación respeta `prefers-reduced-motion`: con movimiento reducido la imagen estática es el estado inicial, pero el usuario puede activar la animación explícitamente. Las imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout.
+`hasAnimation()` decide si el Pokémon tiene animación **mostrable**: solo cuenta el WebP animado de Escarlata/Púrpura presente en la ficha o un asset local marcado como animado en el manifest. Los GIF antiguos de Showdown/generación V no cuentan (aunque existan), para no ofrecer una animación que el botón no puede mostrar. Si hay animación, la ficha la muestra por defecto y ofrece el botón «Ver arte estático»; si no la hay (#16, por ejemplo), el botón no aparece. Con `prefers-reduced-motion` el estado inicial es estático, pero el usuario puede activar la animación explícitamente.
+
+El marco del hero lleva un **anillo en órbita** del color del primer tipo (`--type-accent` desde `getTypeBadge`): un arco delgado con `conic-gradient` que gira en 14 s sobre un borde teñido. Es decorativo (`aria-hidden`, `pointer-events-none`) y se congela con movimiento reducido conservando el color. Las imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout.
 
 **Assets locales y mantenimiento:** las URLs y su procedencia están en `backend/data/artworkOverrides.json`. Para añadir o actualizar una imagen: editar ese archivo, ejecutar `node backend/scripts/download-artwork-overrides.mjs` (requiere `ffmpeg` para reducir los WebP animados a 256 px/12 fps), verificar `frontend/public/pokemon/` y `frontend/src/data/artworkOverrides.json`, y ejecutar los tests. No se consulta ninguna web en tiempo de ejecución.
 
 **Por qué no usamos otras webs en runtime:** los sprites viven en el repo de [PokeAPI](https://github.com/PokeAPI/sprites) (CC0) y las animaciones son obra de [Smogon/Showdown](https://play.pokemonshowdown.com). WikiDex tiene imágenes bajo *fair use* con URLs que incluyen hash y timestamp de revisión (cambian al actualizarse) y su hosting depende de una sola persona; Pokéos usa una API propia, sufijos `(DLC1)/(DLC2)` y normalización Unicode no determinista. Ninguna de las dos es fiable como fallback automático. Crédito: sprites © Nintendo/Game Freak/Creatures vía PokeAPI; animaciones por Smogon.
 
 `frontend/nginx.conf` sirve `public/pokemon/` con caché de un año (incluido `.webp`) y devuelve 404 para rutas de imagen inexistentes, de modo que `onError` pueda avanzar al siguiente candidato en vez de recibir el `index.html` del SPA.
+
+## Navegación en la ficha
+
+La cabecera de `/pokemon/:id` incluye enlaces al Pokémon anterior y siguiente por **número de especie (1–1025)**, con los iconos Poké Ball personalizados (`DexNavigationIcons.tsx`). En los extremos los botones quedan deshabilitados: no se navega a IDs inexistentes como 1026. La navegación usa siempre `/pokemon/:id` como ruta canónica, incluso cuando se llegó desde `/search/:name`.
 
 ## API
 
