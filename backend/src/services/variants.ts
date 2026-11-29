@@ -2318,8 +2318,8 @@ export const PARADOX_PAIRS: [number, number][] = [
   [373, 1005],   // Salamence → Bramaluna (Roaring Moon)
   [967, 1007],   // Cyclizar → Koraidon
   [245, 1009],   // Suicune → Ondulagua (Walking Wake) — DLC
-  [244, 1021],   // Entei → Electrofuria (Raging Bolt) — DLC
-  [243, 1020],   // Raikou → Flamariete (Gouging Fire) — DLC
+  [243, 1021],   // Raikou → Electrofuria (Raging Bolt) — DLC
+  [244, 1020],   // Entei → Flamariete (Gouging Fire) — DLC
 
   // --- Futuro (Púrpura) ---
   [232, 990],    // Donphan → Ferrodada (Iron Treads)
@@ -2331,8 +2331,8 @@ export const PARADOX_PAIRS: [number, number][] = [
   [282, 1006],   // Gardevoir → Ferropaladín (Iron Valiant)
   [967, 1008],   // Cyclizar → Miraidon
   [640, 1010],   // Virizion → Ferroverdor (Iron Leaves) — DLC
-  [376, 1023],   // Metagross → Ferrotesta (Iron Crown) — DLC
-  [479, 1022],   // Rotom → Ferromole (Iron Boulder) — DLC
+  [638, 1023],   // Cobalion → Ferrotesta (Iron Crown) — DLC
+  [639, 1022],   // Terrakion → Ferromole (Iron Boulder) — DLC
 ];
 
 /**
@@ -2404,10 +2404,10 @@ const PARADOX_DESCRIPTIONS: Record<number, string> = {
   1008: "Pokémon paradoja del futuro; guarda similitudes con Cyclizar.",
   1009: "Pokémon paradoja del pasado relacionado con Suicune.",
   1010: "Pokémon paradoja del futuro relacionado con Virizion.",
-  1020: "Pokémon paradoja del pasado relacionado con Raikou.",
-  1021: "Pokémon paradoja del pasado relacionado con Entei.",
-  1022: "Pokémon paradoja del futuro relacionado con Rotom.",
-  1023: "Pokémon paradoja del futuro relacionado con Metagross.",
+  1020: "Pokémon paradoja del pasado relacionado con Entei.",
+  1021: "Pokémon paradoja del pasado relacionado con Raikou.",
+  1022: "Pokémon paradoja del futuro relacionado con Terrakion.",
+  1023: "Pokémon paradoja del futuro relacionado con Cobalion.",
 };
 
 const PARADOX_TYPE_BY_ID: Record<number, string[]> = {
@@ -2457,8 +2457,8 @@ const PRESENT_DAY_ID_TO_SLUG: Record<number, string> = {
   248: "tyranitar",
   282: "gardevoir",
   640: "virizion",
-  376: "metagross",
-  479: "rotom",
+  638: "cobalion",
+  639: "terrakion",
 };
 
 const PRESENT_DAY_TYPE_BY_ID: Record<number, string[]> = {
@@ -2479,8 +2479,8 @@ const PRESENT_DAY_TYPE_BY_ID: Record<number, string[]> = {
   248: ["rock", "dark"],
   282: ["psychic", "fairy"],
   640: ["grass", "fighting"],
-  376: ["steel", "psychic"],
-  479: ["electric", "ghost"],
+  638: ["steel", "fighting"],
+  639: ["rock", "fighting"],
 };
 
 const PARADOX_ID_TO_SLUG: Record<number, string> = {

@@ -498,11 +498,11 @@ describe("buildParadoxRelatives", () => {
     const pairs = PARADOX_PAIRS.map((pair) => pair.join("-"));
     expect(pairs).toContain("591-986");
     expect(pairs).toContain("373-1005");
-    expect(pairs).toContain("244-1021");
-    expect(pairs).toContain("243-1020");
+    expect(pairs).toContain("243-1021");
+    expect(pairs).toContain("244-1020");
     expect(pairs).toContain("640-1010");
-    expect(pairs).toContain("376-1023");
-    expect(pairs).toContain("479-1022");
+    expect(pairs).toContain("638-1023");
+    expect(pairs).toContain("639-1022");
     expect(pairs.some((pair) => pair.endsWith("-1024"))).toBe(false);
   });
 
@@ -518,6 +518,26 @@ describe("buildParadoxRelatives", () => {
     expect(moon.displayName).toBe("Bramaluna");
     expect(moon.era).toBe("past");
     expect(moon.types).toEqual(["dragon", "dark"]);
+  });
+
+  it("asocia Electrofuria con Raikou y Flamariete con Entei", () => {
+    const raikou = buildParadoxRelatives(243).find((r) => r.id === 1021)!;
+    expect(raikou.displayName).toBe("Electrofuria");
+    expect(raikou.description).toContain("Raikou");
+
+    const entei = buildParadoxRelatives(244).find((r) => r.id === 1020)!;
+    expect(entei.displayName).toBe("Flamariete");
+    expect(entei.description).toContain("Entei");
+  });
+
+  it("asocia los paradojas del futuro del DLC con Terrakion y Cobalion", () => {
+    const terrakion = buildParadoxRelatives(639).find((r) => r.id === 1022)!;
+    expect(terrakion.displayName).toBe("Ferromole");
+    expect(terrakion.description).toContain("Terrakion");
+
+    const cobalion = buildParadoxRelatives(638).find((r) => r.id === 1023)!;
+    expect(cobalion.displayName).toBe("Ferrotesta");
+    expect(cobalion.description).toContain("Cobalion");
   });
 
   it("el original se vincula con la paradoja que se está viendo", () => {
