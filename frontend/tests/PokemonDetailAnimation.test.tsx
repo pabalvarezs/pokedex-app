@@ -346,34 +346,40 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
       expect(groupHeading.nextElementSibling?.textContent).toBe(count);
     }
 
-    // Tabla en sm+ con las seis columnas de la ficha técnica.
-    const table = section.querySelector("table") as HTMLTableElement;
-    expect(table).toBeTruthy();
-    const columnHeaders = Array.from(table.querySelectorAll("thead th"));
-    expect(columnHeaders.map((th) => th.textContent)).toEqual([
-      "Movimiento",
-      "Clase",
-      "Tipo",
-      "Potencia",
-      "Precisión",
-      "PP",
-    ]);
-    expect(columnHeaders.every((th) => th.getAttribute("scope") === "col")).toBe(true);
-    expect(table.querySelectorAll("tbody tr")).toHaveLength(2);
+    // Leyenda decorativa de las tres clases: no es interactiva.
+    const panel = section.lastElementChild as HTMLElement;
+    expect(panel.classList.contains("space-y-3")).toBe(true);
+    const legend = panel.firstElementChild as HTMLElement;
+    expect(legend.getAttribute("aria-hidden")).toBe("true");
+    expect(within(legend).getByText("Físico")).toBeTruthy();
+    expect(within(legend).getByText("Especial")).toBeTruthy();
+    expect(within(legend).getByText("Estado")).toBeTruthy();
+    expect(within(legend).queryAllByRole("button")).toHaveLength(0);
 
-    // Cada nombre es un botón con popover (una vez en la tabla, otra en móvil).
-    const llamarada = within(section).getAllByRole("button", { name: "Llamarada" });
-    const aereo = within(section).getAllByRole("button", { name: "Ataque Aéreo" });
-    expect(llamarada).toHaveLength(2);
-    expect(aereo).toHaveLength(2);
+    // El grid sustituye a la antigua tabla: una tarjeta por movimiento del fixture.
+    expect(section.querySelector("table")).toBeNull();
+    expect(section.querySelectorAll("th")).toHaveLength(0);
+    const cards = section.querySelectorAll("article");
+    expect(cards).toHaveLength(2);
 
-    fireEvent.mouseOver(llamarada[0]);
+    const llamarada = within(section).getByRole("button", { name: "Llamarada" });
+    const aereo = within(section).getByRole("button", { name: "Ataque Aéreo" });
+    expect(llamarada.tagName).toBe("BUTTON");
+    expect(aereo.tagName).toBe("BUTTON");
+    const llamaradaCard = llamarada.closest("article");
+    const aereoCard = aereo.closest("article");
+    expect(llamaradaCard).not.toBeNull();
+    expect(aereoCard).not.toBeNull();
+    expect(llamaradaCard).not.toBe(aereoCard);
+    expect(Array.from(cards)).toEqual(expect.arrayContaining([llamaradaCard, aereoCard]));
+
+    fireEvent.mouseOver(llamarada);
     const tooltip = screen.getByRole("tooltip");
     expect(tooltip.textContent).toContain("Llamarada");
-    expect(llamarada[0].getAttribute("aria-describedby")).toBe(tooltip.id);
+    expect(llamarada.getAttribute("aria-describedby")).toBe(tooltip.id);
 
-    fireEvent.keyDown(llamarada[0], { key: "Escape" });
-    fireEvent.mouseOver(aereo[0]);
+    fireEvent.keyDown(llamarada, { key: "Escape" });
+    fireEvent.mouseOver(aereo);
     await waitFor(() => expect(screen.getAllByRole("tooltip")).toHaveLength(1));
     expect(screen.getByRole("tooltip").textContent).toContain("Ataque Aéreo");
 

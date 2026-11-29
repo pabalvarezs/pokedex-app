@@ -18,7 +18,7 @@ function renderPanel(props: PanelProps) {
   );
 }
 
-/** Localiza la sección (tabla + tarjetas) por el título de su cabecera. */
+/** Localiza la sección de un grupo por el texto de su cabecera de chip. */
 function groupSection(label: string): HTMLElement {
   const heading = screen.getByRole("heading", { name: label });
   const section = heading.closest("section");
@@ -26,26 +26,36 @@ function groupSection(label: string): HTMLElement {
   return section;
 }
 
-function namesIn(section: HTMLElement, name: string): HTMLElement[] {
-  // El nombre se repite en la tabla de sm+ y en la tarjeta móvil.
-  return within(section).queryAllByRole("button", { name });
+/** Las tarjetas son artículos; cada una contiene un único botón con el nombre. */
+function cardsIn(section: HTMLElement): HTMLElement[] {
+  return Array.from(section.querySelectorAll<HTMLElement>("article"));
 }
 
-function rowNames(section: HTMLElement): string[] {
-  const table = section.querySelector("table") as HTMLTableElement;
-  return Array.from(table.querySelectorAll("tbody tr")).map(
-    (row) => row.querySelector("td")?.textContent?.trim() ?? ""
+function namesIn(section: HTMLElement): string[] {
+  return cardsIn(section).map(
+    (card) => within(card).getByRole("button").textContent?.trim() ?? ""
   );
 }
 
-function statsIn(name: string): string[] {
-  const row = screen.getAllByRole("row").find((candidate) =>
-    within(candidate).queryByRole("button", { name }) !== null
-  ) as HTMLTableRowElement | undefined;
-  if (!row) throw new Error(`Fila no encontrada: ${name}`);
-  return Array.from(row.querySelectorAll("td"))
-    .slice(3)
-    .map((cell) => cell.textContent?.trim() ?? "");
+function cardWithName(name: string): HTMLElement {
+  const button = screen.getByRole("button", { name });
+  const card = button.closest("article") as HTMLElement | null;
+  if (!card) throw new Error(`Tarjeta no encontrada: ${name}`);
+  return card;
+}
+
+/** Cada barra muestra su valor como texto junto a una etiqueta sr-only. */
+function statValue(card: HTMLElement, label: string): string {
+  const srLabel = within(card).getByText(label, { selector: "span.sr-only" });
+  const value = srLabel.nextElementSibling?.nextElementSibling;
+  return value?.textContent?.trim() ?? "";
+}
+
+/** Rellenos decorativos: contenedor aria-hidden con un hijo que fija style.width. */
+function decorativeBars(card: HTMLElement): HTMLElement[] {
+  return Array.from(card.querySelectorAll<HTMLElement>('[aria-hidden="true"]')).filter(
+    (element) => (element.firstElementChild as HTMLElement | null)?.style.width !== ""
+  );
 }
 
 describe("MovesPanel", () => {
@@ -69,13 +79,9 @@ describe("MovesPanel", () => {
     const spam = groupSection("Ataques de spam");
     const status = groupSection("Cambios de estado");
 
-    expect(namesIn(best, "Llamarada")).toHaveLength(2);
-    expect(namesIn(spam, "Aire Cortante")).toHaveLength(2);
-    expect(namesIn(status, "Destello")).toHaveLength(2);
-
-    expect(namesIn(spam, "Llamarada")).toHaveLength(0);
-    expect(namesIn(status, "Aire Cortante")).toHaveLength(0);
-    expect(namesIn(best, "Destello")).toHaveLength(0);
+    expect(namesIn(best)).toEqual(["Llamarada"]);
+    expect(namesIn(spam)).toEqual(["Aire Cortante"]);
+    expect(namesIn(status)).toEqual(["Destello"]);
 
     for (const [section, count] of [
       [best, "(1)"],
@@ -87,14 +93,16 @@ describe("MovesPanel", () => {
     }
   });
 
-  it("ordena por potencia descendente y por PP como desempate", () => {
+  it("ordena por potencia descendente y por PP como desempate en las tarjetas", () => {
     renderPanel({
       moves: ["Incinerar", "Rueda Ígnea", "Llamarada", "Lanzallamas"],
       moveSlugs: ["incinerate", "flame-wheel", "fire-blast", "flamethrower"],
       types: ["fire"],
     });
 
-    expect(rowNames(groupSection("Mejores ataques"))).toEqual([
+    // Llamarada (110) y Lanzallamas (90) lideran; los dos de 60 se desempatan
+    // por PP (Rueda Ígnea 25 > Incinerar 15).
+    expect(namesIn(groupSection("Mejores ataques"))).toEqual([
       "Llamarada",
       "Lanzallamas",
       "Rueda Ígnea",
@@ -102,22 +110,51 @@ describe("MovesPanel", () => {
     ]);
   });
 
-  it("muestra potencia, precisión y PP, con — cuando faltan datos", () => {
+  it("muestra potencia, precisión y PP como texto con — cuando faltan, y barras decorativas", () => {
     renderPanel({
       moves: ["Llamarada", "As Aéreo", "Gigarrayo Fulminante"],
       moveSlugs: ["fire-blast", "aerial-ace", "10-000-000-volt-thunderbolt"],
       types: ["fire", "flying", "electric"],
     });
 
-    expect(statsIn("Llamarada")).toEqual(["110", "85%", "5"]);
-    expect(statsIn("As Aéreo")).toEqual(["60", "—", "20"]);
-    expect(statsIn("Gigarrayo Fulminante")).toEqual(["195", "—", "—"]);
+    const fireBlast = cardWithName("Llamarada");
+    expect(statValue(fireBlast, "Potencia")).toBe("110");
+    expect(statValue(fireBlast, "Precisión")).toBe("85%");
+    expect(statValue(fireBlast, "PP")).toBe("5");
+
+    const aerialAce = cardWithName("As Aéreo");
+    expect(statValue(aerialAce, "Potencia")).toBe("60");
+    expect(statValue(aerialAce, "Precisión")).toBe("—");
+    expect(statValue(aerialAce, "PP")).toBe("20");
+
+    const thunderbolt = cardWithName("Gigarrayo Fulminante");
+    expect(statValue(thunderbolt, "Potencia")).toBe("195");
+    expect(statValue(thunderbolt, "Precisión")).toBe("—");
+    expect(statValue(thunderbolt, "PP")).toBe("—");
+
+    // Tres barras por tarjeta: decorativas (aria-hidden + width inline) y sin tabla.
+    for (const card of [fireBlast, aerialAce, thunderbolt]) {
+      const bars = decorativeBars(card);
+      expect(bars).toHaveLength(3);
+      for (const bar of bars) {
+        expect(bar.getAttribute("aria-hidden")).toBe("true");
+        expect((bar.firstElementChild as HTMLElement).style.width).toMatch(/%$/);
+      }
+      expect(card.querySelector("table")).toBeNull();
+    }
+    // Los valores ausentes se representan también con una barra vacía.
+    expect(
+      (decorativeBars(aerialAce)[1].firstElementChild as HTMLElement).style.width
+    ).toBe("0%");
+    expect(
+      (decorativeBars(thunderbolt)[2].firstElementChild as HTMLElement).style.width
+    ).toBe("0%");
   });
 
   it("abre el popover del nombre solo con nombre, descripción y fuente", () => {
     renderPanel({ moves: ["Megapuño"], moveSlugs: ["mega-punch"], types: ["normal"] });
 
-    const button = screen.getAllByRole("button", { name: "Megapuño" })[0];
+    const button = screen.getByRole("button", { name: "Megapuño" });
     fireEvent.mouseOver(button);
 
     const tooltip = screen.getByRole("tooltip");
