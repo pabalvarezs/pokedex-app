@@ -310,13 +310,15 @@ describe("MovesPanel", () => {
     const card = cardWithName("Llamarada");
     const grid = card.closest(".moves-grid") as HTMLElement;
     expect(grid.getAttribute("data-variant")).toBe("bar");
-    expect(grid.className).toContain("lg:grid-cols-3");
+    expect(grid.className).toContain("flex-wrap");
+    expect(grid.className).toContain("justify-center");
     expect(decorativeBars(card)).toHaveLength(3);
     expect(card.querySelectorAll("div.relative.h-10.w-10")).toHaveLength(0);
 
     fireEvent.click(toggle);
     expect(grid.getAttribute("data-variant")).toBe("ring");
-    expect(grid.className).toContain("xl:grid-cols-5");
+    expect(grid.className).toContain("flex-wrap");
+    expect(grid.className).toContain("justify-center");
 
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     expect(toggle.getAttribute("title")).toBe("Ver como barras de progreso");
@@ -334,7 +336,8 @@ describe("MovesPanel", () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(grid.getAttribute("data-variant")).toBe("bar");
-    expect(grid.className).toContain("lg:grid-cols-3");
+    expect(grid.className).toContain("flex-wrap");
+    expect(grid.className).toContain("justify-center");
     expect(decorativeBars(card)).toHaveLength(3);
     expect(card.querySelectorAll("div.relative.h-10.w-10")).toHaveLength(0);
   });

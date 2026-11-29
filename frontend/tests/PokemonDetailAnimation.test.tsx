@@ -215,7 +215,7 @@ describe("PokemonDetail: conmutador de animación", () => {
     const frame = document.querySelector(".artwork-grid-frame") as HTMLElement;
     expect(frame).toBeTruthy();
     expect(frame.tagName).toBe("BUTTON");
-    expect(frame.className).toContain("max-w-[360px]");
+    expect(frame.className).toContain("max-w-[432px]");
     expect(frame.getAttribute("aria-label")).toBe(
       "Ampliar la ilustración de charizard"
     );
@@ -223,9 +223,9 @@ describe("PokemonDetail: conmutador de animación", () => {
       getTypeBadge("fire").accent
     );
 
-    // La imagen ocupa 5 columnas y los datos 7 en escritorio.
-    expect(frame.parentElement?.classList.contains("md:col-span-5")).toBe(true);
-    expect(byClassToken("md:col-span-7")).toHaveLength(1);
+    // Imagen y datos comparten 6 columnas cada una en escritorio.
+    expect(frame.parentElement?.classList.contains("md:col-span-6")).toBe(true);
+    expect(byClassToken("md:col-span-6")).toHaveLength(2);
 
     // Componente real de React Bits (GridScan.jsx), con su canvas decorativo.
     const gridScan = frame.querySelector(".grid-scan");
@@ -282,7 +282,7 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
     document.documentElement.lang = "es";
   });
 
-  it("muestra la píldora del número sobre el nombre, la generación/región debajo y los tipos a la derecha", async () => {
+  it("muestra la píldora del número sobre el nombre, la generación/región debajo y los tipos centrados", async () => {
     renderDetail();
 
     await screen.findByAltText("charizard");
@@ -309,14 +309,18 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
     expect(meta?.querySelector('[aria-hidden="true"]')).toBeTruthy();
     expect(title?.compareDocumentPosition(meta!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    // Los badges comparten fila con la identidad, pero se alinean al final.
-    const typesColumn = byClassToken("sm:justify-end")[0];
-    expect(typesColumn).toBeTruthy();
-    expect(typesColumn.parentElement).toBe(title?.parentElement?.parentElement);
-    expect(typesColumn.querySelector('a[href="/type/fire"]')).toBeTruthy();
-    expect(typesColumn.querySelector('a[href="/type/flying"]')).toBeTruthy();
-    for (const badge of typesColumn.querySelectorAll("span.rounded-full")) {
-      expect(badge.classList.contains("text-[10px]")).toBe(true);
+    // Los badges van centrados, debajo de la generación, dentro de la columna de identidad.
+    const typesRow = byClassToken("justify-center").find(
+      (element) =>
+        element.classList.contains("flex-wrap") &&
+        element.querySelector('a[href="/type/fire"]')
+    );
+    expect(typesRow).toBeTruthy();
+    expect(typesRow?.previousElementSibling).toBe(meta);
+    expect(typesRow?.querySelector('a[href="/type/fire"]')).toBeTruthy();
+    expect(typesRow?.querySelector('a[href="/type/flying"]')).toBeTruthy();
+    for (const badge of typesRow!.querySelectorAll("span.rounded-full")) {
+      expect(badge.classList.contains("text-[11px]")).toBe(true);
     }
   });
 
@@ -330,8 +334,8 @@ describe("PokemonDetail: jerarquía del hero y fila de movimientos", () => {
     expect(section.classList.contains("border-t")).toBe(true);
     expect(section.classList.contains("bg-slate-50/70")).toBe(true);
 
-    // La fila es hermana de la cuadrícula, no hija de la columna md:col-span-7.
-    const dataColumn = byClassToken("md:col-span-7")[0];
+    // La fila es hermana de la cuadrícula, no hija de la columna md:col-span-6.
+    const dataColumn = byClassToken("md:col-span-6")[0];
     expect(dataColumn).toBeTruthy();
     expect(dataColumn.contains(section)).toBe(false);
 
