@@ -167,20 +167,31 @@ describe("PokemonDetail: conmutador de animación", () => {
     expect(within(dialog).queryByRole("button", { name: "Ver arte estático" })).toBeNull();
   });
 
-  it("el marco del hero expone artwork-orbit y el acento del primer tipo", async () => {
+  it("el marco del hero usa Grid Scan, el acento del primer tipo y el ancho ampliado", async () => {
     renderDetail();
 
     await screen.findByAltText("charizard");
 
-    const frame = document.querySelector(".artwork-orbit-frame") as HTMLElement;
+    const frame = document.querySelector(".artwork-grid-frame") as HTMLElement;
     expect(frame).toBeTruthy();
+    expect(frame.tagName).toBe("BUTTON");
+    expect(frame.className).toContain("max-w-[720px]");
+    expect(frame.getAttribute("aria-label")).toBe(
+      "Ampliar la ilustración de charizard"
+    );
     expect(frame.style.getPropertyValue("--type-accent")).toBe(
       getTypeBadge("fire").accent
     );
 
-    const orbit = frame.querySelector(".artwork-orbit");
-    expect(orbit).toBeTruthy();
-    expect(orbit?.getAttribute("aria-hidden")).toBe("true");
+    // Componente real de React Bits (GridScan.jsx), con su canvas decorativo.
+    const gridScan = frame.querySelector(".grid-scan");
+    expect(gridScan).toBeTruthy();
+    const canvas = frame.querySelector("canvas.grid-scan-canvas");
+    expect(canvas?.getAttribute("aria-hidden")).toBe("true");
+
+    // El antiguo anillo en órbita ya no forma parte del diseño.
+    expect(document.querySelector(".artwork-orbit-frame")).toBeNull();
+    expect(document.querySelector(".artwork-orbit")).toBeNull();
   });
 });
 
@@ -203,15 +214,37 @@ describe("PokemonDetail: navegación entre Pokémon", () => {
     const nav = await screen.findByRole("navigation", {
       name: "Navegación entre Pokémon",
     });
+
+    // La navegación está en el banner del header, no en la fila de «Volver».
+    const banner = document.querySelector(".bg-gradient-to-r") as HTMLElement;
+    expect(banner).toBeTruthy();
+    expect(nav.parentElement).toBe(banner);
+    const topRow = document.querySelector(
+      ".max-w-ficha > div:first-child"
+    ) as HTMLElement;
+    expect(topRow).toBeTruthy();
+    expect(topRow.querySelector("nav")).toBeNull();
+
     const previous = within(nav).getByRole("link", { name: "Pokémon anterior" });
     const next = within(nav).getByRole("link", { name: "Pokémon siguiente" });
 
     expect(previous.getAttribute("href")).toBe("/pokemon/5");
     expect(next.getAttribute("href")).toBe("/pokemon/7");
+    expect(previous.getAttribute("aria-label")).toBe("Pokémon anterior");
+    expect(next.getAttribute("aria-label")).toBe("Pokémon siguiente");
     expect(previous.getAttribute("aria-disabled")).toBe("false");
     expect(next.getAttribute("aria-disabled")).toBe("false");
     expect(previous.getAttribute("tabindex")).toBeNull();
     expect(next.getAttribute("tabindex")).toBeNull();
+
+    // Solo el SVG decorativo: sin textos visibles «Anterior»/«Siguiente».
+    for (const link of [previous, next]) {
+      expect(link.classList.contains("dex-btn")).toBe(true);
+      expect(link.children).toHaveLength(1);
+      expect(link.querySelector("svg.dex-icon")).toBeTruthy();
+      expect(link.textContent).not.toContain("Anterior");
+      expect(link.textContent).not.toContain("Siguiente");
+    }
   });
 
   it("deshabilita el enlace anterior en #1 y el siguiente en #1025", async () => {
@@ -224,9 +257,14 @@ describe("PokemonDetail: navegación entre Pokémon", () => {
     let previous = within(nav).getByRole("link", { name: "Pokémon anterior" });
     let next = within(nav).getByRole("link", { name: "Pokémon siguiente" });
 
+    expect(previous.getAttribute("href")).toBe("/pokemon/0");
+    expect(next.getAttribute("href")).toBe("/pokemon/2");
+    expect(previous.getAttribute("aria-label")).toBe("Pokémon anterior");
+    expect(next.getAttribute("aria-label")).toBe("Pokémon siguiente");
     expect(previous.getAttribute("aria-disabled")).toBe("true");
     expect(previous.getAttribute("tabindex")).toBe("-1");
     expect(next.getAttribute("aria-disabled")).toBe("false");
+    expect(next.getAttribute("tabindex")).toBeNull();
 
     cleanup();
 
@@ -239,7 +277,12 @@ describe("PokemonDetail: navegación entre Pokémon", () => {
     previous = within(nav).getByRole("link", { name: "Pokémon anterior" });
     next = within(nav).getByRole("link", { name: "Pokémon siguiente" });
 
+    expect(previous.getAttribute("href")).toBe("/pokemon/1024");
+    expect(next.getAttribute("href")).toBe("/pokemon/1026");
+    expect(previous.getAttribute("aria-label")).toBe("Pokémon anterior");
+    expect(next.getAttribute("aria-label")).toBe("Pokémon siguiente");
     expect(previous.getAttribute("aria-disabled")).toBe("false");
+    expect(previous.getAttribute("tabindex")).toBeNull();
     expect(next.getAttribute("aria-disabled")).toBe("true");
     expect(next.getAttribute("tabindex")).toBe("-1");
   });
@@ -256,9 +299,12 @@ describe("PokemonDetail: navegación entre Pokémon", () => {
 
     for (const link of [previous, next]) {
       // El SVG es decorativo: el nombre accesible lo da solo el aria-label.
+      expect(link.children).toHaveLength(1);
       expect(link.querySelector("svg.dex-icon")).toBeTruthy();
       expect(within(link).queryByRole("img")).toBeNull();
       expect(link.getAttribute("aria-label")).toBeTruthy();
+      expect(link.textContent).not.toContain("Previous");
+      expect(link.textContent).not.toContain("Next");
     }
     expect(previous.getAttribute("aria-label")).toBe("Previous Pokémon");
     expect(next.getAttribute("aria-label")).toBe("Next Pokémon");
