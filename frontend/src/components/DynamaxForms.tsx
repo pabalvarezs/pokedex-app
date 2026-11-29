@@ -15,6 +15,7 @@ import {
   type MaxMove,
 } from "../utils/maxMoves";
 import { getTypeBadge, STAT_NAMES } from "../utils/pokemon";
+import { resolveArtwork } from "../utils/artwork";
 import { useLanguage } from "../i18n";
 import SharedTypeBadge from "./TypeBadge";
 import PokemonArtwork from "./PokemonArtwork";
@@ -45,7 +46,8 @@ interface DynamaxFormsProps {
 }
 
 const ETERNAMAX_ID = 10190;
-const ETERNAMAX_ARTWORK = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${ETERNAMAX_ID}.png`;
+/** La forma de jefe no tiene arte propio: dejamos que el resolver busque. */
+const ETERNAMAX_ARTWORK = resolveArtwork({ id: ETERNAMAX_ID });
 
 function gmaxTitle(form: GmaxForm, base: string) {
   return form.variant ? `Gigamax ${base} ${form.variant}` : `Gigamax ${base}`;
@@ -597,7 +599,9 @@ function GmaxSelector({
               <PokemonArtwork
                 id={form.id}
                 name={title}
+                slug={form.name}
                 src={formArtwork(form)}
+                mode="thumbnail"
                 className="h-12 w-12 object-contain transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
               />
             </span>
@@ -675,6 +679,7 @@ function GmaxComparison({
             size="large"
             label={t("Original")}
             name={prettyFormName(base.name)}
+            slug={base.name}
             id={base.id}
             types={base.types}
             artwork={base.artwork}
@@ -684,6 +689,7 @@ function GmaxComparison({
             size="large"
             label={form.variant ? `GIGAMAX ${form.variant}` : "GIGAMAX"}
             name={gmaxTitle(form, localizedName("pokemon", form.baseName, prettyFormName(form.baseName)))}
+            slug={form.name}
             id={form.id}
             types={form.types}
             artwork={formArtwork(form)}
@@ -830,6 +836,7 @@ function GmaxDetail({
           <PokemonArtwork
             id={form.id}
             name={title}
+            slug={form.name}
             src={formArtwork(form)}
             priority
             className="relative z-10 h-[250px] w-full max-w-[320px] object-contain drop-shadow-[0_18px_28px_rgba(190,18,60,0.24)] sm:h-[310px] sm:max-w-[380px] lg:h-[360px] lg:max-w-[420px]"
@@ -1002,6 +1009,7 @@ function RelationCard({
   id,
   name,
   artwork,
+  slug,
   caption,
   tone,
   to,
@@ -1009,6 +1017,7 @@ function RelationCard({
   id: number;
   name: string;
   artwork?: string;
+  slug?: string;
   caption: string;
   tone: "base" | "gmax";
   to?: string;
@@ -1019,7 +1028,7 @@ function RelationCard({
   const content = (
     <>
       <span
-        className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[10px] ${
+        className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[10px] ${
           isGmax
             ? "bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50"
             : "bg-slate-50"
@@ -1028,7 +1037,9 @@ function RelationCard({
         <PokemonArtwork
           id={id}
           name={name}
+          slug={slug}
           src={artwork}
+          mode="thumbnail"
           className={`h-11 w-11 object-contain ${
             to
               ? "transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
@@ -1152,6 +1163,7 @@ function NoGmaxNotice({
             id={base.id}
             name={prettyFormName(base.name)}
             artwork={base.artwork}
+            slug={base.name}
             caption={t("Esta especie · Dinamax")}
             tone="base"
           />
@@ -1170,6 +1182,7 @@ function NoGmaxNotice({
                 key={`${relative.direction}-${relative.id}`}
                 id={relative.id}
                 name={localizedName("pokemon", relative.name, prettyFormName(relative.name))}
+                slug={relative.name}
                 caption={
                   relative.direction === "later"
                     ? t("Su evolución · Gigamax sí")
@@ -1223,7 +1236,8 @@ function EternamaxCard() {
           <PokemonArtwork
             id={ETERNAMAX_ID}
             name="Eternamax"
-            src={ETERNAMAX_ARTWORK}
+            slug="eternamax"
+            src={ETERNAMAX_ARTWORK ?? undefined}
             className="relative z-10 h-[180px] w-full max-w-[220px] object-contain drop-shadow-[0_12px_22px_rgba(126,34,206,0.2)] sm:h-[210px]"
           />
         </div>

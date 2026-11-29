@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Pokemon } from "../services/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isFavorite, addFavorite, removeFavorite } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import TypeBadge from "./TypeBadge";
-import NoImagePlaceholder from "./NoImagePlaceholder";
-import { artworkCandidates } from "../utils/artwork";
+import PokemonArtwork from "./PokemonArtwork";
 import { useLanguage } from "../i18n";
 
 interface Props {
@@ -30,9 +29,6 @@ export default function PokemonCard({ pokemon }: Props) {
     enabled: !!pokemon.id && !!userId,
   });
 
-  const candidates = useMemo(() => artworkCandidates(pokemon), [pokemon]);
-  const imageSignature = candidates.map((candidate) => candidate.url).join("|");
-  const [imageIndex, setImageIndex] = useState(0);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<ActionFeedback>(null);
 
@@ -41,10 +37,6 @@ export default function PokemonCard({ pokemon }: Props) {
     setPending(false);
     setFeedback(null);
   }, [pokemon.id]);
-
-  useEffect(() => {
-    setImageIndex(0);
-  }, [imageSignature]);
 
   // El mensaje de la acción es breve: confirma sin dejar ruido permanente.
   useEffect(() => {
@@ -86,12 +78,6 @@ export default function PokemonCard({ pokemon }: Props) {
     <TypeBadge key={t} type={t} size="xs" showIcon className="shrink-0" />
   ));
 
-  const imageSrc = candidates[imageIndex]?.url ?? null;
-
-  const handleImageError = () => {
-    setImageIndex((current) => current + 1);
-  };
-
   const formattedId = String(pokemon.id).padStart(3, "0");
 
   return (
@@ -109,24 +95,14 @@ export default function PokemonCard({ pokemon }: Props) {
             #{formattedId}
           </span>
 
-          {imageSrc ? (
-            <img
-              src={imageSrc}
-              alt={displayName}
-              className="h-full w-full object-contain drop-shadow-sm transition-transform duration-200 ease-out group-hover:scale-[1.05] motion-reduce:transform-none"
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              onError={handleImageError}
-            />
-          ) : (
-            <NoImagePlaceholder
-              name={displayName}
-              label={`${t("Ilustración no disponible de")} ${displayName}`}
-              className="flex h-full w-full"
-              showCaption
-            />
-          )}
+          <PokemonArtwork
+            id={pokemon.id}
+            name={displayName}
+            slug={pokemon.name}
+            pokemon={pokemon}
+            mode="thumbnail"
+            className="h-full w-full object-contain drop-shadow-sm transition-transform duration-200 ease-out group-hover:scale-[1.05] motion-reduce:transform-none"
+          />
 
           <span
             aria-hidden="true"

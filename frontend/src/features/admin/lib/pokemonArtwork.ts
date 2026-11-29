@@ -1,14 +1,16 @@
-/** URLs de sprites/artwork de PokeAPI reutilizadas por el panel. */
-export function artworkUrl(id: number): string {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
-}
+import { fallbackAvatarUrl } from "../../../utils/artwork";
 
-export function spriteUrl(id: number): string {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
-}
+/**
+ * El panel ya no genera URLs por su cuenta: ambas funciones son alias del
+ * resolvedor centralizado, así que comparten assets locales y respaldos.
+ */
+export {
+  officialArtworkUrl as artworkUrl,
+  pokemonSpriteUrl as spriteUrl,
+} from "../../../utils/artwork";
 
-/** Pikachu como avatar de respaldo cuando la URL guardada falla. */
-export const DEFAULT_POKEMON_AVATAR = spriteUrl(25);
+/** Pikachu animado servido desde `public/`, sin depender de terceros. */
+export const DEFAULT_POKEMON_AVATAR = fallbackAvatarUrl();
 
 export function isUsableImageUrl(value: string | null | undefined): value is string {
   return typeof value === "string" && /^https?:\/\//i.test(value.trim());

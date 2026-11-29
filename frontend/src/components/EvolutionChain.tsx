@@ -165,6 +165,8 @@ function EvolutionCard({ member, isCurrent, types }: EvolutionCardProps) {
         <PokemonArtwork
           id={member.id}
           name={name}
+          slug={member.name}
+          mode="thumbnail"
           priority={isCurrent}
           className="h-[96px] w-[96px] object-contain drop-shadow-md transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transform-none sm:h-[112px] sm:w-[112px]"
         />
@@ -319,10 +321,12 @@ export default function EvolutionChain({ stages, currentId }: EvolutionChainProp
             className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-red-100/50 blur-3xl"
           />
           <div className="relative flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:text-left">
-            <div className="artwork-frame flex h-36 w-36 shrink-0 items-center justify-center rounded-card border border-line-soft p-3 shadow-sm">
+            <div className="artwork-frame relative flex h-36 w-36 shrink-0 items-center justify-center rounded-card border border-line-soft p-3 shadow-sm">
               <PokemonArtwork
                 id={currentId}
                 name={current ? localizedName("pokemon", current.name, prettyName(current.name)) : t("Pokémon")}
+                slug={current?.name}
+                mode="thumbnail"
                 priority
                 className="h-28 w-28 object-contain drop-shadow-md"
               />

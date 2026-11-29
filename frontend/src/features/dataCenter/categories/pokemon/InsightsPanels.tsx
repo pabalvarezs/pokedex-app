@@ -84,11 +84,13 @@ export default function InsightsPanels({
                     <li className="text-xs font-semibold text-ink-500">{t("Sin datos")}</li>
                   ) : (
                     leaders.map((leader) => (
-                      <li key={leader.id} className="flex items-center gap-2">
+                      <li key={leader.id} className="relative flex items-center gap-2">
                         <PokemonArtwork
                           id={leader.id}
                           name={leader.name}
+                          slug={leader.name}
                           src={leader.artwork ?? leader.sprite}
+                          mode="thumbnail"
                           className="h-9 w-9 shrink-0 object-contain"
                         />
                         <Link

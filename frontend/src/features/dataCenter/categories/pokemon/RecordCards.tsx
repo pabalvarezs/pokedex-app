@@ -101,7 +101,9 @@ function RecordCard({
                 <PokemonArtwork
                   id={leader.id}
                   name={leader.name}
+                  slug={leader.name}
                   src={leader.artwork ?? leader.sprite}
+                  mode="thumbnail"
                   className="h-full w-full object-contain drop-shadow-sm"
                   priority
                 />
@@ -161,7 +163,7 @@ function RecordCard({
                 <li
                   key={entry.id}
                   className={cn(
-                    "flex items-center gap-1.5 border-b border-line-soft py-1.5 last:border-b-0",
+                    "relative flex items-center gap-1.5 border-b border-line-soft py-1.5 last:border-b-0",
                     few && "gap-2 py-2"
                   )}
                 >
@@ -171,7 +173,9 @@ function RecordCard({
                   <PokemonArtwork
                     id={entry.id}
                     name={entry.name}
+                    slug={entry.name}
                     src={entry.artwork ?? entry.sprite}
+                    mode="thumbnail"
                     className={cn("h-8 w-8 shrink-0 object-contain", few && "h-12 w-12")}
                   />
                   <div className="min-w-0 flex-1">

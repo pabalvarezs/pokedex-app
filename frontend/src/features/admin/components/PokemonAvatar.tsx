@@ -34,13 +34,15 @@ export default function PokemonAvatar({
 
   return (
     <span
-      className={`grid shrink-0 place-items-center overflow-hidden rounded-full shadow-soft ring-2 ring-white/80 ${CIRCLE[size]} ${className}`}
+      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full shadow-soft ring-2 ring-white/80 ${CIRCLE[size]} ${className}`}
       style={{ backgroundImage: color.gradient }}
     >
       <PokemonArtwork
         id={pokemonId}
         name={name}
+        slug={name}
         src={spriteUrl(pokemonId)}
+        mode="thumbnail"
         className={`${IMAGE[size]} object-contain transition-transform duration-200 ease-out motion-safe:group-hover:scale-110`}
       />
     </span>

@@ -86,7 +86,9 @@ export default function FavoritePokemonCard({
           <PokemonArtwork
             id={favorite.pokemonId}
             name={name}
+            slug={preview?.slug ?? rawName}
             src={preview?.artwork}
+            mode="thumbnail"
             priority={index < 4}
             className="relative z-10 aspect-square w-[64%] max-h-[88%] object-contain drop-shadow-md transition-transform duration-300 ease-out group-hover/card:-rotate-2 group-hover/card:scale-110 motion-reduce:transform-none"
           />

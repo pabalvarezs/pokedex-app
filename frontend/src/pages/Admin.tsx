@@ -22,14 +22,11 @@ import EmptyState from "../features/admin/components/EmptyState";
 import PokeballWatermark from "../features/admin/components/PokeballWatermark";
 import StatCard from "../features/admin/components/StatCard";
 import { useAdminStats } from "../features/admin/hooks/useAdminStats";
+import { spriteUrl } from "../features/admin/lib/pokemonArtwork";
 
 const AnalyticsSection = lazy(
   () => import("../features/admin/components/analytics/AnalyticsSection")
 );
-
-function spriteUrl(id: number) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
-}
 
 export default function Admin() {
   const { user, isAdmin } = useAuth();
@@ -173,11 +170,13 @@ function AdminDashboard() {
           index={2}
         >
           {stats.recentFavorite ? (
-            <div className="mt-1 flex items-center gap-2">
+            <div className="relative mt-1 flex items-center gap-2">
               <PokemonArtwork
                 id={stats.recentFavorite.pokemonId}
                 name={stats.recentFavorite.name}
+                slug={stats.recentFavorite.name}
                 src={spriteUrl(stats.recentFavorite.pokemonId)}
+                mode="thumbnail"
                 className="h-12 w-12 shrink-0 object-contain"
               />
               <p className="min-w-0 truncate text-lg font-extrabold capitalize leading-tight text-ink-900">

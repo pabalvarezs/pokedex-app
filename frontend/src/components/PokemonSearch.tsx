@@ -403,13 +403,15 @@ export default function PokemonSearch() {
                         tabIndex={-1}
                         onMouseEnter={() => setActiveIndex(index)}
                         onClick={() => choose(suggestion)}
-                        className={`flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400 ${
+                        className={`relative flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400 ${
                           isActive ? "bg-red-50" : "hover:bg-slate-50"
                         }`}
                       >
                         <PokemonArtwork
                           id={suggestion.id}
                           name={displayName}
+                          slug={suggestion.name}
+                          mode="thumbnail"
                           className="h-9 w-9 shrink-0 object-contain drop-shadow-sm"
                         />
                         <span className="min-w-0 flex-1">

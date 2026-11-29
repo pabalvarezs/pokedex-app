@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import TypeBadge from "../../../../components/TypeBadge";
+import NoImagePlaceholder from "../../../../components/NoImagePlaceholder";
 import { cn } from "../../../admin/lib/cn";
 import { useLanguage } from "../../../../i18n";
 import { groupLabel, type CatalogMeta } from "../../lib/catalogs";
@@ -22,6 +24,12 @@ export default function CatalogCard({
   location,
 }: Props) {
   const { t } = useLanguage();
+  const [spriteFailed, setSpriteFailed] = useState(false);
+
+  useEffect(() => {
+    setSpriteFailed(false);
+  }, [entry.sprite]);
+
   return (
     <button
       type="button"
@@ -36,7 +44,7 @@ export default function CatalogCard({
       <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-control border border-line-soft bg-slate-50">
         {entry.group === "type" ? (
           <TypeBadge type={entry.name} size="xs" showIcon={false} />
-        ) : entry.sprite ? (
+        ) : entry.sprite && !spriteFailed ? (
           <img
             src={entry.sprite}
             alt=""
@@ -44,8 +52,12 @@ export default function CatalogCard({
             width={40}
             height={40}
             loading="lazy"
+            decoding="async"
             className="h-10 w-10 object-contain"
+            onError={() => setSpriteFailed(true)}
           />
+        ) : entry.sprite ? (
+          <NoImagePlaceholder name={entry.label} className="h-10 w-10" />
         ) : (
           <span className="text-sm font-black text-ink-500" aria-hidden="true">
             #{entry.id}

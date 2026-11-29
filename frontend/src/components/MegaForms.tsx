@@ -103,7 +103,9 @@ function MegaCard({ form, selected, onSelect }: MegaCardProps) {
           <PokemonArtwork
             id={form.id}
             name={title}
+            slug={form.name}
             src={formArtwork(form)}
+            mode="thumbnail"
             className="relative z-10 h-[160px] w-[160px] object-contain drop-shadow-[0_10px_18px_rgba(91,33,182,0.22)] transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transform-none sm:h-[180px] sm:w-[180px]"
           />
         </div>
@@ -380,6 +382,7 @@ export default function MegaForms({ forms, base }: MegaFormsProps) {
                 <FormSummary
                   label={t("Original")}
                   name={prettyFormName(base.name)}
+                  slug={base.name}
                   id={base.id}
                   types={base.types}
                   artwork={base.artwork}
@@ -388,6 +391,7 @@ export default function MegaForms({ forms, base }: MegaFormsProps) {
                 <FormSummary
                   label={selectedForm.variant ? `MEGA ${selectedForm.variant}` : "MEGA"}
                   name={title}
+                  slug={selectedForm.name}
                   id={selectedForm.id}
                   types={selectedForm.types}
                   artwork={megaArtwork}

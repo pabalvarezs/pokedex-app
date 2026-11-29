@@ -130,12 +130,14 @@ export default function FavoriteFormDrawer({
 
         {!favorite && (
           <div className="flex items-center gap-3 rounded-control border border-line bg-white/60 p-3">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-100">
+            <span className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-100">
               {isValidId ? (
                 <PokemonArtwork
                   id={pokemonId}
                   name={name || `${t("Pokémon #")}${pokemonId}`}
+                  slug={name || undefined}
                   src={artworkUrl(pokemonId)}
+                  mode="thumbnail"
                   className="h-12 w-12 object-contain"
                 />
               ) : (

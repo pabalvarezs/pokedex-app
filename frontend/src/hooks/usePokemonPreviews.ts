@@ -10,6 +10,8 @@ import { resolveArtwork } from "../utils/artwork";
 export interface PokemonPreview {
   id: number;
   name: string;
+  /** Slug de PokéAPI, para el GIF animado ligero de las miniaturas. */
+  slug?: string;
   types: string[];
   stats: PokemonStat[];
   artwork?: string;
@@ -31,6 +33,7 @@ function rememberPreview(id: number, pokemon: Awaited<ReturnType<typeof getPokem
   previewCache.set(id, {
     id: pokemon.id,
     name: pokemon.name,
+    slug: pokemon.name,
     types: pokemon.types ?? [],
     stats: pokemon.stats ?? [],
     generation: pokemon.generation ?? undefined,

@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { m } from "framer-motion";
 import { X } from "lucide-react";
 import TypeBadge from "../../../../components/TypeBadge";
+import NoImagePlaceholder from "../../../../components/NoImagePlaceholder";
 import { getApiErrorMessage } from "../../../../services/api";
 import {
   DataCenterError,
@@ -48,6 +50,11 @@ export default function CatalogDetail({
     group,
     id
   );
+  const [spriteFailed, setSpriteFailed] = useState(false);
+
+  useEffect(() => {
+    setSpriteFailed(false);
+  }, [data?.sprite]);
 
   return (
     <m.section
@@ -59,16 +66,20 @@ export default function CatalogDetail({
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {data?.sprite && (
+          {data?.sprite && !spriteFailed ? (
             <img
               src={data.sprite}
               alt=""
               aria-hidden="true"
               width={48}
               height={48}
+              decoding="async"
               className="h-12 w-12 shrink-0 object-contain"
+              onError={() => setSpriteFailed(true)}
             />
-          )}
+          ) : data?.sprite ? (
+            <NoImagePlaceholder name={data.label} className="h-12 w-12 shrink-0" />
+          ) : null}
           <div className="min-w-0">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-red-700">
               {t(groupLabel(meta, group))} · #{String(id).padStart(3, "0")}

@@ -68,12 +68,14 @@ export default function RankingTable({
                   <td className="px-2 py-1.5">
                     <Link
                       to={`/pokemon/${entry.id}`}
-                      className="flex items-center gap-2 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                      className="relative flex items-center gap-2 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                     >
                       <PokemonArtwork
                         id={entry.id}
                         name={entry.name}
+                        slug={entry.name}
                         src={entry.artwork ?? entry.sprite}
+                        mode="thumbnail"
                         className="h-8 w-8 shrink-0 object-contain"
                       />
                       <span className="min-w-0">
