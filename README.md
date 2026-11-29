@@ -258,7 +258,7 @@ El módulo `gmaxVariantLabel` se extrajo a `gmaxLabels.ts` para evitar un ciclo 
 
 `PARADOX_PAIRS` usa los 22 IDs oficiales de las paradojas de Escarlata/Púrpura (incluido el DLC) y se valida contra PokéAPI. Los nombres en español de las paradojas vienen de la API y coinciden con [WikiDex](https://www.wikidex.net/wiki/Pokémon_paradoja); las descripciones y la era se mantienen curadas en `variants.ts`. Al ver una paradoja, su relativo «presente» se resuelve con el par directo, no con el primero que tenga ese original.
 
-Las relaciones del DLC se verifican contra [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Paradox_Pok%C3%A9mon) y la Pokédex oficial: **Electrofuria ↔ Raikou**, **Flamariete ↔ Entei**, **Ferroverdor ↔ Virizion**, **Ferromole ↔ Terrakion** y **Ferrotesta ↔ Cobalion**. Ferropaladín se asocia principalmente con Gardevoir (la descripción menciona también a Gallade).
+Las relaciones del DLC se verifican contra [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Paradox_Pok%C3%A9mon) y la Pokédex oficial: **Electrofuria ↔ Raikou**, **Flamariete ↔ Entei**, **Ferroverdor ↔ Virizion**, **Ferromole ↔ Terrakion** y **Ferrotesta ↔ Cobalion**. Ferropaladín se asocia a **Gardevoir y Gallade** (dos pares con el mismo ID de paradoja), tal como indican Bulbapedia y la Pokédex oficial.
 
 ### Estructura de datos
 

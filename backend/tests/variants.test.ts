@@ -546,6 +546,56 @@ describe("buildParadoxRelatives", () => {
     expect(treads?.description).not.toContain("Colmilargo");
   });
 
+  it("Ferropaladín se asocia a Gardevoir y también a Gallade", () => {
+    expect(PARADOX_PAIRS).toContainEqual([282, 1006]);
+    expect(PARADOX_PAIRS).toContainEqual([475, 1006]);
+
+    const relatives = buildParadoxRelatives(1006);
+    expect(relatives).toHaveLength(2);
+
+    const gardevoir = relatives.find((r) => r.id === 282)!;
+    expect(gardevoir).toBeDefined();
+    expect(gardevoir.name).toBe("gardevoir");
+    expect(gardevoir.displayName).toBe("Gardevoir");
+    expect(gardevoir.era).toBe("present");
+    expect(gardevoir.types).toEqual(["psychic", "fairy"]);
+    expect(gardevoir.description).toBe(
+      "Forma original relacionada con Ferropaladín."
+    );
+
+    const gallade = relatives.find((r) => r.id === 475)!;
+    expect(gallade).toBeDefined();
+    expect(gallade.name).toBe("gallade");
+    expect(gallade.displayName).toBe("Gallade");
+    expect(gallade.era).toBe("present");
+    expect(gallade.types).toEqual(["psychic", "fighting"]);
+    expect(gallade.description).toBe(
+      "Forma original relacionada con Ferropaladín."
+    );
+
+    for (const relative of relatives) {
+      expect(relative.name.startsWith("pokemon-")).toBe(false);
+      expect(relative.types).not.toContain("unknown");
+    }
+  });
+
+  it("Gallade ve a Ferropaladín como relativo (mapa bidireccional)", () => {
+    const relatives = buildParadoxRelatives(475);
+    expect(relatives).toHaveLength(1);
+
+    const ironValiant = relatives.find((r) => r.id === 1006)!;
+    expect(ironValiant).toBeDefined();
+    expect(ironValiant.name).toBe("iron-valiant");
+    expect(ironValiant.displayName).toBe("Ferropaladín");
+    expect(ironValiant.era).toBe("future");
+    expect(ironValiant.types).toEqual(["fairy", "fighting"]);
+    expect(ironValiant.description).toBe(
+      "Pokémon paradoja del futuro relacionado con Gardevoir/Gallade."
+    );
+    expect(ironValiant.name.startsWith("pokemon-")).toBe(false);
+    expect(ironValiant.types).not.toContain("unknown");
+  });
+
   it("devuelve lista vacía para Pokémon sin relación paradoja", () => {
     const relatives = buildParadoxRelatives(1); // Bulbasaur
     expect(relatives).toHaveLength(0);

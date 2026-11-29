@@ -2329,6 +2329,7 @@ export const PARADOX_PAIRS: [number, number][] = [
   [637, 994],    // Volcarona → Ferropolilla (Iron Moth)
   [248, 995],    // Tyranitar → Ferropúas (Iron Thorns)
   [282, 1006],   // Gardevoir → Ferropaladín (Iron Valiant)
+  [475, 1006],   // Gallade → Ferropaladín (Iron Valiant) — Bulbapedia/Pokédex
   [967, 1008],   // Cyclizar → Miraidon
   [640, 1010],   // Virizion → Ferroverdor (Iron Leaves) — DLC
   [638, 1023],   // Cobalion → Ferrotesta (Iron Crown) — DLC
@@ -2456,6 +2457,7 @@ const PRESENT_DAY_ID_TO_SLUG: Record<number, string> = {
   635: "hydreigon",
   248: "tyranitar",
   282: "gardevoir",
+  475: "gallade",
   640: "virizion",
   638: "cobalion",
   639: "terrakion",
@@ -2478,6 +2480,7 @@ const PRESENT_DAY_TYPE_BY_ID: Record<number, string[]> = {
   635: ["dark", "dragon"],
   248: ["rock", "dark"],
   282: ["psychic", "fairy"],
+  475: ["psychic", "fighting"],
   640: ["grass", "fighting"],
   638: ["steel", "fighting"],
   639: ["rock", "fighting"],
