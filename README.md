@@ -161,6 +161,8 @@ La imagen del hero usa `priority` → `loading="eager"`; el resto de imágenes u
 
 **Por qué no usamos otras webs en runtime:** los sprites viven en el repo de [PokeAPI](https://github.com/PokeAPI/sprites) (CC0) y las animaciones son obra de [Smogon/Showdown](https://play.pokemonshowdown.com). WikiDex tiene imágenes bajo *fair use* con URLs que incluyen hash y timestamp de revisión (cambian al actualizarse) y su hosting depende de una sola persona; Pokéos usa una API propia, sufijos `(DLC1)/(DLC2)` y normalización Unicode no determinista. Ninguna de las dos es fiable como fallback automático. Crédito: sprites © Nintendo/Game Freak/Creatures vía PokeAPI; animaciones por Smogon.
 
+**Normalización del tamaño percibido:** los WebP de Escarlata/Púrpura tienen un lienzo fijo (512 px; 256 px en los locales), pero el Pokémon ocupa un porcentaje distinto del cuadrado y además varía entre frames (por ejemplo Charizard iba del 45 % al 71 %). Para uniformarlo sin vendorizar los ~1000 WebP remotos, `backend/scripts/measure-artwork-bounds.mjs` mide la unión de cajas con alpha y genera `frontend/src/data/artworkBounds.json` con `scale`, `translate` y relleno por ID. El hero aplica ese `fit` como `transform` estático; el objetivo es una **mediana de relleno del 80–90 % del lado mayor**, con techo del 92 % para que ningún frame de ataque se corte. La fórmula es `k = clamp(0,80 / rellenoMediano, 1,0, min(1,45, 0,92 / rellenoUnión))`, con centrado de la caja unión. Los 4 assets locales se normalizan de forma definitiva en el script de descarga (`crop → scale=205 → pad=256 → fps=12`), por lo que ya nacen cerca del 80 %. El resto de imágenes del sitio (miniaturas, galería, lightbox, Megas, Dynamax, favoritos) no reciben `fit`.
+
 `frontend/nginx.conf` sirve `public/pokemon/` con caché de un año (incluido `.webp`) y devuelve 404 para rutas de imagen inexistentes, de modo que `onError` pueda avanzar al siguiente candidato en vez de recibir el `index.html` del SPA.
 
 ## Navegación en la ficha
@@ -479,7 +481,7 @@ backend/
   src/data/localizedNames.json # nombres y efectos es/en generados desde PokéAPI
   data/nameOverrides.json  # nombres curados (formas de Koraidon y Miraidon)
   data/artworkOverrides.json # fuente curada de assets locales y animados
-  scripts/                 # generate-localized-names.mjs y download-artwork-overrides.mjs
+  scripts/                 # generate-localized-names.mjs, download-artwork-overrides.mjs y measure-artwork-bounds.mjs
   src/middleware/          # auth por token/rol y manejo de errores
   tests/
 frontend/
@@ -497,6 +499,7 @@ frontend/
   src/features/dataCenter/ # Centro de Datos: secciones Pokémon, Tipos y catálogos
   src/i18n/                # index.tsx, runtime.ts, dictionaries.ts, dictionaryCache.ts, messages/en.* y localizedNames.json
   src/data/artworkOverrides.json # manifiesto generado de assets locales
+  src/data/artworkBounds.json    # escala y centrado medidos por ID para el hero
   src/utils/dynamax.ts     # multiplicador de PS, niveles y restricciones de Dinamax
   src/utils/maxMoves.ts    # Max Moves genéricos y nota de potencia
   src/services/api.ts      # cliente Axios tipado
