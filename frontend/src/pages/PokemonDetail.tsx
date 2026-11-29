@@ -16,7 +16,12 @@ import type { SpriteItem } from "../components/SpriteLightbox";
 import PokemonArtwork from "../components/PokemonArtwork";
 import GridScan from "../components/GridScan";
 import { useReducedMotionSafe } from "../hooks/useReducedMotionSafe";
-import { artworkCandidates, hasAnimation, resolveArtwork } from "../utils/artwork";
+import {
+  artworkCandidates,
+  artworkFit,
+  hasAnimation,
+  resolveArtwork,
+} from "../utils/artwork";
 import VariantsAndForms from "../components/VariantsAndForms";
 import {
   DexNextIcon,
@@ -328,7 +333,7 @@ export default function PokemonDetail() {
               disabled={allSprites.length === 0}
               title={t("Haz clic para ver en pantalla completa")}
               aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
-              className={`artwork-frame artwork-grid-frame group relative mx-auto flex aspect-square w-full max-w-[432px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-10 ${
+              className={`artwork-frame artwork-grid-frame group relative mx-auto flex aspect-square w-full max-w-[432px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-3 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-4 ${
                 allSprites.length > 0
                   ? "cursor-pointer hover:border-slate-300"
                   : "cursor-default"
@@ -370,6 +375,7 @@ export default function PokemonDetail() {
                 mode="hero"
                 animate={animateArtwork}
                 shiny={showShiny}
+                fit={artworkFit(data.id, showShiny)}
                 priority
                 className="relative z-10 max-h-full max-w-full object-contain drop-shadow-lg"
                 onLoaded={() => setHeroArtworkReady(true)}

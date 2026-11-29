@@ -1,5 +1,6 @@
 import type { Pokemon } from "../services/api";
 import artworkOverridesData from "../data/artworkOverrides.json";
+import artworkBoundsData from "../data/artworkBounds.json";
 
 interface ArtworkOverride {
   id: number;
@@ -233,4 +234,27 @@ export function resolveArtwork(
   options: ArtworkOptions = {}
 ): string | null {
   return artworkCandidates(pokemon, options)[0]?.url ?? null;
+}
+
+/**
+ * Encuadre medido sobre el WebP de Escarlata/Púrpura para que el dibujo ocupe
+ * de forma consistente el área útil de la tarjeta del hero.
+ */
+export interface ArtworkFit {
+  scale: number;
+  tx: number;
+  ty: number;
+  unionFill: number;
+  medianFill: number;
+}
+
+type ArtworkBoundsEntry = Partial<Record<"normal" | "shiny", ArtworkFit>>;
+const artworkBounds = artworkBoundsData.entries as Record<
+  string,
+  ArtworkBoundsEntry | undefined
+>;
+
+/** Ajuste de escala y desplazamiento para un ID, o `null` si no hay medida. */
+export function artworkFit(id: number, shiny = false): ArtworkFit | null {
+  return artworkBounds[String(id)]?.[shiny ? "shiny" : "normal"] ?? null;
 }

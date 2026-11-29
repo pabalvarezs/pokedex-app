@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n";
 import {
   artworkCandidates,
+  type ArtworkFit,
   type ArtworkOptions,
   type ArtworkPokemon,
 } from "../utils/artwork";
@@ -26,6 +27,8 @@ interface PokemonArtworkProps extends ArtworkOptions {
   onLoaded?: () => void;
   /** Avisa de cada cambio de estado: `true` al empezar, `false` al estar listo. */
   onLoadingChange?: (loading: boolean) => void;
+  /** Encuadre medido del WebP; solo se aplica cuando se pasa explícitamente. */
+  fit?: ArtworkFit | null;
 }
 
 /**
@@ -48,6 +51,7 @@ export default function PokemonArtwork({
   shiny = false,
   onLoaded,
   onLoadingChange,
+  fit,
 }: PokemonArtworkProps) {
   const { t, language } = useLanguage();
 
@@ -173,6 +177,14 @@ export default function PokemonArtwork({
         className={`transition-opacity duration-300 motion-reduce:transition-none ${
           loaded ? "opacity-100" : "opacity-0"
         } ${className}`}
+        style={
+          fit
+            ? {
+                transform: `translate(${fit.tx}%, ${fit.ty}%) scale(${fit.scale})`,
+                transformOrigin: "center",
+              }
+            : undefined
+        }
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         draggable={false}
