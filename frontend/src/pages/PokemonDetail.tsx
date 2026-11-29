@@ -25,7 +25,7 @@ import {
 import { getTypeBadge, STAT_NAMES, GENERATIONS } from "../utils/pokemon";
 import TypeBadge from "../components/TypeBadge";
 import AbilityChip from "../components/AbilityChip";
-import MoveChip from "../components/MoveChip";
+import MovesPanel from "../components/MovesPanel";
 
 export default function PokemonDetail() {
   const { id, name } = useParams();
@@ -577,15 +577,11 @@ export default function PokemonDetail() {
             <h3 className="mb-3 text-section font-bold uppercase tracking-wider text-ink-500">
               {t("Movimientos destacados")}
             </h3>
-            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin] max-[420px]:flex-wrap max-[420px]:overflow-x-visible">
-              {data.moves.map((m, index) => (
-                <MoveChip
-                  key={`${m}-${index}`}
-                  name={m}
-                  slug={data.moveSlugs?.[index]}
-                />
-              ))}
-            </div>
+            <MovesPanel
+              moves={data.moves}
+              moveSlugs={data.moveSlugs}
+              types={data.types}
+            />
           </div>
         )}
 
