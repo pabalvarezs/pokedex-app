@@ -12,7 +12,8 @@ import MegaForms from "../components/MegaForms";
 import DynamaxForms from "../components/DynamaxForms";
 import SpriteLightbox from "../components/SpriteLightbox";
 import type { SpriteItem } from "../components/SpriteLightbox";
-import NoImagePlaceholder from "../components/NoImagePlaceholder";
+import PokemonArtwork from "../components/PokemonArtwork";
+import { useReducedMotionSafe } from "../hooks/useReducedMotionSafe";
 import { artworkCandidates, resolveArtwork } from "../utils/artwork";
 import VariantsAndForms from "../components/VariantsAndForms";
 import { STAT_NAMES, GENERATIONS } from "../utils/pokemon";
@@ -27,6 +28,10 @@ export default function PokemonDetail() {
   const pokemonId = id ? Number(id) : undefined;
   const [showShiny, setShowShiny] = useState(false);
   const [isPlayingCry, setIsPlayingCry] = useState(false);
+  const reduceMotion = useReducedMotionSafe();
+
+  // La animación es bajo demanda: el hero y el lightbox comparten este estado.
+  const [animateArtwork, setAnimateArtwork] = useState(false);
 
   // Estado del Modal de Sprites
   const [modalOpen, setModalOpen] = useState(false);
@@ -42,25 +47,27 @@ export default function PokemonDetail() {
   // petición tarda más, el skeleton desaparece en cuanto llegan los datos.
   const showingSkeleton = useMinimumLoading(isLoading);
 
-  // El hero recorre los candidatos centralizados: si una URL falla (por
-  // ejemplo el artwork por ID de una forma nueva) pasa a la siguiente.
-  const heroCandidates = useMemo(
-    () =>
-      data
-        ? artworkCandidates(
-            // Una ficha sin objeto `sprites` no debe inventar URLs por ID.
-            { ...data, sprites: data.sprites ?? {} },
-            { shiny: showShiny }
-          )
-        : [],
-    [data, showShiny]
+  // Una ficha sin objeto `sprites` no debe inventar URLs por ID.
+  const heroPokemon = useMemo(
+    () => (data ? { ...data, sprites: data.sprites ?? {} } : null),
+    [data]
   );
-  const heroSignature = heroCandidates.map((candidate) => candidate.url).join("|");
-  const [heroIndex, setHeroIndex] = useState(0);
+  // Las miniaturas fuerzan su vista concreta y el resolvedor solo aporta
+  // respaldos; por eso viaja un objeto sin `sprites`.
+  const galleryPokemon = useMemo(
+    () => ({ id: data?.id ?? 0, name: data?.name ?? "", sprites: {} }),
+    [data?.id, data?.name]
+  );
+
+  // Siempre arranca en estático; con movimiento reducido no se activa solo,
+  // aunque el botón sigue disponible para pedirlo explícitamente.
+  useEffect(() => {
+    setAnimateArtwork(false);
+  }, [pokemonId, name]);
 
   useEffect(() => {
-    setHeroIndex(0);
-  }, [heroSignature]);
+    if (reduceMotion) setAnimateArtwork(false);
+  }, [reduceMotion]);
 
   const playCry = (url?: string) => {
     if (!url) return;
@@ -142,6 +149,9 @@ export default function PokemonDetail() {
   if (baseFormArt) {
     allSprites.push({ key: "base_form", label: t("Arte de la forma base"), url: baseFormArt.url });
   }
+  // El lightbox necesita la ficha completa para seguir probando candidatos
+  // cuando una de estas vistas concretas falla.
+  for (const sprite of allSprites) sprite.pokemon = heroPokemon ?? undefined;
 
   const openSpriteModal = (sprite?: SpriteItem) => {
     // Si se abre desde la ilustración principal, arrancamos con el arte
@@ -162,8 +172,6 @@ export default function PokemonDetail() {
     setSelectedSprite(sprite || fallback);
     setModalOpen(true);
   };
-
-  const heroCandidate = heroCandidates[heroIndex];
 
   const totalStats = (data.stats ?? []).reduce((acc, s) => acc + s.base_stat, 0);
 
@@ -255,28 +263,22 @@ export default function PokemonDetail() {
                   : "cursor-default"
               }`}
             >
-              {heroCandidate ? (
-                <>
-                  <img
-                    key={heroCandidate.url}
-                    src={heroCandidate.url}
-                    alt={data.name}
-                    className="max-h-full max-w-full animate-fade-up object-contain drop-shadow-lg transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:animate-none"
-                    onError={() => setHeroIndex((current) => current + 1)}
-                  />
-                  {heroCandidate.isBaseForm && (
-                    <span className="absolute bottom-3 left-3 z-10 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-ink-600 shadow-sm backdrop-blur-sm">
-                      {t("Arte de la forma base")}
-                    </span>
-                  )}
-                  {allSprites.length > 0 && (
-                    <span className="pointer-events-none absolute bottom-3 right-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
-                      🔍 {t("Ver en grande")}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <NoImagePlaceholder name={data.name} className="h-1/2 w-1/2" />
+              <PokemonArtwork
+                id={data.id}
+                name={data.name}
+                slug={data.name}
+                pokemon={heroPokemon ?? undefined}
+                speciesId={data.speciesId}
+                mode="hero"
+                animate={animateArtwork}
+                shiny={showShiny}
+                priority
+                className="relative max-h-full max-w-full object-contain drop-shadow-lg"
+              />
+              {allSprites.length > 0 && (
+                <span className="pointer-events-none absolute bottom-3 right-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100 motion-reduce:transition-none">
+                  🔍 {t("Ver en grande")}
+                </span>
               )}
             </button>
 
@@ -293,6 +295,25 @@ export default function PokemonDetail() {
               >
                 <span>✨</span>
                 <span>{showShiny ? t("Versión normal") : t("Ver variocolor (shiny)")}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAnimateArtwork((current) => !current)}
+                aria-pressed={animateArtwork}
+                title={
+                  animateArtwork
+                    ? t("Volver al arte estático, más ligero")
+                    : t("Carga la animación completa solo cuando la pides")
+                }
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-xs font-bold transition ${
+                  animateArtwork
+                    ? "border-red-300 bg-red-100 text-red-900 shadow-sm"
+                    : "border-line bg-slate-100 text-ink-700 hover:bg-slate-200"
+                }`}
+              >
+                <span aria-hidden="true">{animateArtwork ? "🖼️" : "🎬"}</span>
+                <span>{animateArtwork ? t("Ver arte estático") : t("Ver animación")}</span>
               </button>
 
               {data.cries?.latest && (
@@ -335,13 +356,17 @@ export default function PokemonDetail() {
                     type="button"
                     key={sprite.key}
                     onClick={() => openSpriteModal(sprite)}
-                    className="group rounded-control border border-line bg-slate-50 p-1 text-center transition hover:border-red-300 hover:bg-red-50"
+                    title={`${t("Clic para ver")} ${sprite.label}`}
+                    className="group relative rounded-control border border-line bg-slate-50 p-1 text-center transition hover:border-red-300 hover:bg-red-50"
                   >
-                    <img
+                    <PokemonArtwork
+                      id={data.id}
+                      name={`${data.name} — ${sprite.label}`}
+                      slug={data.name}
                       src={sprite.url}
-                      alt={sprite.label}
-                      className="h-14 w-14 object-contain transition group-hover:scale-110"
-                      title={`${t("Clic para ver")} ${sprite.label}`}
+                      pokemon={galleryPokemon}
+                      mode="lightbox"
+                      className="h-14 w-14 object-contain transition group-hover:scale-110 motion-reduce:transform-none motion-reduce:transition-none"
                     />
                     <span className="block max-w-[60px] truncate text-[10px] font-semibold text-ink-500 group-hover:text-red-600">
                       {sprite.label}
@@ -538,6 +563,9 @@ export default function PokemonDetail() {
         selected={selectedSprite}
         onSelect={setSelectedSprite}
         onClose={() => setModalOpen(false)}
+        animate={animateArtwork}
+        shiny={showShiny}
+        onAnimateChange={setAnimateArtwork}
       />
     </div>
   );

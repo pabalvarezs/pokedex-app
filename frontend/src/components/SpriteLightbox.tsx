@@ -1,15 +1,19 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { PokeballIcon } from "./favorites/icons";
 import NoImagePlaceholder from "./NoImagePlaceholder";
+import PokemonArtwork from "./PokemonArtwork";
 import { X } from "lucide-react";
 import { useLanguage } from "../i18n";
+import { artworkCandidates, type ArtworkPokemon } from "../utils/artwork";
 
 export interface SpriteItem {
   key: string;
   label: string;
   url: string;
+  /** Ficha completa: permite resolver respaldos si esta vista falla. */
+  pokemon?: ArtworkPokemon;
 }
 
 interface SpriteLightboxProps {
@@ -20,6 +24,10 @@ interface SpriteLightboxProps {
   selected: SpriteItem | null;
   onSelect: (sprite: SpriteItem) => void;
   onClose: () => void;
+  /** Lo fija la ficha para que hero, galería y lightbox vayan juntos. */
+  animate?: boolean;
+  shiny?: boolean;
+  onAnimateChange?: (animate: boolean) => void;
 }
 
 /**
@@ -43,6 +51,9 @@ export default function SpriteLightbox({
   selected,
   onSelect,
   onClose,
+  animate = false,
+  shiny = false,
+  onAnimateChange,
 }: SpriteLightboxProps) {
   const { t } = useLanguage();
   // Mantiene el modal montado durante la animación de cierre.
@@ -55,6 +66,37 @@ export default function SpriteLightbox({
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const previouslyFocused = useRef<HTMLElement | null>(null);
+  const numericId = Number(pokemonId) || 0;
+
+  // La vista elegida va primero; el resolver aporta el resto de candidatos
+  // (modo lightbox) para no quedarnos solo con el aviso de error.
+  const fallbackUrls = useMemo(() => {
+    if (!selected) return [];
+    const base: ArtworkPokemon = {
+      ...(selected.pokemon ?? {}),
+      id: selected.pokemon?.id ?? numericId,
+      name: selected.pokemon?.name ?? pokemonName,
+      slug: selected.pokemon?.slug ?? selected.pokemon?.name ?? pokemonName,
+      providedArtwork: selected.url,
+    };
+    const resolved = artworkCandidates(base, { mode: "lightbox", animate, shiny });
+    return [
+      selected.url,
+      ...resolved.map((candidate) => candidate.url).filter((url) => url !== selected.url),
+    ];
+  }, [selected, numericId, pokemonName, animate, shiny]);
+
+  // Las miniaturas fuerzan su URL concreta: sin `sprites`, el resolvedor
+  // Prioriza el `src` de cada vista antes que el arte oficial de la especie.
+  const thumbPokemon = useMemo<ArtworkPokemon>(
+    () => ({ id: numericId, name: pokemonName, sprites: {} }),
+    [numericId, pokemonName]
+  );
+
+  const [fallbackIndex, setFallbackIndex] = useState(0);
+  const activeUrl = selected
+    ? fallbackUrls[fallbackIndex] ?? selected.url
+    : "";
 
   // Apertura / cierre con transición
   useEffect(() => {
@@ -141,11 +183,16 @@ export default function SpriteLightbox({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, selected, sprites, onClose, onSelect]);
 
-  // Al cambiar de vista se muestra el indicador de carga hasta que la nueva
-  // imagen termina de descargarse (evita saltos de diseño).
+  // Al cambiar de vista (o de animación) se vuelve al candidato principal.
+  useEffect(() => {
+    setFallbackIndex(0);
+  }, [selected?.url, animate, shiny]);
+
+  // Se muestra el indicador de carga hasta que la nueva imagen termina de
+  // descargarse (evita saltos de diseño).
   useEffect(() => {
     setImageState("loading");
-  }, [selected?.url]);
+  }, [selected?.url, fallbackIndex]);
 
   const handleBackdropMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) onClose();
@@ -153,7 +200,8 @@ export default function SpriteLightbox({
 
   if (!mounted || !selected) return null;
 
-  const isPixelSprite = PIXEL_SPRITE_KEYS.has(selected.key);
+  // Un respaldo ya no es el sprite pixelado original: deja de pixelarse.
+  const isPixelSprite = fallbackIndex === 0 && PIXEL_SPRITE_KEYS.has(selected.key);
 
   return createPortal(
     <div
@@ -224,13 +272,19 @@ export default function SpriteLightbox({
         <div className="artwork-frame relative min-h-0 flex-1 overflow-hidden">
           <div className="absolute inset-0 p-2 sm:p-5">
             <img
-              key={selected.url}
-              src={selected.url}
+              key={activeUrl}
+              src={activeUrl}
               alt={`${pokemonName} — ${selected.label}`}
               draggable={false}
               decoding="async"
               onLoad={() => setImageState("ready")}
-              onError={() => setImageState("error")}
+              onError={() => {
+                if (fallbackIndex < fallbackUrls.length - 1) {
+                  setFallbackIndex((current) => current + 1);
+                } else {
+                  setImageState("error");
+                }
+              }}
               style={{
                 imageRendering: isPixelSprite ? "pixelated" : "auto",
               }}
@@ -275,9 +329,22 @@ export default function SpriteLightbox({
         {/* Selector de vistas alternativas */}
         <div className="glass-surface shrink-0 border-t border-line-soft px-3 py-2.5 sm:px-6 sm:py-3">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">
-              {t("Cambiar vista")}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">
+                {t("Cambiar vista")}
+              </p>
+              {onAnimateChange && (
+                <button
+                  type="button"
+                  onClick={() => onAnimateChange(!animate)}
+                  aria-pressed={animate}
+                  className="focus-accent inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-0.5 text-[11px] font-bold text-ink-700 transition hover:border-red-300 hover:text-red-700"
+                >
+                  <span aria-hidden="true">{animate ? "🖼️" : "🎬"}</span>
+                  {animate ? t("Ver arte estático") : t("Ver animación")}
+                </button>
+              )}
+            </div>
             <p className="hidden text-[11px] font-medium text-ink-500/80 sm:block">
               {t("Usá ← → para navegar")}
             </p>
@@ -294,15 +361,19 @@ export default function SpriteLightbox({
                   onClick={() => onSelect(sprite)}
                   aria-pressed={isActive}
                   title={sprite.label}
-                  className={`group flex w-[72px] shrink-0 snap-start flex-col items-center gap-1 rounded-control border p-1.5 text-center transition motion-reduce:transform-none sm:w-[88px] ${
+                  className={`group relative flex w-[72px] shrink-0 snap-start flex-col items-center gap-1 rounded-control border p-1.5 text-center transition motion-reduce:transform-none sm:w-[88px] ${
                     isActive
                       ? "border-red-500 bg-gradient-to-b from-red-50 to-amber-50 shadow-soft ring-2 ring-red-400/60"
                       : "border-line bg-slate-50 hover:border-red-200 hover:bg-red-50/70"
                   }`}
                 >
-                  <img
+                  <PokemonArtwork
+                    id={numericId}
+                    name={`${pokemonName} — ${sprite.label}`}
+                    slug={sprite.pokemon?.slug ?? sprite.pokemon?.name}
                     src={sprite.url}
-                    alt=""
+                    pokemon={thumbPokemon}
+                    mode="lightbox"
                     className="h-12 w-12 object-contain sm:h-14 sm:w-14"
                   />
                   <span
