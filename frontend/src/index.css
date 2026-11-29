@@ -408,3 +408,12 @@
     animation: none;
   }
 }
+
+/* Título protagonista de la ficha. Escala propia (≈36 px en móvil, 42–52 px
+   en escritorio) para no alterar `text-display` del resto del sitio. */
+.detail-hero-title {
+  font-size: clamp(2.25rem, 5.2vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 12px rgba(127, 29, 29, 0.28);
+}

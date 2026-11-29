@@ -270,35 +270,36 @@ export default function PokemonDetail() {
             className="pointer-events-none absolute -bottom-32 right-24 h-64 w-64 rounded-full bg-white/10 blur-3xl"
           />
 
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-white ring-1 ring-inset ring-white/25 backdrop-blur-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-white/90" aria-hidden="true" />
-                {t("Pokédex")} #{formattedId}
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+            {/* Zona de identidad: número, nombre y metadatos jerárquicos */}
+            <div className="min-w-0 flex-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white/95 ring-1 ring-inset ring-white/30 backdrop-blur-sm">
+                <span className="text-[10px] font-medium uppercase tracking-wider text-white/75">
+                  {t("Pokédex")}
+                </span>{" "}
+                <span className="font-bold tabular-nums">#{formattedId}</span>
               </span>
-              <h1 className="mt-3 break-words text-display font-extrabold capitalize">
+              <h1 className="detail-hero-title mt-2 break-words text-balance font-extrabold capitalize text-white">
                 {data.name}
               </h1>
               {genInfo && (
-                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta font-medium text-white/90">
+                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-section font-medium text-white/85">
                   <span>{genInfo.name}</span>
-                  <span className="text-white/50" aria-hidden="true">
-                    •
-                  </span>
+                  <span className="h-1 w-1 rounded-full bg-white/45" aria-hidden="true" />
                   <span>{t("Región de")} {genInfo.region}</span>
                 </p>
               )}
             </div>
 
-            {/* Badges de Tipos */}
-            <div className="flex flex-wrap gap-2 sm:justify-end sm:pb-1">
-              {(data.types ?? []).map((t) => (
+            {/* Zona de tipos: extremo derecho en escritorio, bajo los metadatos en móvil */}
+            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+              {(data.types ?? []).map((type) => (
                 <Link
-                  key={t}
-                  to={`/type/${t}`}
-                  className="inline-flex rounded-full transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                  key={type}
+                  to={`/type/${type}`}
+                  className="inline-flex items-center rounded-full transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
-                  <TypeBadge type={t} size="md" />
+                  <TypeBadge type={type} size="sm" />
                 </Link>
               ))}
             </div>
@@ -308,14 +309,14 @@ export default function PokemonDetail() {
         {/* Cuerpo de la tarjeta */}
         <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 md:grid-cols-12 lg:gap-10 lg:p-10">
           {/* Columna izquierda: imagen con Grid Scan */}
-          <div className="flex flex-col md:col-span-7">
+          <div className="flex flex-col md:col-span-5">
             <button
               type="button"
               onClick={() => openSpriteModal()}
               disabled={allSprites.length === 0}
               title={t("Haz clic para ver en pantalla completa")}
               aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
-              className={`artwork-frame artwork-grid-frame group relative mx-auto flex aspect-square w-full max-w-[720px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-10 ${
+              className={`artwork-frame artwork-grid-frame group relative mx-auto flex aspect-square w-full max-w-[360px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-6 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-10 ${
                 allSprites.length > 0
                   ? "cursor-pointer hover:border-slate-300"
                   : "cursor-default"
@@ -330,8 +331,8 @@ export default function PokemonDetail() {
               <GridScan
                 className="absolute inset-0"
                 style={{ position: "absolute", inset: 0 }}
-                linesColor={heroAccent}
-                scanColor={primaryType.badge}
+                linesColor="#DC0A2D"
+                scanColor="#F59E0B"
                 lightMode
                 interactive={false}
                 autoScan
@@ -459,7 +460,7 @@ export default function PokemonDetail() {
           </div>
 
           {/* Columna Derecha: Descripción, Datos, Estadísticas y Habilidades */}
-          <div className="flex flex-col gap-6 md:col-span-5">
+          <div className="flex flex-col gap-6 md:col-span-7">
             {/* Descripción oficial en español */}
             {data.description && (
               <div className="rounded-card border border-amber-200/80 bg-amber-50/70 p-6 shadow-sm">
@@ -567,26 +568,26 @@ export default function PokemonDetail() {
                 </div>
               </div>
             )}
-
-            {/* Movimientos Destacados en Español */}
-            {data.moves && data.moves.length > 0 && (
-              <div>
-                <h3 className="mb-2 text-section font-bold uppercase tracking-wider text-ink-500">
-                  {t("Movimientos destacados")}
-                </h3>
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 scrollbar-thin">
-                  {data.moves.map((m, index) => (
-                    <MoveChip
-                      key={`${m}-${index}`}
-                      name={m}
-                      slug={data.moveSlugs?.[index]}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
+
+        {/* Movimientos destacados: fila completa bajo la cuadrícula de dos columnas */}
+        {data.moves && data.moves.length > 0 && (
+          <div className="border-t border-line-soft bg-slate-50/70 p-6 sm:p-8">
+            <h3 className="mb-3 text-section font-bold uppercase tracking-wider text-ink-500">
+              {t("Movimientos destacados")}
+            </h3>
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin] max-[420px]:flex-wrap max-[420px]:overflow-x-visible">
+              {data.moves.map((m, index) => (
+                <MoveChip
+                  key={`${m}-${index}`}
+                  name={m}
+                  slug={data.moveSlugs?.[index]}
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Cadena evolutiva: ocupa todo el ancho de la ficha */}
         {data.evolutionChain && data.evolutionChain.length > 0 && (

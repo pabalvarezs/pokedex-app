@@ -29,15 +29,15 @@ export default function PokemonDetailSkeleton() {
             aria-hidden="true"
             className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 text-white/15 motion-safe:animate-pokemon-idle"
           />
-          <div className="relative flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="skeleton h-6 w-36 rounded-full bg-white/25" />
-              <div className="skeleton mt-4 h-10 w-56 rounded-control bg-white/25" />
-              <div className="skeleton mt-3 h-4 w-40 rounded-full bg-white/25" />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+            <div className="min-w-0 flex-1">
+              <div className="skeleton h-6 w-28 rounded-full bg-white/25" />
+              <div className="skeleton mt-2 h-12 w-64 max-w-full rounded-control bg-white/25 sm:h-14" />
+              <div className="skeleton mt-3 h-4 w-44 rounded-full bg-white/25" />
             </div>
-            <div className="flex gap-2">
-              <div className="skeleton h-9 w-24 rounded-full bg-white/25" />
-              <div className="skeleton h-9 w-20 rounded-full bg-white/25" />
+            <div className="flex shrink-0 items-center gap-2">
+              <div className="skeleton h-6 w-20 rounded-full bg-white/25" />
+              <div className="skeleton h-6 w-16 rounded-full bg-white/25" />
             </div>
           </div>
           <p className="relative mt-5 text-sm font-bold text-white/95">
@@ -50,8 +50,8 @@ export default function PokemonDetailSkeleton() {
 
         {/* Cuerpo: retrato a la izquierda, datos a la derecha */}
         <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 md:grid-cols-12 lg:gap-10 lg:p-10">
-          <div className="flex flex-col md:col-span-7">
-            <div className="skeleton mx-auto aspect-square w-full max-w-[720px] rounded-card" />
+          <div className="flex flex-col md:col-span-5">
+            <div className="skeleton mx-auto aspect-square w-full max-w-[360px] rounded-card" />
             <div className="mt-6 flex gap-2">
               <div className="skeleton h-11 flex-1 rounded-control" />
               <div className="skeleton h-11 w-28 rounded-control" />
@@ -63,7 +63,7 @@ export default function PokemonDetailSkeleton() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-6 md:col-span-5">
+          <div className="flex flex-col gap-6 md:col-span-7">
             <div className="skeleton h-32 rounded-card" />
             <div className="skeleton h-24 rounded-card" />
             <div>
@@ -79,6 +79,16 @@ export default function PokemonDetailSkeleton() {
               </div>
             </div>
             <div className="skeleton h-16 rounded-card" />
+          </div>
+        </div>
+
+        {/* Fila completa de movimientos, fuera de la cuadrícula */}
+        <div className="border-t border-line-soft bg-slate-50/70 p-6 sm:p-8">
+          <div className="skeleton mb-3 h-5 w-48 rounded-control" />
+          <div className="flex gap-1.5 overflow-hidden">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((item) => (
+              <div key={item} className="skeleton h-6 w-20 shrink-0 rounded-lg" />
+            ))}
           </div>
         </div>
       </div>
