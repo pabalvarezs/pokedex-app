@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getPokemon, type PokemonStat } from "../services/api";
+import { resolveArtwork } from "../utils/artwork";
 
 /**
  * Resumen liviano de un Pokémon que ya viene en la ficha (tipos y stats).
@@ -9,6 +10,8 @@ import { getPokemon, type PokemonStat } from "../services/api";
 export interface PokemonPreview {
   id: number;
   name: string;
+  /** Slug de PokéAPI, para el GIF animado ligero de las miniaturas. */
+  slug?: string;
   types: string[];
   stats: PokemonStat[];
   artwork?: string;
@@ -30,12 +33,11 @@ function rememberPreview(id: number, pokemon: Awaited<ReturnType<typeof getPokem
   previewCache.set(id, {
     id: pokemon.id,
     name: pokemon.name,
+    slug: pokemon.name,
     types: pokemon.types ?? [],
     stats: pokemon.stats ?? [],
     generation: pokemon.generation ?? undefined,
-    artwork:
-      pokemon.sprites?.other?.["official-artwork"]?.front_default ??
-      pokemon.sprites?.front_default,
+    artwork: resolveArtwork(pokemon) ?? undefined,
   });
   previewFailed.delete(id);
 }

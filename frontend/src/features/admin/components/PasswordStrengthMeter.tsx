@@ -1,4 +1,5 @@
 import { getPasswordStrength } from "../lib/passwordStrength";
+import { useLanguage } from "../../../i18n";
 
 interface Props {
   password: string;
@@ -7,6 +8,7 @@ interface Props {
 /** Medidor visual de 4 segmentos; no reemplaza la validación del backend. */
 export default function PasswordStrengthMeter({ password }: Props) {
   const strength = getPasswordStrength(password);
+  const { t } = useLanguage();
 
   return (
     <div aria-live="polite">
@@ -21,8 +23,8 @@ export default function PasswordStrengthMeter({ password }: Props) {
         ))}
       </div>
       <p className="mt-1 text-[11px] font-semibold text-ink-500">
-        Seguridad: <span className="text-ink-700">{strength.label}</span>
-        <span className="font-normal"> · la contraseña necesita al menos 6 caracteres</span>
+        {t("Seguridad:")} <span className="text-ink-700">{strength.label}</span>
+        <span className="font-normal">{t(" · la contraseña necesita al menos 6 caracteres")}</span>
       </p>
     </div>
   );

@@ -137,11 +137,21 @@
 }
 
 @layer components {
-  /* Marco de la ilustración principal: fondo gris azulado muy claro */
+  /* Marco circular del hero: fondo claro que se disuelve antes del borde, sin
+     ningún trazo propio. Los anillos de MagicRings (theme="light", tinta sobre
+     lienzo transparente) aportan todo el encuadre y comparten centro con el
+     Pokémon, gracias al contenedor cuadrado. */
   .artwork-frame {
-    background:
-      radial-gradient(circle at 50% 36%, #ffffff 0%, #f8fafc 48%, #eef2f7 100%);
+    background: radial-gradient(
+      circle closest-side at 50% 50%,
+      #ffffff 0%,
+      rgba(255, 255, 255, 0.92) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
   }
+
+  /* El lienzo de MagicRings se monta con absolute inset-0 dentro de este marco;
+     es decorativo y no intercepta el clic del botón. */
 
   /* Cuadrícula del catálogo: 2 columnas en móvil y autoajuste desde tablet */
   .pokemon-grid {
@@ -324,6 +334,80 @@
     }
   }
 
+  /* Navegación entre especies del banner: botón sin caja (sin borde, radio ni
+     fondo); solo se ve el SVG y su animación. El tamaño del SVG se fija aquí
+     para que los iconos dex conserven su trazo. */
+  .dex-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 92px;
+    height: 92px;
+    cursor: pointer;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dex-btn svg {
+    width: 72px;
+    height: 72px;
+    overflow: visible;
+    transition: filter 220ms ease;
+  }
+
+  .dex-btn:hover {
+    transform: scale(1.06);
+  }
+
+  .dex-btn:hover svg {
+    filter: brightness(1.08);
+  }
+
+  .dex-btn:focus-visible {
+    outline: 2px solid #00e5ff;
+    outline-offset: 4px;
+  }
+
+  /* Móvil y tablet: 72 px para no apretar el título del banner. */
+  @media (max-width: 639.98px) {
+    .dex-btn {
+      width: 61px;
+      height: 61px;
+    }
+
+    .dex-btn svg {
+      width: 48px;
+      height: 48px;
+    }
+  }
+
+  /* Pantallas muy estrechas: 64 px para no desbordar a 320 px (64 px de
+     botón + 8 px de margen < 80 px de padding del banner). */
+  @media (max-width: 379.98px) {
+    .dex-btn {
+      width: 54px;
+      height: 54px;
+    }
+
+    .dex-btn svg {
+      width: 41px;
+      height: 41px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dex-btn {
+      transition: none;
+    }
+
+    .dex-btn svg {
+      transition: none;
+    }
+
+    .dex-btn:hover {
+      transform: none;
+    }
+  }
+
   /* Anillo de foco que sigue el acento de la pestaña activa del admin. */
   .focus-accent:focus-visible {
     outline: 2px solid var(--accent, #dc2626);
@@ -398,5 +482,43 @@
   .animate-fade-up,
   .animate-pop {
     animation: none;
+  }
+}
+
+/* Título protagonista de la ficha. Escala propia (≈36 px en móvil, 42–52 px
+   en escritorio) para no alterar `text-display` del resto del sitio. */
+.detail-hero-title {
+  font-size: clamp(2.25rem, 5.2vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 12px rgba(127, 29, 29, 0.28);
+}
+
+/* Panel de movimientos: tarjetas de ancho fijo en filas centradas. La
+   tarjeta huérfana ya no se expande: estirarla distorsionaba la lectura de
+   las barras y los anillos. `align-items: stretch` iguala la altura de las
+   tarjetas de una misma fila (el contenido ya usa `mt-auto`). */
+.moves-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.moves-grid > [data-move-card] {
+  width: 100%;
+  max-width: 300px;
+}
+
+@media (min-width: 640px) {
+  .moves-grid[data-variant="bar"] > [data-move-card] {
+    width: 260px;
+    max-width: none;
+  }
+
+  .moves-grid[data-variant="ring"] > [data-move-card] {
+    width: 200px;
+    max-width: none;
   }
 }

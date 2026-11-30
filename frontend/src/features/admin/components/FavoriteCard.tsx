@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import type { AdminFavorite } from "../../../services/api";
 import { usePokemonTypes } from "../hooks/usePokemonTypes";
 import { getTypeColor } from "../lib/typeColors";
@@ -27,6 +28,7 @@ export default function FavoriteCard({
 }: Props) {
   const { types, isLoading, isError } = usePokemonTypes(favorite.pokemonId);
   const color = getTypeColor(types[0]);
+  const { t } = useLanguage();
 
   return (
     <article className="group glass-surface relative flex flex-col items-center rounded-card border border-line p-4 text-center shadow-soft transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lift">
@@ -72,12 +74,12 @@ export default function FavoriteCard({
       >
         <IconButton
           icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
-          label={`Editar a ${favorite.name}`}
+          label={t("Editar a") + " " + favorite.name}
           onClick={() => onEdit(favorite)}
         />
         <IconButton
           icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
-          label={`Eliminar a ${favorite.name}`}
+          label={t("Eliminar a") + " " + favorite.name}
           tone="danger"
           disabled={deleting}
           onClick={() => onDelete(favorite)}

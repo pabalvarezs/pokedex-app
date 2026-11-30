@@ -1,4 +1,5 @@
 import { Link2, Loader2, ShieldCheck, UserRound } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import type { AdminUser, PasswordResetRequest } from "../../../services/api";
 import { isResetExpired } from "../lib/resetStatus";
 import IconButton from "./IconButton";
@@ -20,6 +21,7 @@ export default function ResetRequestCard({
   onGenerate,
 }: Props) {
   const expired = isResetExpired(request.expiresAt);
+  const { t, locale } = useLanguage();
 
   return (
     <article className="glass-surface rounded-card border border-line p-4 shadow-soft">
@@ -50,19 +52,19 @@ export default function ResetRequestCard({
                 )
               }
             >
-              {request.source === "admin" ? "Admin" : "Usuario"}
+              {request.source === "admin" ? t("Admin") : t("Usuario")}
             </StatusBadge>
             <StatusBadge tone={expired ? "red" : "green"}>
-              {expired ? "Vencida" : "Vigente"}
+              {expired ? t("Vencida") : t("Vigente")}
             </StatusBadge>
           </div>
         </div>
       </div>
 
       <div className="mt-3 space-y-0.5 text-[11px] text-ink-500">
-        <p className="truncate">{request.email ?? "Sin email registrado"}</p>
-        <p>Solicitado el {new Date(request.createdAt).toLocaleString("es-CL")}</p>
-        <p>Vence el {new Date(request.expiresAt).toLocaleString("es-CL")}</p>
+        <p className="truncate">{request.email ?? t("Sin email registrado")}</p>
+        <p>{t("Solicitado el")} {new Date(request.createdAt).toLocaleString(locale)}</p>
+        <p>{t("Vence el")} {new Date(request.expiresAt).toLocaleString(locale)}</p>
       </div>
 
       <div className="mt-3 flex justify-end border-t border-line-soft pt-3">
@@ -74,7 +76,7 @@ export default function ResetRequestCard({
               <Link2 className="h-4 w-4" aria-hidden="true" />
             )
           }
-          label={`Generar enlace para @${request.username}`}
+          label={t("Generar enlace para @") + request.username}
           tone="warning"
           disabled={generating}
           onClick={() => onGenerate(request)}

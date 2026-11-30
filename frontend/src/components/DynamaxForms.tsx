@@ -15,6 +15,8 @@ import {
   type MaxMove,
 } from "../utils/maxMoves";
 import { getTypeBadge, STAT_NAMES } from "../utils/pokemon";
+import { resolveArtwork } from "../utils/artwork";
+import { useLanguage } from "../i18n";
 import SharedTypeBadge from "./TypeBadge";
 import PokemonArtwork from "./PokemonArtwork";
 import {
@@ -44,17 +46,21 @@ interface DynamaxFormsProps {
 }
 
 const ETERNAMAX_ID = 10190;
-const ETERNAMAX_ARTWORK = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${ETERNAMAX_ID}.png`;
+/** La forma de jefe no tiene arte propio: dejamos que el resolver busque. */
+const ETERNAMAX_ARTWORK = resolveArtwork({ id: ETERNAMAX_ID });
 
-function gmaxTitle(form: GmaxForm) {
-  const base = prettyFormName(form.baseName);
+function gmaxTitle(form: GmaxForm, base: string) {
   return form.variant ? `Gigamax ${base} ${form.variant}` : `Gigamax ${base}`;
 }
 
-function formatHeight(height: number | undefined, approximate: boolean) {
-  if (typeof height !== "number" || height <= 0) return "Desconocida";
+function formatHeight(
+  height: number | undefined,
+  approximate: boolean,
+  t: (text: string) => string
+) {
+  if (typeof height !== "number" || height <= 0) return t("Desconocida");
   const meters = (height / 10).toFixed(1).replace(".", ",");
-  return `${approximate ? "Más de " : ""}${meters} m`;
+  return `${approximate ? `${t("Más de")} ` : ""}${meters} m`;
 }
 
 function Chevron({ open }: { open: boolean }) {
@@ -138,6 +144,8 @@ function Disclosure({
 }
 
 function DynamaxHeader({ formsCount }: { formsCount: number }) {
+  const { t } = useLanguage();
+
   return (
     <header className="relative overflow-hidden border-b border-line-soft bg-gradient-to-br from-white via-white to-rose-50/70">
       <span
@@ -169,42 +177,40 @@ function DynamaxHeader({ formsCount }: { formsCount: number }) {
 
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-black uppercase tracking-[0.18em] text-rose-600">
-            Transformación Max
+            {t("Transformación Max")}
           </p>
           <h2
             id="dynamax-heading"
             className="mt-1 text-2xl font-black tracking-tight text-ink-900 sm:text-[1.7rem]"
           >
-            Dinamax y Gigamax
+            {t("Dinamax y Gigamax")}
           </h2>
           <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-ink-500 sm:text-sm">
-            Una transformación temporal que aumenta los PS y convierte los
-            movimientos en Max Moves. Solo algunas especies conservan una forma
-            Gigamax propia.
+            {t("Una transformación temporal que aumenta los PS y convierte los movimientos en Max Moves. Solo algunas especies conservan una forma Gigamax propia.")}
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/90 px-2.5 py-1 text-[10px] font-bold text-ink-700 shadow-sm">
               <span aria-hidden="true">⏳</span>
-              <span>3 turnos</span>
+              <span>{t("3 turnos")}</span>
             </span>
             <span
-              title="Los PS pasan de ×1,5 a ×2,0 según el nivel Dinamax"
+              title={t("Los PS pasan de ×1,5 a ×2,0 según el nivel Dinamax")}
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/90 px-2.5 py-1 text-[10px] font-bold text-ink-700 shadow-sm"
             >
               <span aria-hidden="true">❤️</span>
-              <span>PS ×1,5 a ×2,0</span>
+              <span>{t("PS ×1,5 a ×2,0")}</span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/90 px-2.5 py-1 text-[10px] font-bold text-ink-700 shadow-sm">
               <span aria-hidden="true">🔒</span>
-              <span>1 vez por combate</span>
+              <span>{t("1 vez por combate")}</span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-700 shadow-sm">
               <span aria-hidden="true">🌋</span>
               <span>
                 {formsCount > 0
-                  ? `${formsCount} ${formsCount === 1 ? "forma" : "formas"} G-Max`
-                  : "Sin forma G-Max"}
+                  ? `${formsCount} ${formsCount === 1 ? t("forma") : t("formas")} G-Max`
+                  : t("Sin forma G-Max")}
               </span>
             </span>
           </div>
@@ -215,26 +221,27 @@ function DynamaxHeader({ formsCount }: { formsCount: number }) {
 }
 
 function RulesList() {
+  const { t } = useLanguage();
   const rules = [
     {
       icon: "⏳",
-      title: "3 turnos",
-      detail: "Termina antes si el Pokémon cambia.",
+      title: t("3 turnos"),
+      detail: t("Termina antes si el Pokémon cambia."),
     },
     {
       icon: "❤️",
-      title: "PS ×1,5 a ×2,0",
-      detail: "Según el nivel Dinamax (0 a 10).",
+      title: t("PS ×1,5 a ×2,0"),
+      detail: t("Según el nivel Dinamax (0 a 10)."),
     },
     {
       icon: "🎯",
-      title: "Todo son Max Moves",
-      detail: "Los de estado usan Maxibarrera.",
+      title: t("Todo son Max Moves"),
+      detail: t("Los de estado usan Maxibarrera."),
     },
     {
       icon: "🔒",
-      title: "1 vez por combate",
-      detail: "Requiere la Banda Dinamax.",
+      title: t("1 vez por combate"),
+      detail: t("Requiere la Banda Dinamax."),
     },
   ];
 
@@ -271,6 +278,14 @@ function HpPanel({
   onLevelChange: (level: number) => void;
   speciesId?: number;
 }) {
+  const { t } = useLanguage();
+  const levelLabel = dynamaxLevelLabel(level);
+  const ariaLevelText =
+    levelLabel === "Nivel 0 · inicial"
+      ? t("Nivel 0 · inicial")
+      : levelLabel === "Nivel 10 · máximo"
+        ? t("Nivel 10 · máximo")
+        : `${t("Nivel")} ${level}`;
   const boosted =
     typeof baseHp === "number" ? dynamaxHp(baseHp, level, speciesId) : undefined;
   const scale = Math.max(1, (baseHp ?? 1) * 2);
@@ -287,10 +302,10 @@ function HpPanel({
         <div>
           <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-ink-700">
             <span aria-hidden="true">❤️</span>
-            PS bajo Dinamax
+            {t("PS bajo Dinamax")}
           </h3>
           <p className="mt-0.5 text-[11px] font-semibold text-ink-500">
-            El multiplicador se aplica a los PS máximos del Pokémon.
+            {t("El multiplicador se aplica a los PS máximos del Pokémon.")}
           </p>
         </div>
 
@@ -299,7 +314,7 @@ function HpPanel({
             htmlFor="dynamax-level"
             className="text-[10px] font-black uppercase tracking-wide text-ink-500"
           >
-            Nivel Dinamax
+            {t("Nivel Dinamax")}
           </label>
           <output
             htmlFor="dynamax-level"
@@ -320,7 +335,7 @@ function HpPanel({
             step={1}
             value={level}
             onChange={(event) => onLevelChange(Number(event.target.value))}
-            aria-valuetext={dynamaxLevelLabel(level)}
+            aria-valuetext={ariaLevelText}
             className="h-2 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-rose-100 accent-rose-600"
           />
           <span className="w-14 shrink-0 text-right text-sm font-black text-rose-700">
@@ -328,18 +343,18 @@ function HpPanel({
           </span>
         </div>
         <div className="mt-1 flex justify-between text-[9px] font-bold uppercase tracking-wide text-ink-500">
-          <span>Nivel 0 · inicial</span>
-          <span>Nivel 10 · máximo</span>
+          <span>{t("Nivel 0 · inicial")}</span>
+          <span>{t("Nivel 10 · máximo")}</span>
         </div>
 
         {typeof baseHp === "number" && typeof boosted === "number" ? (
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch gap-2">
             <div
-              aria-label="PS base"
+              aria-label={t("PS base")}
               className="rounded-[12px] border border-line bg-slate-50/70 p-2.5 sm:p-3"
             >
               <p className="text-[10px] font-bold uppercase leading-tight tracking-wide text-ink-500">
-                PS base
+                {t("PS base")}
               </p>
               <p className="text-2xl font-black text-ink-900">{baseHp}</p>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200">
@@ -360,11 +375,11 @@ function HpPanel({
             </div>
 
             <div
-              aria-label="PS con Dinamax"
+              aria-label={t("PS con Dinamax")}
               className="rounded-[12px] border border-rose-200 bg-gradient-to-b from-rose-50 to-white p-2.5 sm:p-3"
             >
               <p className="text-[10px] font-bold uppercase leading-tight tracking-wide text-rose-700">
-                PS con Dinamax
+                {t("PS con Dinamax")}
               </p>
               <p className="text-2xl font-black text-rose-700">{boosted}</p>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-rose-100">
@@ -377,14 +392,14 @@ function HpPanel({
           </div>
         ) : (
           <p className="mt-4 rounded-[12px] border border-dashed border-rose-200 bg-rose-50/40 p-3 text-[11px] font-semibold text-ink-500">
-            No hay una estadística de PS disponible para esta forma.
+            {t("No hay una estadística de PS disponible para esta forma.")}
           </p>
         )}
 
         <p className="mt-3 text-[10px] font-semibold text-ink-500">
           {shedinja
-            ? "Shedinja no gana PS al Dinamaxizar: conserva siempre 1 PS."
-            : "Referencia calculada sobre la estadística base de PS, igual que el resto de la ficha."}
+            ? t("Shedinja no gana PS al Dinamaxizar: conserva siempre 1 PS.")
+            : t("Referencia calculada sobre la estadística base de PS, igual que el resto de la ficha.")}
         </p>
       </div>
     </div>
@@ -402,6 +417,8 @@ function MechanicsSection({
   onLevelChange: (level: number) => void;
   speciesId?: number;
 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="space-y-3">
       <HpPanel
@@ -411,8 +428,8 @@ function MechanicsSection({
         speciesId={speciesId}
       />
       <Disclosure
-        title="Reglas de la transformación"
-        description="Qué cambia durante los 3 turnos y cómo se activa"
+        title={t("Reglas de la transformación")}
+        description={t("Qué cambia durante los 3 turnos y cómo se activa")}
         icon="📘"
       >
         <RulesList />
@@ -428,6 +445,7 @@ function MaxMoveCard({
   move: MaxMove;
   highlighted: boolean;
 }) {
+  const { t, localizedName } = useLanguage();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const badge = getTypeBadge(move.type);
@@ -445,13 +463,13 @@ function MaxMoveCard({
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`Ver efecto de ${move.name}`}
+        aria-label={`${t("Ver efecto de")} ${move.name}`}
         className="flex w-full items-center justify-between gap-2 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-300"
       >
         <span className="min-w-0">
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="truncate text-sm font-black text-ink-900">
-              {move.name}
+              {t(move.name)}
             </span>
             <SharedTypeBadge type={move.type} size="xs" />
           </span>
@@ -461,10 +479,10 @@ function MaxMoveCard({
             }`}
           >
             {move.isStatus
-              ? "Movimiento de estado"
+              ? t("Movimiento de estado")
               : highlighted
-                ? `Tu Max Move de ${badge.es}`
-                : `Max Move de ${badge.es}`}
+                ? `${t("Tu Max Move de")} ${localizedName("type", move.type, badge.es)}`
+                : `${t("Max Move de")} ${localizedName("type", move.type, badge.es)}`}
           </span>
         </span>
         <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink-500">
@@ -477,7 +495,7 @@ function MaxMoveCard({
           id={panelId}
           className="border-t border-line-soft/80 px-3 py-2.5 text-[11px] font-medium leading-snug text-ink-500"
         >
-          {move.effect}
+          {t(move.effect)}
         </div>
       )}
     </article>
@@ -485,6 +503,7 @@ function MaxMoveCard({
 }
 
 function MaxMoveGrid({ types }: { types: string[] }) {
+  const { t } = useLanguage();
   const [showAll, setShowAll] = useState(false);
 
   const matching = useMemo(
@@ -507,11 +526,10 @@ function MaxMoveGrid({ types }: { types: string[] }) {
         <div>
           <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-ink-700">
             <span aria-hidden="true">🎯</span>
-            Movimientos Max
+            {t("Movimientos Max")}
           </h3>
           <p className="mt-0.5 text-[11px] font-semibold text-ink-500">
-            Al Dinamaxizar, cada ataque se convierte en el Max Move de su tipo.
-            Toca una tarjeta para ver su efecto.
+            {t("Al Dinamaxizar, cada ataque se convierte en el Max Move de su tipo. Toca una tarjeta para ver su efecto.")}
           </p>
         </div>
 
@@ -522,7 +540,7 @@ function MaxMoveGrid({ types }: { types: string[] }) {
           aria-controls="max-move-grid"
           className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
         >
-          {showAll ? "Ver solo mis tipos" : "Ver los 19 Max Moves"}
+          {showAll ? t("Ver solo mis tipos") : t("Ver los 19 Max Moves")}
           <Chevron open={showAll} />
         </button>
       </div>
@@ -552,15 +570,17 @@ function GmaxSelector({
   selectedId: number | null;
   onSelect: (id: number) => void;
 }) {
+  const { t, localizedName } = useLanguage();
+
   return (
     <div
       role="group"
-      aria-label="Elegir forma Gigamax"
+      aria-label={t("Elegir forma Gigamax")}
       className="grid gap-2 sm:grid-cols-2"
     >
       {forms.map((form) => {
         const selected = form.id === selectedId;
-        const title = gmaxTitle(form);
+        const title = gmaxTitle(form, localizedName("pokemon", form.baseName, prettyFormName(form.baseName)));
 
         return (
           <button
@@ -568,7 +588,7 @@ function GmaxSelector({
             type="button"
             onClick={() => onSelect(form.id)}
             aria-pressed={selected}
-            aria-label={`Seleccionar ${title}`}
+            aria-label={`${t("Seleccionar")} ${title}`}
             className={`group flex items-center gap-3 rounded-[14px] border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 ${
               selected
                 ? "border-rose-300 bg-gradient-to-r from-rose-50 to-white shadow-sm ring-1 ring-rose-200"
@@ -579,7 +599,9 @@ function GmaxSelector({
               <PokemonArtwork
                 id={form.id}
                 name={title}
+                slug={form.name}
                 src={formArtwork(form)}
+                mode="thumbnail"
                 className="h-12 w-12 object-contain transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none"
               />
             </span>
@@ -625,6 +647,7 @@ function GmaxComparison({
   base: DynamaxBaseForm;
   form: GmaxForm;
 }) {
+  const { t, localizedName } = useLanguage();
   const heightDelta =
     typeof base.height === "number" &&
     base.height > 0 &&
@@ -639,14 +662,14 @@ function GmaxComparison({
         <div>
           <h4 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-ink-700">
             <span aria-hidden="true">⚖️</span>
-            Comparación de formas
+            {t("Comparación de formas")}
           </h4>
           <p className="mt-0.5 text-[11px] font-semibold text-ink-500">
-            {prettyFormName(base.name)} frente a {gmaxTitle(form)}
+            {prettyFormName(base.name)} {t("frente a")} {gmaxTitle(form, localizedName("pokemon", form.baseName, prettyFormName(form.baseName)))}
           </p>
         </div>
         <span className="rounded-full border border-rose-200 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-rose-700">
-          Datos de la Pokédex
+          {t("Datos de la Pokédex")}
         </span>
       </div>
 
@@ -654,8 +677,9 @@ function GmaxComparison({
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           <FormSummary
             size="large"
-            label="Original"
+            label={t("Original")}
             name={prettyFormName(base.name)}
+            slug={base.name}
             id={base.id}
             types={base.types}
             artwork={base.artwork}
@@ -664,7 +688,8 @@ function GmaxComparison({
           <FormSummary
             size="large"
             label={form.variant ? `GIGAMAX ${form.variant}` : "GIGAMAX"}
-            name={gmaxTitle(form)}
+            name={gmaxTitle(form, localizedName("pokemon", form.baseName, prettyFormName(form.baseName)))}
+            slug={form.name}
             id={form.id}
             types={form.types}
             artwork={formArtwork(form)}
@@ -676,18 +701,18 @@ function GmaxComparison({
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-[12px] border border-line bg-white/60 p-3">
               <p className="text-[10px] font-bold uppercase tracking-wide text-ink-500">
-                Altura original
+                {t("Altura original")}
               </p>
               <p className="mt-0.5 text-sm font-black text-ink-900">
-                {formatHeight(base.height, false)}
+                {formatHeight(base.height, false, t)}
               </p>
             </div>
             <div className="rounded-[12px] border border-rose-200 bg-white/60 p-3">
               <p className="text-[10px] font-bold uppercase tracking-wide text-rose-700">
-                Altura Gigamax
+                {t("Altura Gigamax")}
               </p>
               <p className="mt-0.5 text-sm font-black text-rose-700">
-                {formatHeight(form.height, true)}
+                {formatHeight(form.height, true, t)}
               </p>
             </div>
           </div>
@@ -695,10 +720,10 @@ function GmaxComparison({
           {typeof heightDelta === "number" && heightDelta > 1 && (
             <div
               className="flex items-center justify-between gap-2 rounded-[12px] border border-amber-200 bg-amber-50/70 px-3 py-2.5"
-              title="Crecimiento aproximado de la altura respecto a la forma original"
+              title={t("Crecimiento aproximado de la altura respecto a la forma original")}
             >
               <span className="text-[10px] font-bold uppercase tracking-wide text-amber-800">
-                Diferencia de altura
+                {t("Diferencia de altura")}
               </span>
               <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-black text-white">
                 ×{heightDelta.toFixed(1).replace(".", ",")}
@@ -707,8 +732,7 @@ function GmaxComparison({
           )}
 
           <p className="rounded-[12px] border border-dashed border-rose-200 bg-white/80 p-3 text-[11px] font-semibold leading-relaxed text-ink-500">
-            Las estadísticas base no cambian: Gigamax solo altera la apariencia y
-            añade un movimiento exclusivo.
+            {t("Las estadísticas base no cambian: Gigamax solo altera la apariencia y añade un movimiento exclusivo.")}
           </p>
         </div>
       </div>
@@ -717,10 +741,11 @@ function GmaxComparison({
 }
 
 function BaseStats({ stats }: { stats?: PokemonStat[] }) {
+  const { t } = useLanguage();
   if (!stats?.length) {
     return (
       <p className="rounded-[10px] border border-dashed border-line bg-slate-50/70 p-3 text-[11px] font-semibold text-ink-500">
-        No hay estadísticas base disponibles para esta forma.
+        {t("No hay estadísticas base disponibles para esta forma.")}
       </p>
     );
   }
@@ -730,9 +755,9 @@ function BaseStats({ stats }: { stats?: PokemonStat[] }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wide text-ink-500">
-        <span>Estadísticas compartidas</span>
+        <span>{t("Estadísticas compartidas")}</span>
         <span className="rounded-full border border-line bg-white px-2 py-0.5 text-ink-700">
-          Total {total}
+          {t("Total")} {total}
         </span>
       </div>
       {stats.map((stat) => {
@@ -740,7 +765,7 @@ function BaseStats({ stats }: { stats?: PokemonStat[] }) {
         return (
           <div key={stat.name} className="flex items-center gap-2.5">
             <span className="w-[74px] shrink-0 truncate text-[10px] font-bold text-ink-700">
-              {STAT_NAMES[stat.name] ?? stat.name}
+              {t(STAT_NAMES[stat.name] ?? stat.name)}
             </span>
             <span className="w-7 shrink-0 text-right text-[10px] font-black text-ink-900">
               {stat.base_stat}
@@ -765,16 +790,18 @@ function GmaxDetail({
   base: DynamaxBaseForm;
   form: GmaxForm;
 }) {
+  const { t, localizedName } = useLanguage();
   const move = form.gmaxMove;
   const samePage = base.id === form.id;
+  const title = gmaxTitle(form, localizedName("pokemon", form.baseName, prettyFormName(form.baseName)));
   const badge = move ? getTypeBadge(move.type) : undefined;
 
   const factorNotes = [
     form.name === "melmetal-gmax"
-      ? "Melmetal no puede usar Sopa Max: el Factor Gigamax solo se consigue por Pokémon HOME."
+      ? t("Melmetal no puede usar Sopa Max: el Factor Gigamax solo se consigue por Pokémon HOME.")
       : null,
     /^(pikachu|meowth|eevee)-gmax$/.test(form.name)
-      ? "Con el Factor Gigamax, este Pokémon no puede evolucionar."
+      ? t("Con el Factor Gigamax, este Pokémon no puede evolucionar.")
       : null,
   ].filter((note): note is string => Boolean(note));
 
@@ -808,7 +835,8 @@ function GmaxDetail({
 
           <PokemonArtwork
             id={form.id}
-            name={gmaxTitle(form)}
+            name={title}
+            slug={form.name}
             src={formArtwork(form)}
             priority
             className="relative z-10 h-[250px] w-full max-w-[320px] object-contain drop-shadow-[0_18px_28px_rgba(190,18,60,0.24)] sm:h-[310px] sm:max-w-[380px] lg:h-[360px] lg:max-w-[420px]"
@@ -819,17 +847,17 @@ function GmaxDetail({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-rose-600">
-                Forma Gigamax
+                {t("Forma Gigamax")}
               </p>
               <h3 className="mt-0.5 text-2xl font-black tracking-tight text-ink-900">
-                {gmaxTitle(form)}
+                {title}
               </h3>
             </div>
             <span
-              title="Forma disponible solo durante el combate"
+              title={t("Forma disponible solo durante el combate")}
               className="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-black text-rose-700"
             >
-              Solo en combate
+              {t("Solo en combate")}
             </span>
           </div>
 
@@ -840,26 +868,26 @@ function GmaxDetail({
           <dl className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
             <div className="rounded-[10px] border border-line bg-slate-50/60 p-2.5">
               <dt className="text-[9px] font-bold uppercase tracking-wide text-ink-500">
-                Altura
+                {t("Altura")}
               </dt>
               <dd className="mt-0.5 text-sm font-black text-ink-900">
-                {formatHeight(form.height, true)}
+                {formatHeight(form.height, true, t)}
               </dd>
             </div>
             <div className="rounded-[10px] border border-line bg-slate-50/60 p-2.5">
               <dt className="text-[9px] font-bold uppercase tracking-wide text-ink-500">
-                Peso
+                {t("Peso")}
               </dt>
               <dd className="mt-0.5 text-sm font-black text-ink-900">
-                Desconocido
+                {t("Desconocido")}
               </dd>
             </div>
             <div className="rounded-[10px] border border-line bg-slate-50/60 p-2.5">
               <dt className="text-[9px] font-bold uppercase tracking-wide text-ink-500">
-                Requisito
+                {t("Requisito")}
               </dt>
               <dd className="mt-0.5 text-xs font-black text-ink-900">
-                Factor Gigamax
+                {t("Factor Gigamax")}
               </dd>
             </div>
           </dl>
@@ -868,46 +896,45 @@ function GmaxDetail({
             <div className="mt-4 rounded-[14px] border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-rose-50 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[10px] font-black uppercase tracking-[0.14em] text-amber-700">
-                  Movimiento G-Max
+                  {t("Movimiento G-Max")}
                 </p>
                 {move.fixedPower && (
                   <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">
-                    Potencia 160
+                    {t("Potencia 160")}
                   </span>
                 )}
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <h4 className="text-lg font-black tracking-tight text-ink-900">
-                  {move.name}
+                  {t(move.name)}
                 </h4>
                 <SharedTypeBadge type={move.type} size="xs" />
               </div>
               <p className="mt-1.5 text-[11px] font-semibold leading-snug text-ink-700">
-                {move.effect}
+                {t(move.effect)}
               </p>
               <p className="mt-2 text-[10px] font-bold text-ink-500">
-                Los movimientos de tipo {badge.es} se convierten en {move.name}.
+                {t("Los movimientos de tipo")} {localizedName("type", move.type, badge.es)} {t("se convierten en")} {move.name}.
               </p>
               <p className="mt-1 text-[10px] font-semibold text-ink-500">
-                {GMAX_POWER_NOTE}
+                {t(GMAX_POWER_NOTE)}
               </p>
             </div>
           ) : (
             <p className="mt-4 rounded-[12px] border border-dashed border-amber-200 bg-amber-50/50 p-3 text-[11px] font-semibold text-ink-500">
-              No hay datos curados del movimiento G-Max de esta forma.
+              {t("No hay datos curados del movimiento G-Max de esta forma.")}
             </p>
           )}
 
           <div className="mt-3 space-y-2">
             <Disclosure
-              title="Cómo obtener esta forma"
-              description="Incursiones Max, Sopa Max y notas del Factor Gigamax"
+              title={t("Cómo obtener esta forma")}
+              description={t("Incursiones Max, Sopa Max y notas del Factor Gigamax")}
               icon="🔑"
             >
               <div className="space-y-2 text-[11px] font-semibold leading-relaxed text-ink-500">
                 <p>
-                  Se obtiene en incursiones Max o con Sopa Max. El Factor Gigamax
-                  no se hereda por crianza.
+                  {t("Se obtiene en incursiones Max o con Sopa Max. El Factor Gigamax no se hereda por crianza.")}
                 </p>
                 {factorNotes.map((note) => (
                   <p
@@ -918,14 +945,14 @@ function GmaxDetail({
                   </p>
                 ))}
                 <p className="rounded-[10px] border border-line bg-slate-50 px-2.5 py-2">
-                  Mantiene la habilidad y las estadísticas de la forma original.
+                  {t("Mantiene la habilidad y las estadísticas de la forma original.")}
                 </p>
               </div>
             </Disclosure>
 
             <Disclosure
-              title="Estadísticas base"
-              description="Gigamax conserva las estadísticas de la especie"
+              title={t("Estadísticas base")}
+              description={t("Gigamax conserva las estadísticas de la especie")}
               icon="📊"
             >
               <BaseStats stats={base.stats} />
@@ -934,14 +961,14 @@ function GmaxDetail({
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rose-100 pt-3">
             <span className="text-[10px] font-semibold text-ink-500">
-              Misma estadística que la forma original.
+              {t("Misma estadística que la forma original.")}
             </span>
             {!samePage && (
               <Link
                 to={`/pokemon/${form.id}`}
                 className="inline-flex items-center gap-1.5 text-xs font-black text-rose-700 transition hover:text-rose-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
               >
-                Ver ficha completa
+                {t("Ver ficha completa")}
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -966,16 +993,23 @@ function GmaxDetail({
   );
 }
 
-function joinNames(relatives: GmaxRelative[]) {
-  const pretty = relatives.map((relative) => prettyFormName(relative.name));
+function joinNames(
+  relatives: GmaxRelative[],
+  localizedName: (section: "pokemon", slug: string, fallback?: string) => string,
+  t: (text: string) => string
+) {
+  const pretty = relatives.map((relative) =>
+    localizedName("pokemon", relative.name, prettyFormName(relative.name))
+  );
   if (pretty.length === 1) return pretty[0];
-  return `${pretty.slice(0, -1).join(", ")} y ${pretty[pretty.length - 1]}`;
+  return `${pretty.slice(0, -1).join(", ")} ${t("y")} ${pretty[pretty.length - 1]}`;
 }
 
 function RelationCard({
   id,
   name,
   artwork,
+  slug,
   caption,
   tone,
   to,
@@ -983,16 +1017,18 @@ function RelationCard({
   id: number;
   name: string;
   artwork?: string;
+  slug?: string;
   caption: string;
   tone: "base" | "gmax";
   to?: string;
 }) {
+  const { t } = useLanguage();
   const isGmax = tone === "gmax";
 
   const content = (
     <>
       <span
-        className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[10px] ${
+        className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[10px] ${
           isGmax
             ? "bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50"
             : "bg-slate-50"
@@ -1001,7 +1037,9 @@ function RelationCard({
         <PokemonArtwork
           id={id}
           name={name}
+          slug={slug}
           src={artwork}
+          mode="thumbnail"
           className={`h-11 w-11 object-contain ${
             to
               ? "transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
@@ -1042,7 +1080,7 @@ function RelationCard({
     return (
       <Link
         to={to}
-        aria-label={`Ver la ficha de ${name}`}
+        aria-label={`${t("Ver la ficha de")} ${name}`}
         className={`group ${cardClasses} transition duration-200 hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
       >
         {content}
@@ -1060,6 +1098,7 @@ function NoGmaxNotice({
   base: DynamaxBaseForm;
   relatives: GmaxRelative[];
 }) {
+  const { t, localizedName } = useLanguage();
   const later = relatives.filter((relative) => relative.direction === "later");
   const earlier = relatives.filter(
     (relative) => relative.direction === "earlier"
@@ -1067,12 +1106,12 @@ function NoGmaxNotice({
   const hasRelatives = relatives.length > 0;
 
   const title = !hasRelatives
-    ? "Sin forma Gigamax"
+    ? t("Sin forma Gigamax")
     : later.length > 0 && earlier.length === 0
-      ? "La evolución sí Gigamaxiza"
+      ? t("La evolución sí Gigamaxiza")
       : earlier.length > 0 && later.length === 0
-        ? "La preevolución sí Gigamaxiza"
-        : "Otra etapa sí Gigamaxiza";
+        ? t("La preevolución sí Gigamaxiza")
+        : t("Otra etapa sí Gigamaxiza");
 
   return (
     <div className="mt-6 overflow-hidden rounded-card border border-dashed border-rose-200 bg-gradient-to-br from-rose-50/40 via-white/40 to-white/20 p-5 shadow-sm">
@@ -1089,34 +1128,29 @@ function NoGmaxNotice({
           </h3>
           {!hasRelatives ? (
             <p className="mt-1 max-w-2xl text-[11px] font-semibold leading-relaxed text-ink-500">
-              Este Pokémon puede Dinamaxizar, pero ni él ni su línea evolutiva
-              tienen Factor Gigamax. Solo 32 especies pueden Gigamaxizar.
+              {t("Este Pokémon puede Dinamaxizar, pero ni él ni su línea evolutiva tienen Factor Gigamax. Solo 32 especies pueden Gigamaxizar.")}
             </p>
           ) : (
             <div className="mt-1 max-w-3xl space-y-1 text-[11px] font-semibold leading-relaxed text-ink-500">
               {later.length > 0 && (
                 <p>
-                  Este Pokémon puede Dinamaxizar, pero su etapa actual no tiene
-                  Factor Gigamax. Cuando evolucione a {joinNames(later)}{" "}
-                  {later.length === 1 ? "sí va" : "sí van"} a poder Gigamaxizar.
+                  {t("Este Pokémon puede Dinamaxizar, pero su etapa actual no tiene Factor Gigamax. Cuando evolucione a")} {joinNames(later, localizedName, t)}{" "}
+                  {later.length === 1 ? t("sí va") : t("sí van")} {t("a poder Gigamaxizar.")}
                 </p>
               )}
               {earlier.length > 0 && (
                 <p>
-                  {later.length > 0
-                    ? "Además, "
-                    : "Este Pokémon puede Dinamaxizar, pero perdió el Factor Gigamax al evolucionar. "}
-                  {earlier.length === 1 ? "Su preevolución" : "Sus preevoluciones"}{" "}
-                  {joinNames(earlier)}{" "}
-                  {earlier.length === 1 ? "sí puede" : "sí pueden"} Gigamaxizar:
-                  si todavía {earlier.length === 1 ? "lo tienes" : "los tienes"}{" "}
-                  en esa etapa,{" "}
-                  {earlier.length === 1 ? "aprovéchalo" : "aprovéchalos"} antes de
-                  evolucionar.
+                  {later.length > 0 ? `${t("Además,")} ` : `${t("Este Pokémon puede Dinamaxizar, pero perdió el Factor Gigamax al evolucionar.")} `}
+                  {earlier.length === 1 ? t("Su preevolución") : t("Sus preevoluciones")}{" "}
+                  {joinNames(earlier, localizedName, t)}{" "}
+                  {earlier.length === 1 ? t("sí puede") : t("sí pueden")} {t("Gigamaxizar:")}{" "}
+                  {t("si todavía")} {earlier.length === 1 ? t("lo tienes") : t("los tienes")}{" "}
+                  {t("en esa etapa,")}{" "}
+                  {earlier.length === 1 ? t("aprovéchalo") : t("aprovéchalos")} {t("antes de evolucionar.")}
                 </p>
               )}
               <p>
-                Solo 32 especies tienen el Factor Gigamax, así que no te extrañe.
+                {t("Solo 32 especies tienen el Factor Gigamax, así que no te extrañe.")}
               </p>
             </div>
           )}
@@ -1129,7 +1163,8 @@ function NoGmaxNotice({
             id={base.id}
             name={prettyFormName(base.name)}
             artwork={base.artwork}
-            caption="Esta especie · Dinamax"
+            slug={base.name}
+            caption={t("Esta especie · Dinamax")}
             tone="base"
           />
 
@@ -1146,11 +1181,12 @@ function NoGmaxNotice({
               <RelationCard
                 key={`${relative.direction}-${relative.id}`}
                 id={relative.id}
-                name={prettyFormName(relative.name)}
+                name={localizedName("pokemon", relative.name, prettyFormName(relative.name))}
+                slug={relative.name}
                 caption={
                   relative.direction === "later"
-                    ? "Su evolución · Gigamax sí"
-                    : "Su preevolución · Gigamax sí"
+                    ? t("Su evolución · Gigamax sí")
+                    : t("Su preevolución · Gigamax sí")
                 }
                 tone="gmax"
                 to={`/pokemon/${relative.id}`}
@@ -1164,6 +1200,8 @@ function NoGmaxNotice({
 }
 
 function DynamaxBlockedNotice() {
+  const { t } = useLanguage();
+
   return (
     <div className="flex flex-col items-center gap-3 rounded-[14px] border border-amber-300 bg-amber-50 p-5 text-center sm:flex-row sm:text-left">
       <span
@@ -1174,11 +1212,10 @@ function DynamaxBlockedNotice() {
       </span>
       <div>
         <h3 className="text-sm font-black uppercase tracking-wider text-amber-800">
-          No puede Dinamaxizar
+          {t("No puede Dinamaxizar")}
         </h3>
         <p className="mt-1 text-[11px] font-semibold leading-relaxed text-amber-900/80">
-          Zacian, Zamazenta y Eternatus son los únicos Pokémon que no pueden usar
-          Dinamax. No tienen forma Gigamax ni movimientos Max.
+          {t("Zacian, Zamazenta y Eternatus son los únicos Pokémon que no pueden usar Dinamax. No tienen forma Gigamax ni movimientos Max.")}
         </p>
       </div>
     </div>
@@ -1186,6 +1223,8 @@ function DynamaxBlockedNotice() {
 }
 
 function EternamaxCard() {
+  const { t } = useLanguage();
+
   return (
     <div className="mt-5 overflow-hidden rounded-card border border-fuchsia-200 bg-gradient-to-br from-fuchsia-50/50 via-white/40 to-white/20 shadow-sm">
       <div className="grid sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center">
@@ -1197,23 +1236,23 @@ function EternamaxCard() {
           <PokemonArtwork
             id={ETERNAMAX_ID}
             name="Eternamax"
-            src={ETERNAMAX_ARTWORK}
+            slug="eternamax"
+            src={ETERNAMAX_ARTWORK ?? undefined}
             className="relative z-10 h-[180px] w-full max-w-[220px] object-contain drop-shadow-[0_12px_22px_rgba(126,34,206,0.2)] sm:h-[210px]"
           />
         </div>
         <div className="p-5 sm:p-6">
           <span className="inline-flex rounded-full bg-fuchsia-700 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-white">
-            Forma de jefe
+            {t("Forma de jefe")}
           </span>
           <h3 className="mt-2 text-xl font-black tracking-tight text-ink-900">
             Eternamax
           </h3>
           <p className="mt-1 text-[11px] font-semibold leading-relaxed text-ink-500">
-            Eternatus adopta esta forma solo en la historia de Pokémon Espada y
-            Escudo. No se puede obtener ni usar en combate.
+            {t("Eternatus adopta esta forma solo en la historia de Pokémon Espada y Escudo. No se puede obtener ni usar en combate.")}
           </p>
           <p className="mt-2 text-[10px] font-bold uppercase tracking-wide text-fuchsia-700">
-            Más de 100,0 m · 255 PS base · no disponible para el jugador
+            {t("Más de 100,0 m · 255 PS base · no disponible para el jugador")}
           </p>
         </div>
       </div>
@@ -1227,6 +1266,7 @@ export default function DynamaxForms({
   speciesId,
   gmaxRelatives = [],
 }: DynamaxFormsProps) {
+  const { t } = useLanguage();
   const [level, setLevel] = useState(0);
   const [selectedId, setSelectedId] = useState<number | null>(
     forms[0]?.id ?? null
@@ -1273,14 +1313,14 @@ export default function DynamaxForms({
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-wider text-ink-700">
                   <span aria-hidden="true">🌋</span>
-                  Formas Gigamax
+                  {t("Formas Gigamax")}
                 </h3>
                 <p className="mt-0.5 text-[11px] font-semibold text-ink-500">
-                  Cambian la apariencia y desbloquean un movimiento exclusivo.
+                  {t("Cambian la apariencia y desbloquean un movimiento exclusivo.")}
                 </p>
               </div>
               <span className="rounded-full border border-rose-200 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-rose-700">
-                Solo con Factor Gigamax
+                {t("Solo con Factor Gigamax")}
               </span>
             </div>
 

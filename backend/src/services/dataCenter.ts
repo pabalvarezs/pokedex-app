@@ -11,6 +11,7 @@ import {
   type SnapshotStatus,
 } from "./dataCenterRepository";
 import { buildPokemonAnalytics, isPokemonDataType } from "./dataCenterStats";
+import { msg } from "./i18n";
 import {
   getCatalog,
   getCatalogItem,
@@ -373,7 +374,7 @@ export async function refreshCategoryData(
       await setRefreshing(category, false, null);
     })
     .catch(async (error: unknown) => {
-      const message = error instanceof Error ? error.message : "Error desconocido";
+      const message = error instanceof Error ? error.message : msg("Error desconocido");
       await setRefreshing(category, false, message);
     })
     .finally(() => {

@@ -8,6 +8,7 @@ import {
   variantArtworkUrl,
   megaVariantLabel,
   VARIANT_CATEGORIES,
+  PARADOX_PAIRS,
 } from "../src/services/variants";
 
 describe("VARIANT_CATEGORIES", () => {
@@ -470,6 +471,129 @@ describe("buildParadoxRelatives", () => {
     const relatives = buildParadoxRelatives(985);
     expect(relatives.length).toBeGreaterThanOrEqual(1);
     expect(relatives.some((r) => r.id === 39)).toBe(true);
+  });
+
+  it("muestra el original con su nombre real al ver Walking Wake", () => {
+    const relatives = buildParadoxRelatives(1009);
+    const suicune = relatives.find((r) => r.id === 245);
+    expect(suicune).toBeDefined();
+    expect(suicune!.name).toBe("suicune");
+    expect(suicune!.displayName).toBe("Suicune");
+    expect(suicune!.era).toBe("present");
+    expect(suicune!.types).toContain("water");
+    expect(suicune!.description).not.toBe("Pokémon paradoja.");
+  });
+
+  it("ningún relativo paradoja queda con el nombre genérico pokemon-N", () => {
+    const ids = [...new Set(PARADOX_PAIRS.flat())];
+    for (const id of ids) {
+      for (const relative of buildParadoxRelatives(id)) {
+        expect(relative.name.startsWith("pokemon-")).toBe(false);
+        expect(relative.types).not.toContain("unknown");
+      }
+    }
+  });
+
+  it("usa los IDs oficiales de las paradojas del DLC", () => {
+    const pairs = PARADOX_PAIRS.map((pair) => pair.join("-"));
+    expect(pairs).toContain("591-986");
+    expect(pairs).toContain("373-1005");
+    expect(pairs).toContain("243-1021");
+    expect(pairs).toContain("244-1020");
+    expect(pairs).toContain("640-1010");
+    expect(pairs).toContain("638-1023");
+    expect(pairs).toContain("639-1022");
+    expect(pairs.some((pair) => pair.endsWith("-1024"))).toBe(false);
+  });
+
+  it("asigna nombre, era y tipos correctos a Ferropolilla y Bramaluna", () => {
+    const moth = buildParadoxRelatives(637).find((r) => r.id === 994)!;
+    expect(moth.name).toBe("iron-moth");
+    expect(moth.displayName).toBe("Ferropolilla");
+    expect(moth.era).toBe("future");
+    expect(moth.types).toEqual(["fire", "poison"]);
+
+    const moon = buildParadoxRelatives(373).find((r) => r.id === 1005)!;
+    expect(moon.name).toBe("roaring-moon");
+    expect(moon.displayName).toBe("Bramaluna");
+    expect(moon.era).toBe("past");
+    expect(moon.types).toEqual(["dragon", "dark"]);
+  });
+
+  it("asocia Electrofuria con Raikou y Flamariete con Entei", () => {
+    const raikou = buildParadoxRelatives(243).find((r) => r.id === 1021)!;
+    expect(raikou.displayName).toBe("Electrofuria");
+    expect(raikou.description).toContain("Raikou");
+
+    const entei = buildParadoxRelatives(244).find((r) => r.id === 1020)!;
+    expect(entei.displayName).toBe("Flamariete");
+    expect(entei.description).toContain("Entei");
+  });
+
+  it("asocia los paradojas del futuro del DLC con Terrakion y Cobalion", () => {
+    const terrakion = buildParadoxRelatives(639).find((r) => r.id === 1022)!;
+    expect(terrakion.displayName).toBe("Ferromole");
+    expect(terrakion.description).toContain("Terrakion");
+
+    const cobalion = buildParadoxRelatives(638).find((r) => r.id === 1023)!;
+    expect(cobalion.displayName).toBe("Ferrotesta");
+    expect(cobalion.description).toContain("Cobalion");
+  });
+
+  it("el original se vincula con la paradoja que se está viendo", () => {
+    const treads = buildParadoxRelatives(990).find((r) => r.id === 232);
+    expect(treads?.description).toContain("Ferrodada");
+    expect(treads?.description).not.toContain("Colmilargo");
+  });
+
+  it("Ferropaladín se asocia a Gardevoir y también a Gallade", () => {
+    expect(PARADOX_PAIRS).toContainEqual([282, 1006]);
+    expect(PARADOX_PAIRS).toContainEqual([475, 1006]);
+
+    const relatives = buildParadoxRelatives(1006);
+    expect(relatives).toHaveLength(2);
+
+    const gardevoir = relatives.find((r) => r.id === 282)!;
+    expect(gardevoir).toBeDefined();
+    expect(gardevoir.name).toBe("gardevoir");
+    expect(gardevoir.displayName).toBe("Gardevoir");
+    expect(gardevoir.era).toBe("present");
+    expect(gardevoir.types).toEqual(["psychic", "fairy"]);
+    expect(gardevoir.description).toBe(
+      "Forma original relacionada con Ferropaladín."
+    );
+
+    const gallade = relatives.find((r) => r.id === 475)!;
+    expect(gallade).toBeDefined();
+    expect(gallade.name).toBe("gallade");
+    expect(gallade.displayName).toBe("Gallade");
+    expect(gallade.era).toBe("present");
+    expect(gallade.types).toEqual(["psychic", "fighting"]);
+    expect(gallade.description).toBe(
+      "Forma original relacionada con Ferropaladín."
+    );
+
+    for (const relative of relatives) {
+      expect(relative.name.startsWith("pokemon-")).toBe(false);
+      expect(relative.types).not.toContain("unknown");
+    }
+  });
+
+  it("Gallade ve a Ferropaladín como relativo (mapa bidireccional)", () => {
+    const relatives = buildParadoxRelatives(475);
+    expect(relatives).toHaveLength(1);
+
+    const ironValiant = relatives.find((r) => r.id === 1006)!;
+    expect(ironValiant).toBeDefined();
+    expect(ironValiant.name).toBe("iron-valiant");
+    expect(ironValiant.displayName).toBe("Ferropaladín");
+    expect(ironValiant.era).toBe("future");
+    expect(ironValiant.types).toEqual(["fairy", "fighting"]);
+    expect(ironValiant.description).toBe(
+      "Pokémon paradoja del futuro relacionado con Gardevoir/Gallade."
+    );
+    expect(ironValiant.name.startsWith("pokemon-")).toBe(false);
+    expect(ironValiant.types).not.toContain("unknown");
   });
 
   it("devuelve lista vacía para Pokémon sin relación paradoja", () => {

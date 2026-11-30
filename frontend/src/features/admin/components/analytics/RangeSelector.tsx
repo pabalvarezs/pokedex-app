@@ -1,4 +1,5 @@
 import type { RangeDays } from "../../hooks/useAdminAnalytics";
+import { useLanguage } from "../../../../i18n";
 
 const RANGES: RangeDays[] = [7, 30, 90];
 
@@ -8,10 +9,11 @@ interface Props {
 }
 
 export default function RangeSelector({ value, onChange }: Props) {
+  const { t } = useLanguage();
   return (
     <div
       role="group"
-      aria-label="Rango de fechas de los gráficos"
+      aria-label={t("Rango de fechas de los gráficos")}
       className="inline-flex shrink-0 rounded-control bg-slate-100 p-1"
     >
       {RANGES.map((range) => {
@@ -28,7 +30,7 @@ export default function RangeSelector({ value, onChange }: Props) {
                 : "text-ink-500 hover:text-ink-700"
             }`}
           >
-            {range} d
+            {range} {t("d")}
           </button>
         );
       })}

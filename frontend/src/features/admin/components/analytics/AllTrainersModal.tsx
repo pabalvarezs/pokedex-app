@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLanguage } from "../../../../i18n";
 import { Search, Star } from "lucide-react";
 import type { TrainerDatum } from "../../hooks/useAdminAnalytics";
 import Modal from "../Modal";
@@ -11,6 +12,7 @@ interface Props {
 
 export default function AllTrainersModal({ open, onClose, trainers }: Props) {
   const [search, setSearch] = useState("");
+  const { t } = useLanguage();
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -26,8 +28,8 @@ export default function AllTrainersModal({ open, onClose, trainers }: Props) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Todos los entrenadores"
-      subtitle={`${trainers.length} entrenadores con regalones guardados`}
+      title={t("Todos los entrenadores")}
+      subtitle={`${trainers.length} ${t("entrenadores con regalones guardados")}`}
       size="md"
       footer={
         <button
@@ -35,7 +37,7 @@ export default function AllTrainersModal({ open, onClose, trainers }: Props) {
           onClick={onClose}
           className="focus-accent rounded-control bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 transition duration-150 hover:bg-slate-200"
         >
-          Cerrar
+          {t("Cerrar")}
         </button>
       }
     >
@@ -48,8 +50,8 @@ export default function AllTrainersModal({ open, onClose, trainers }: Props) {
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Buscar entrenador…"
-          aria-label="Buscar entrenador"
+          placeholder={t("Buscar entrenador…")}
+          aria-label={t("Buscar entrenador")}
           className="w-full rounded-control border border-line bg-white py-2.5 pl-9 pr-3 text-sm text-ink-900 outline-none transition duration-150 placeholder:text-ink-500/70 focus:ring-2"
         />
       </div>
@@ -79,7 +81,7 @@ export default function AllTrainersModal({ open, onClose, trainers }: Props) {
         ))}
         {filtered.length === 0 && (
           <li className="px-3 py-8 text-center text-xs text-ink-500">
-            No encontramos entrenadores con ese nombre.
+            {t("No encontramos entrenadores con ese nombre.")}
           </li>
         )}
       </ul>

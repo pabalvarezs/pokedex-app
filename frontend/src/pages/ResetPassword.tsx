@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useLanguage } from "../i18n";
 import { resetPassword } from "../services/api";
 
 export default function ResetPassword() {
@@ -9,21 +10,22 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const { t } = useLanguage();
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
 
     if (!token) {
-      setError("El enlace no es válido. Solicita uno nuevo.");
+      setError(t("El enlace no es válido. Solicita uno nuevo."));
       return;
     }
     if (password.length < 6) {
-      setError("La contraseña debe tener al menos 6 caracteres.");
+      setError(t("La contraseña debe tener al menos 6 caracteres."));
       return;
     }
     if (password !== confirm) {
-      setError("Las contraseñas no coinciden, po.");
+      setError(t("Las contraseñas no coinciden, po."));
       return;
     }
 
@@ -32,7 +34,7 @@ export default function ResetPassword() {
       await resetPassword(token, password);
       setSuccess(true);
     } catch (err: any) {
-      setError(err?.message || "No pudimos actualizar tu contraseña.");
+      setError(err?.message || t("No pudimos actualizar tu contraseña."));
     } finally {
       setLoading(false);
     }
@@ -45,9 +47,11 @@ export default function ResetPassword() {
           <div className="w-14 h-14 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl shadow-inner">
             🔒
           </div>
-          <h1 className="text-2xl font-black text-gray-800">Nueva contraseña</h1>
+          <h1 className="text-2xl font-black text-gray-800">
+            {t("Nueva contraseña")}
+          </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Elige una contraseña que no uses en otros sitios
+            {t("Elige una contraseña que no uses en otros sitios")}
           </p>
         </div>
 
@@ -63,14 +67,14 @@ export default function ResetPassword() {
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold flex items-start gap-2">
               <span className="text-base">✅</span>
               <span>
-                Tu contraseña se actualizó correctamente. Ya puedes entrar con tu nueva clave.
+                {t("Tu contraseña se actualizó correctamente. Ya puedes entrar con tu nueva clave.")}
               </span>
             </div>
             <Link
               to="/login"
               className="block w-full py-3 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl transition shadow-sm text-center"
             >
-              Iniciar sesión
+              {t("Iniciar sesión")}
             </Link>
           </div>
         ) : (
@@ -81,7 +85,7 @@ export default function ResetPassword() {
                   htmlFor="new-password"
                   className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5"
                 >
-                  Contraseña nueva:
+                  {t("Contraseña nueva:")}
                 </label>
                 <input
                   id="new-password"
@@ -89,7 +93,7 @@ export default function ResetPassword() {
                   value={password}
                   autoComplete="new-password"
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder={t("Mínimo 6 caracteres")}
                   className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white"
                 />
               </div>
@@ -99,7 +103,7 @@ export default function ResetPassword() {
                   htmlFor="confirm-password"
                   className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5"
                 >
-                  Repite la contraseña:
+                  {t("Repite la contraseña:")}
                 </label>
                 <input
                   id="confirm-password"
@@ -117,7 +121,9 @@ export default function ResetPassword() {
                 disabled={loading}
                 className="w-full py-3 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl transition shadow-sm flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
               >
-                <span>{loading ? "Guardando..." : "Guardar contraseña 🔐"}</span>
+                <span>
+                  {loading ? t("Guardando...") : t("Guardar contraseña 🔐")}
+                </span>
               </button>
             </form>
 
@@ -126,13 +132,13 @@ export default function ResetPassword() {
                 to="/recuperar"
                 className="block text-xs font-semibold text-gray-500 hover:text-red-600 transition"
               >
-                Solicitar un enlace nuevo
+                {t("Solicitar un enlace nuevo")}
               </Link>
               <Link
                 to="/login"
                 className="block text-xs font-semibold text-gray-500 hover:text-red-600 transition"
               >
-                ← Volver a iniciar sesión
+                {t("← Volver a iniciar sesión")}
               </Link>
             </div>
           </>

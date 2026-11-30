@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import PokemonArtwork from "../../../../components/PokemonArtwork";
+import { useLanguage } from "../../../../i18n";
 import { getTypeBadge } from "../../../../utils/pokemon";
 import { formatNumber } from "../../lib/format";
 import type {
@@ -38,23 +39,24 @@ export default function InsightsPanels({
   generationDistribution,
   roleLeaders,
 }: Props) {
+  const { t, localizedName } = useLanguage();
   const typeData = typeAverages.map((item) => ({
-    name: getTypeBadge(item.type).es,
+    name: localizedName("type", item.type, getTypeBadge(item.type).es),
     average: item.average,
     color: getTypeBadge(item.type).badge,
   }));
 
   const generationData = generationDistribution.map((bucket, index) => ({
-    name: `Gen ${ROMAN[index]}`,
+    name: `${t("Gen")} ${ROMAN[index]}`,
     count: bucket.count,
     percentage: bucket.percentage,
   }));
 
   return (
-    <section aria-label="Datos para jugadores competitivos" className="space-y-5">
+    <section aria-label={t("Datos para jugadores competitivos")} className="space-y-5">
       <div>
         <h2 className="mb-3 text-sm font-black text-ink-900">
-          Mejor Pokémon por rol
+          {t("Mejor Pokémon por rol")}
         </h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {ROLES.map((role) => {
@@ -73,20 +75,22 @@ export default function InsightsPanels({
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 className="text-xs font-black text-ink-900">{role.label}</h3>
-                    <p className="text-[10px] text-ink-500">{role.hint}</p>
+                    <h3 className="text-xs font-black text-ink-900">{t(role.label)}</h3>
+                    <p className="text-[10px] text-ink-500">{t(role.hint)}</p>
                   </div>
                 </div>
                 <ul className="mt-3 max-h-48 space-y-2 overflow-y-auto pr-1">
                   {leaders.length === 0 ? (
-                    <li className="text-xs font-semibold text-ink-500">Sin datos</li>
+                    <li className="text-xs font-semibold text-ink-500">{t("Sin datos")}</li>
                   ) : (
                     leaders.map((leader) => (
-                      <li key={leader.id} className="flex items-center gap-2">
+                      <li key={leader.id} className="relative flex items-center gap-2">
                         <PokemonArtwork
                           id={leader.id}
                           name={leader.name}
+                          slug={leader.name}
                           src={leader.artwork ?? leader.sprite}
+                          mode="thumbnail"
                           className="h-9 w-9 shrink-0 object-contain"
                         />
                         <Link
@@ -111,10 +115,10 @@ export default function InsightsPanels({
       <div className="grid gap-4 lg:grid-cols-2">
         <article className="glass-surface rounded-card border border-line p-4 shadow-soft">
           <h3 className="text-sm font-black text-ink-900">
-            Promedio de estadísticas por tipo
+            {t("Promedio de estadísticas por tipo")}
           </h3>
           <p className="mb-3 text-[11px] text-ink-500">
-            Suma de las 6 estadísticas base, promediada por tipo.
+            {t("Suma de las 6 estadísticas base, promediada por tipo.")}
           </p>
           <div className="h-[280px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -140,27 +144,29 @@ export default function InsightsPanels({
           </div>
           <details className="mt-2 text-xs">
             <summary className="cursor-pointer font-bold text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400">
-              Ver promedios por estadística
+              {t("Ver promedios por estadística")}
             </summary>
             <div className="mt-2 max-h-56 overflow-auto">
               <table className="w-full text-left text-[11px]">
-                <caption className="sr-only">Promedio de estadísticas base por tipo</caption>
+                <caption className="sr-only">
+                  {t("Promedio de estadísticas base por tipo")}
+                </caption>
                 <thead className="sticky top-0 bg-white/95 text-ink-500">
                   <tr>
-                    <th scope="col" className="py-1.5">Tipo</th>
-                    <th scope="col" className="py-1.5 text-right">PS</th>
-                    <th scope="col" className="py-1.5 text-right">Atq.</th>
-                    <th scope="col" className="py-1.5 text-right">Def.</th>
-                    <th scope="col" className="py-1.5 text-right">Atq. Esp.</th>
-                    <th scope="col" className="py-1.5 text-right">Def. Esp.</th>
-                    <th scope="col" className="py-1.5 text-right">Vel.</th>
+                    <th scope="col" className="py-1.5">{t("Tipo")}</th>
+                    <th scope="col" className="py-1.5 text-right">{t("PS")}</th>
+                    <th scope="col" className="py-1.5 text-right">{t("Atq.")}</th>
+                    <th scope="col" className="py-1.5 text-right">{t("Def.")}</th>
+                    <th scope="col" className="py-1.5 text-right">{t("Atq. Esp.")}</th>
+                    <th scope="col" className="py-1.5 text-right">{t("Def. Esp.")}</th>
+                    <th scope="col" className="py-1.5 text-right">{t("Vel.")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line-soft">
                   {typeAverages.map((item) => (
                     <tr key={item.type}>
                       <th scope="row" className="py-1.5 font-bold capitalize">
-                        {getTypeBadge(item.type).es} <span className="font-normal text-ink-500">({item.count})</span>
+                        {localizedName("type", item.type, getTypeBadge(item.type).es)} <span className="font-normal text-ink-500">({item.count})</span>
                       </th>
                       <td className="py-1.5 text-right tabular-nums">{formatNumber(item.stats.hp)}</td>
                       <td className="py-1.5 text-right tabular-nums">{formatNumber(item.stats.attack)}</td>
@@ -178,10 +184,10 @@ export default function InsightsPanels({
 
         <article className="glass-surface rounded-card border border-line p-4 shadow-soft">
           <h3 className="text-sm font-black text-ink-900">
-            Distribución por generación
+            {t("Distribución por generación")}
           </h3>
           <p className="mb-3 text-[11px] text-ink-500">
-            Pokémon incluidos en los filtros actuales.
+            {t("Pokémon incluidos en los filtros actuales.")}
           </p>
           <div className="h-[280px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -197,7 +203,7 @@ export default function InsightsPanels({
           <ul className="mt-2 grid grid-cols-3 gap-1.5 text-[10px] font-bold text-ink-500 sm:grid-cols-5">
             {generationDistribution.map((bucket, index) => (
               <li key={bucket.generation} className="rounded-control bg-slate-50 px-1.5 py-1 text-center">
-                Gen {ROMAN[index]}: {formatNumber(bucket.percentage)}%
+                {t("Gen")} {ROMAN[index]}: {formatNumber(bucket.percentage)}%
               </li>
             ))}
           </ul>

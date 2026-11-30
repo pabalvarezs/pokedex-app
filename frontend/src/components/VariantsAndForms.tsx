@@ -7,6 +7,7 @@ import type {
 } from "../services/api";
 import TypeBadge from "./TypeBadge";
 import PokemonArtwork from "./PokemonArtwork";
+import { useLanguage } from "../i18n";
 
 interface Props {
   family: PokemonVariantFamily;
@@ -200,6 +201,7 @@ function FilterChip({
 }
 
 export default function VariantsAndForms({ family }: Props) {
+  const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
   const [activeCategory, setActiveCategory] = useState("all");
   const [query, setQuery] = useState("");
@@ -264,15 +266,15 @@ export default function VariantsAndForms({ family }: Props) {
   const remainingVariants = filteredVariants.length - visibleVariants.length;
 
   const paradoxCount = family.paradoxRelatives?.length ?? 0;
-  const totalLabel = `${family.total} ${family.total === 1 ? "variante" : "variantes"}`;
+  const totalLabel = `${family.total} ${family.total === 1 ? t("variante") : t("variantes")}`;
   const headerDescription =
     family.total > 0
       ? showVariants
-        ? `Todas las formas alternativas de ${family.baseDisplayName} en un solo lugar. Filtra por categoría y abre la ficha de cada variante.`
-        : `Las transformaciones especiales de ${family.baseDisplayName} se detallan en sus secciones dedicadas.`
+        ? `${t("Todas las formas alternativas de")} ${family.baseDisplayName} ${t("en un solo lugar. Filtra por categoría y abre la ficha de cada variante.")}`
+        : `${t("Las transformaciones especiales de")} ${family.baseDisplayName} ${t("se detallan en sus secciones dedicadas.")}`
       : hasParadox
-        ? "Sin formas alternativas registradas. Revisa los Pokémon paradoja relacionados con esta especie."
-        : "Esta especie no tiene formas alternativas ni Pokémon paradoja relacionados registrados.";
+        ? t("Sin formas alternativas registradas. Revisa los Pokémon paradoja relacionados con esta especie.")
+        : t("Esta especie no tiene formas alternativas ni Pokémon paradoja relacionados registrados.");
 
   return (
     <section
@@ -298,8 +300,8 @@ export default function VariantsAndForms({ family }: Props) {
             aria-controls="variants-forms-panel"
             aria-label={
               collapsed
-                ? "Expandir variantes y formas"
-                : "Contraer variantes y formas"
+                ? t("Expandir variantes y formas")
+                : t("Contraer variantes y formas")
             }
             className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-red-200"
           />
@@ -324,21 +326,21 @@ export default function VariantsAndForms({ family }: Props) {
 
             <div className="min-w-0 flex-1">
               <p className="text-[10px] font-black uppercase tracking-[0.18em] text-red-600">
-                Formas de {family.baseDisplayName}
+                {t("Formas de")} {family.baseDisplayName}
               </p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <h2
                   id="variants-title"
                   className="text-2xl font-black tracking-tight text-ink-900 sm:text-[1.7rem]"
                 >
-                  Variantes y formas
+                  {t("Variantes y formas")}
                 </h2>
                 <span className="inline-flex items-center rounded-full border border-line bg-white/90 px-2.5 py-1 text-[11px] font-bold text-ink-700 shadow-sm">
                   {totalLabel}
                 </span>
                 {paradoxCount > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-[10px] font-bold text-purple-700">
-                    🔄 {paradoxCount} paradoja{paradoxCount !== 1 ? "s" : ""}
+                    🔄 {paradoxCount} {paradoxCount !== 1 ? t("paradojas") : t("paradoja")}
                   </span>
                 )}
               </div>
@@ -413,7 +415,7 @@ export default function VariantsAndForms({ family }: Props) {
                 ↩️
               </span>
               <p className="flex flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-amber-800">
-                <span>Estás viendo una variante de</span>
+                <span>{t("Estás viendo una variante de")}</span>
                 <Link
                   to={`/pokemon/${family.baseId}`}
                   className="font-bold underline decoration-amber-400 underline-offset-2 hover:text-amber-600"
@@ -437,12 +439,12 @@ export default function VariantsAndForms({ family }: Props) {
             <div className="mb-4 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
               <div
                 role="group"
-                aria-label="Filtrar variantes por categoría"
+                aria-label={t("Filtrar variantes por categoría")}
                 className="flex flex-wrap items-center gap-1.5"
               >
                 <FilterChip
                   active={effectiveCategory === "all"}
-                  label="Todas"
+                  label={t("Todas")}
                   count={localVariants.length}
                   onClick={() => setActiveCategory("all")}
                 />
@@ -482,15 +484,15 @@ export default function VariantsAndForms({ family }: Props) {
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Buscar variante…"
-                    aria-label="Buscar variante por nombre"
+                    placeholder={t("Buscar variante…")}
+                    aria-label={t("Buscar variante por nombre")}
                     className="w-full rounded-full border border-line bg-white py-1.5 pl-9 pr-9 text-xs font-semibold text-ink-900 shadow-sm transition placeholder:font-normal placeholder:text-ink-500 focus:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-200"
                   />
                   {query && (
                     <button
                       type="button"
                       onClick={() => setQuery("")}
-                      aria-label="Borrar búsqueda"
+                      aria-label={t("Borrar búsqueda")}
                       className="absolute right-2.5 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-ink-500 transition hover:bg-slate-100 hover:text-ink-900"
                     >
                       ×
@@ -506,14 +508,14 @@ export default function VariantsAndForms({ family }: Props) {
               role="status"
               className="mb-2 text-[11px] font-semibold text-ink-500"
             >
-              Mostrando {visibleVariants.length} de {filteredVariants.length}{" "}
-              {filteredVariants.length === 1 ? "forma" : "formas"}
+              {t("Mostrando")} {visibleVariants.length} {t("de")} {filteredVariants.length}{" "}
+              {filteredVariants.length === 1 ? t("forma") : t("formas")}
               {effectiveCategory !== "all" && query
-                ? " · filtro y búsqueda activos"
+                ? ` · ${t("filtro y búsqueda activos")}`
                 : effectiveCategory !== "all"
-                  ? " · filtro activo"
+                  ? ` · ${t("filtro activo")}`
                   : query
-                    ? " · búsqueda activa"
+                    ? ` · ${t("búsqueda activa")}`
                     : ""}
             </p>
           )}
@@ -523,10 +525,10 @@ export default function VariantsAndForms({ family }: Props) {
             <div className="mb-4 rounded-[12px] border border-line-soft bg-slate-50/60 p-3">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
                 <p className="text-[10px] font-black uppercase tracking-[0.14em] text-ink-500">
-                  Transformaciones especiales
+                  {t("Transformaciones especiales")}
                 </p>
                 <p className="text-[10px] font-semibold text-ink-500">
-                  Tienen su propia sección detallada
+                  {t("Tienen su propia sección detallada")}
                 </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -567,14 +569,14 @@ export default function VariantsAndForms({ family }: Props) {
                 onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
                 className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 motion-reduce:hover:translate-y-0"
               >
-                Mostrar más variantes
+                {t("Mostrar más variantes")}
                 <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-black text-ink-500">
                   +{remainingVariants}
                 </span>
               </button>
               <p className="text-[10px] font-semibold text-ink-500">
-                Quedan {remainingVariants}{" "}
-                {remainingVariants === 1 ? "forma por ver" : "formas por ver"}
+                {t("Quedan")} {remainingVariants}{" "}
+                {remainingVariants === 1 ? t("forma por ver") : t("formas por ver")}
               </p>
             </div>
           )}
@@ -585,10 +587,10 @@ export default function VariantsAndForms({ family }: Props) {
                 🔎
               </span>
               <p className="mt-2 text-sm font-bold text-ink-900">
-                No encontramos variantes con ese nombre
+                {t("No encontramos variantes con ese nombre")}
               </p>
               <p className="mt-1 max-w-sm text-xs text-ink-500">
-                Prueba con otra búsqueda o quita el filtro de categoría.
+                {t("Prueba con otra búsqueda o quita el filtro de categoría.")}
               </p>
               <button
                 type="button"
@@ -598,7 +600,7 @@ export default function VariantsAndForms({ family }: Props) {
                 }}
                 className="mt-3 rounded-full border border-line bg-white px-3 py-1.5 text-[11px] font-bold text-ink-700 transition hover:border-slate-300 hover:bg-slate-50"
               >
-                Limpiar filtros
+                {t("Limpiar filtros")}
               </button>
             </div>
           )}
@@ -611,20 +613,19 @@ export default function VariantsAndForms({ family }: Props) {
               <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[0.14em] text-purple-600">
-                    Pokémon relacionados
+                    {t("Pokémon relacionados")}
                   </p>
                   <h3 className="mt-0.5 flex items-center gap-2 text-base font-black tracking-tight text-ink-900">
                     <span aria-hidden="true">🔄</span>
-                    <span>Pokémon paradoja relacionados</span>
+                    <span>{t("Pokémon paradoja relacionados")}</span>
                   </h3>
                   <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-500">
-                    Según el lore de Pokémon Escarlata y Púrpura, estos Pokémon
-                    paradoja guardan relación con esta especie.
+                    {t("Según el lore de Pokémon Escarlata y Púrpura, estos Pokémon paradoja guardan relación con esta especie.")}
                   </p>
                 </div>
                 <span className="inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-[10px] font-bold text-purple-700">
                   {paradoxCount}{" "}
-                  {paradoxCount === 1 ? "relacionado" : "relacionados"}
+                  {paradoxCount === 1 ? t("relacionado") : t("relacionados")}
                 </span>
               </div>
               <div className="flex flex-wrap justify-center gap-3">
@@ -674,12 +675,13 @@ function SpecialAccessCard({
 }) {
   const theme = SPECIAL_ACCESS_STYLES[kind];
   const category = variants[0].category;
-  const title = kind === "gmax" ? "Formas Gigamax" : category.label;
+  const { t } = useLanguage();
+  const title = kind === "gmax" ? t("Formas Gigamax") : category.label;
 
   return (
     <a
       href={theme.href}
-      aria-label={`Ir a la sección de ${title}`}
+      aria-label={`${t("Ir a la sección de")} ${title}`}
       className={`group relative flex items-center gap-3 overflow-hidden rounded-[12px] border p-2.5 transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 motion-reduce:hover:translate-y-0 ${theme.surface}`}
     >
       <span
@@ -691,12 +693,14 @@ function SpecialAccessCard({
         {variants.slice(0, 3).map((variant) => (
           <span
             key={variant.id}
-            className="inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-sm ring-1 ring-black/5"
+            className="relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white shadow-sm ring-1 ring-black/5"
           >
             <PokemonArtwork
               id={variant.id}
               name={variant.displayName}
+              slug={variant.name}
               src={variant.artwork}
+              mode="thumbnail"
               className="h-9 w-9 object-contain"
             />
           </span>
@@ -707,7 +711,7 @@ function SpecialAccessCard({
         <p
           className={`text-[9px] font-black uppercase tracking-[0.14em] ${theme.eyebrow}`}
         >
-          Transformación especial
+          {t("Transformación especial")}
         </p>
         <p
           className={`truncate text-sm font-black text-ink-900 transition-colors ${theme.title}`}
@@ -743,6 +747,8 @@ function SpecialAccessCard({
 }
 
 function EmptyVariantsState({ baseName }: { baseName: string }) {
+  const { t } = useLanguage();
+
   return (
     <div className="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-line bg-gradient-to-b from-slate-50/80 to-white px-6 py-10 text-center">
       <span
@@ -752,11 +758,10 @@ function EmptyVariantsState({ baseName }: { baseName: string }) {
         🔍
       </span>
       <p className="mt-3 text-base font-black tracking-tight text-ink-900">
-        Sin variantes registradas
+        {t("Sin variantes registradas")}
       </p>
       <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-500">
-        PokéAPI no registra formas alternativas para {baseName}. Cuando se
-        publique una nueva variedad aparecerá aquí automáticamente.
+        {t("PokéAPI no registra formas alternativas para")} {baseName}. {t("Cuando se publique una nueva variedad aparecerá aquí automáticamente.")}
       </p>
     </div>
   );
@@ -777,18 +782,31 @@ const PARADOX_STYLES = {
     footer: "border-cyan-200/70 bg-cyan-50 text-cyan-700",
     hoverBorder: "hover:border-cyan-300",
   },
+  present: {
+    surface: "from-emerald-50 via-white to-green-50/70",
+    badge: "border-emerald-200/80 bg-white/90 text-emerald-800",
+    dot: "bg-emerald-500",
+    footer: "border-emerald-200/70 bg-emerald-50 text-emerald-700",
+    hoverBorder: "hover:border-emerald-300",
+  },
 } as const;
 
 function ParadoxCard({ relative }: { relative: ParadoxRelative }) {
-  const isPast = relative.era === "past";
   const theme = PARADOX_STYLES[relative.era];
-  const eraLabel = isPast ? "Pasado" : "Futuro";
-  const eraEmoji = isPast ? "🦴" : "🤖";
+  const { t } = useLanguage();
+  const eraLabel =
+    relative.era === "past"
+      ? t("Pasado")
+      : relative.era === "future"
+        ? t("Futuro")
+        : t("Presente");
+  const eraEmoji =
+    relative.era === "past" ? "🦴" : relative.era === "future" ? "🤖" : "🌿";
 
   return (
     <Link
       to={`/pokemon/${relative.id}`}
-      aria-label={`Ver ficha de ${relative.displayName}`}
+      aria-label={`${t("Ver ficha de")} ${relative.displayName}`}
       className={`glass-surface group relative flex h-full w-full flex-col overflow-hidden rounded-[14px] border border-purple-100 bg-surface text-left shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-1 hover:shadow-ambient focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-purple-200 motion-reduce:hover:translate-y-0 ${theme.hoverBorder}`}
     >
       <div
@@ -813,7 +831,9 @@ function ParadoxCard({ relative }: { relative: ParadoxRelative }) {
         <PokemonArtwork
           id={relative.id}
           name={relative.name}
+          slug={relative.name}
           src={relative.artwork}
+          mode="thumbnail"
           className="relative z-[1] h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(15,23,42,0.16)] transition-transform duration-300 ease-out group-hover:scale-[1.06] motion-reduce:transform-none"
         />
       </div>
@@ -821,7 +841,7 @@ function ParadoxCard({ relative }: { relative: ParadoxRelative }) {
       <div className="flex flex-1 flex-col gap-1.5 p-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[9px] font-bold uppercase tracking-wide text-ink-500">
-            Paradoja
+            {t("Paradoja")}
           </span>
           <span className="text-[9px] font-bold tabular-nums text-ink-500">
             #{relative.id}
@@ -852,10 +872,14 @@ function ParadoxCard({ relative }: { relative: ParadoxRelative }) {
               aria-hidden="true"
               className={`h-1 w-1 rounded-full ${theme.dot}`}
             />
-            {isPast ? "Del pasado" : "Del futuro"}
+            {relative.era === "past"
+              ? t("Del pasado")
+              : relative.era === "future"
+                ? t("Del futuro")
+                : t("Del presente")}
           </span>
           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-ink-500 transition-colors group-hover:text-ink-900">
-            Ver ficha
+            {t("Ver ficha")}
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -877,6 +901,7 @@ function ParadoxCard({ relative }: { relative: ParadoxRelative }) {
 }
 
 function VariantCard({ variant }: { variant: PokemonVariant }) {
+  const { t } = useLanguage();
   const tone = TONE_STYLES[variant.category.tone] ?? TONE_STYLES.slate;
   const permanence =
     PERMANENCE_STYLES[variant.permanence] ?? PERMANENCE_STYLES.permanent;
@@ -885,7 +910,7 @@ function VariantCard({ variant }: { variant: PokemonVariant }) {
   return (
     <Link
       to={`/pokemon/${variant.id}`}
-      aria-label={`Ver ficha de ${variant.displayName}`}
+      aria-label={`${t("Ver ficha de")} ${variant.displayName}`}
       className={`glass-surface group relative flex h-full w-full flex-col overflow-hidden rounded-[14px] border bg-surface text-left shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-200 hover:-translate-y-1 hover:shadow-ambient focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 motion-reduce:hover:translate-y-0 ${
         variant.isCurrent
           ? "border-red-300 ring-1 ring-red-100"
@@ -926,14 +951,16 @@ function VariantCard({ variant }: { variant: PokemonVariant }) {
             >
               <path d="m5 12 4.5 4.5L19 7" />
             </svg>
-            Actual
+            {t("Actual")}
           </span>
         )}
 
         <PokemonArtwork
           id={variant.id}
           name={variant.name}
+          slug={variant.name}
           src={variant.artwork}
+          mode="thumbnail"
           className="relative z-[1] h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(15,23,42,0.16)] transition-transform duration-300 ease-out group-hover:scale-[1.06] motion-reduce:transform-none"
         />
       </div>
@@ -985,10 +1012,10 @@ function VariantCard({ variant }: { variant: PokemonVariant }) {
               aria-hidden="true"
               className={`h-1 w-1 rounded-full ${permanence.dot}`}
             />
-            {permanence.label}
+            {t(permanence.label)}
           </span>
           <span className="inline-flex items-center gap-1 text-[10px] font-bold text-ink-500 transition-colors group-hover:text-ink-900">
-            Ver ficha
+            {t("Ver ficha")}
             <svg
               viewBox="0 0 24 24"
               fill="none"

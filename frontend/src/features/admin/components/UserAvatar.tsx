@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { DEFAULT_POKEMON_AVATAR, isUsableImageUrl } from "../lib/pokemonArtwork";
+import { isUsableImageUrl } from "../lib/pokemonArtwork";
+import { fallbackAvatarUrl } from "../../../utils/artwork";
 import type { Role } from "./RoleBadge";
 
 interface Props {
@@ -20,7 +21,7 @@ const RINGS: Record<Role, string> = {
   trainer: "ring-emerald-400/70",
 };
 
-/** Avatar con anillo del rol y Pikachu como respaldo si la URL falla. */
+/** Avatar con anillo del rol y Pikachu local como respaldo si la URL falla. */
 export default function UserAvatar({
   src,
   name,
@@ -34,7 +35,7 @@ export default function UserAvatar({
     setFailed(false);
   }, [src]);
 
-  const source = !failed && isUsableImageUrl(src) ? src : DEFAULT_POKEMON_AVATAR;
+  const source = !failed && isUsableImageUrl(src) ? src : fallbackAvatarUrl();
 
   return (
     <span

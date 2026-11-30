@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { useLanguage } from "../../../i18n";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Image, Lock, Mail, Tag, User } from "lucide-react";
@@ -41,6 +42,7 @@ export default function UserFormDrawer({
   onSubmit,
 }: Props) {
   const formId = useId();
+  const { t } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
   const [shake, setShake] = useState(false);
 
@@ -93,11 +95,11 @@ export default function UserFormDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={editing ? `Editar a ${editing.name}` : "Nuevo entrenador"}
+      title={editing ? t("Editar a") + " " + editing.name : t("Nuevo entrenador")}
       subtitle={
         editing
-          ? "Actualiza sus datos, rol o contraseña."
-          : "Crea la cuenta y comparte las credenciales con la persona."
+          ? t("Actualiza sus datos, rol o contraseña.")
+          : t("Crea la cuenta y comparte las credenciales con la persona.")
       }
       footer={
         <>
@@ -106,7 +108,7 @@ export default function UserFormDrawer({
             onClick={onClose}
             className="focus-accent rounded-control bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 transition duration-150 hover:bg-slate-200"
           >
-            Cancelar
+            {t("Cancelar")}
           </button>
           <button
             type="submit"
@@ -121,10 +123,10 @@ export default function UserFormDrawer({
               />
             )}
             {pending
-              ? "Guardando…"
+              ? t("Guardando…")
               : editing
-                ? "Guardar cambios"
-                : "Crear entrenador"}
+                ? t("Guardar cambios")
+                : t("Crear entrenador")}
           </button>
         </>
       }
@@ -147,19 +149,19 @@ export default function UserFormDrawer({
         <div className="flex items-center gap-3 rounded-control border border-line bg-white/60 p-3">
           <UserAvatar
             src={avatar}
-            name={name || "Nuevo entrenador"}
+            name={name || t("Nuevo entrenador")}
             role={role}
             size="lg"
           />
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
-              Vista previa
+              {t("Vista previa")}
             </p>
             <p className="truncate text-sm font-extrabold text-ink-900">
-              {name || "Nombre del entrenador"}
+              {name || t("Nombre del entrenador")}
             </p>
             <p className="truncate text-xs text-ink-500">
-              {username ? `@${username}` : "sin usuario todavía"}
+              {username ? `@${username}` : t("sin usuario todavía")}
             </p>
           </div>
         </div>
@@ -169,16 +171,16 @@ export default function UserFormDrawer({
           name="username"
           render={({ field, fieldState }) => (
             <FormTextField
-              label="Usuario"
+              label={t("Usuario")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
               disabled={Boolean(editing)}
               autoComplete="off"
-              placeholder="ej: ash_ketchum"
+              placeholder={t("ej: ash_ketchum")}
               icon={<User className="h-4 w-4" aria-hidden="true" />}
-              hint={editing ? "El usuario no se puede cambiar." : undefined}
-              error={fieldState.error?.message}
+              hint={editing ? t("El usuario no se puede cambiar.") : undefined}
+              error={fieldState.error?.message ? t(fieldState.error.message) : undefined}
             />
           )}
         />
@@ -188,14 +190,14 @@ export default function UserFormDrawer({
           name="name"
           render={({ field, fieldState }) => (
             <FormTextField
-              label="Nombre visible"
+              label={t("Nombre visible")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
               autoComplete="off"
-              placeholder="ej: Ash Ketchum"
+              placeholder={t("ej: Ash Ketchum")}
               icon={<Tag className="h-4 w-4" aria-hidden="true" />}
-              error={fieldState.error?.message}
+              error={fieldState.error?.message ? t(fieldState.error.message) : undefined}
             />
           )}
         />
@@ -205,16 +207,16 @@ export default function UserFormDrawer({
           name="email"
           render={({ field, fieldState }) => (
             <FormTextField
-              label="Email (opcional)"
+              label={t("Email (opcional)")}
               type="email"
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
               autoComplete="off"
-              placeholder="entrenador@correo.cl"
+              placeholder={t("entrenador@correo.cl")}
               icon={<Mail className="h-4 w-4" aria-hidden="true" />}
-              hint="Se usa para enviar el enlace de recuperación."
-              error={fieldState.error?.message}
+              hint={t("Se usa para enviar el enlace de recuperación.")}
+              error={fieldState.error?.message ? t(fieldState.error.message) : undefined}
             />
           )}
         />
@@ -225,21 +227,21 @@ export default function UserFormDrawer({
             name="password"
             render={({ field, fieldState }) => (
               <FormTextField
-                label={editing ? "Nueva contraseña (opcional)" : "Contraseña"}
+                label={editing ? t("Nueva contraseña (opcional)") : t("Contraseña")}
                 type={showPassword ? "text" : "password"}
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
                 autoComplete="new-password"
-                placeholder={editing ? "Dejar vacío para mantenerla" : "Mínimo 6 caracteres"}
+                placeholder={editing ? t("Dejar vacío para mantenerla") : t("Mínimo 6 caracteres")}
                 icon={<Lock className="h-4 w-4" aria-hidden="true" />}
-                error={fieldState.error?.message}
+                error={fieldState.error?.message ? t(fieldState.error.message) : undefined}
                 rightSlot={
                   <button
                     type="button"
                     onClick={() => setShowPassword((current) => !current)}
-                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    aria-label={showPassword ? t("Ocultar contraseña") : t("Mostrar contraseña")}
+                    title={showPassword ? t("Ocultar contraseña") : t("Mostrar contraseña")}
                     className="focus-accent grid h-7 w-7 place-items-center rounded-full text-ink-500 transition duration-150 hover:bg-slate-100"
                   >
                     {showPassword ? (
@@ -260,15 +262,15 @@ export default function UserFormDrawer({
           name="role"
           render={({ field }) => (
             <FormSelect
-              label="Rol"
+              label={t("Rol")}
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
               options={[
-                { value: "trainer", label: "Entrenador" },
-                { value: "admin", label: "Administrador" },
+                { value: "trainer", label: t("Entrenador") },
+                { value: "admin", label: t("Administrador") },
               ]}
-              hint="Los administradores pueden gestionar cuentas y regalones."
+              hint={t("Los administradores pueden gestionar cuentas y regalones.")}
             />
           )}
         />
@@ -278,15 +280,15 @@ export default function UserFormDrawer({
           name="avatar"
           render={({ field }) => (
             <FormTextField
-              label="URL del avatar (opcional)"
+              label={t("URL del avatar (opcional)")}
               type="url"
               value={field.value}
               onChange={field.onChange}
               onBlur={field.onBlur}
               autoComplete="off"
-              placeholder="https://…"
+              placeholder={t("https://…")}
               icon={<Image className="h-4 w-4" aria-hidden="true" />}
-              hint="Si la imagen falla, mostramos al Pikachu de la casa."
+              hint={t("Si la imagen falla, mostramos al Pikachu de la casa.")}
             />
           )}
         />

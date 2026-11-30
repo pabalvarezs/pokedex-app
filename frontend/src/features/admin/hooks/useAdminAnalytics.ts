@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useLanguage } from "../../../i18n";
 import type {
   AdminFavorite,
   AdminUser,
@@ -57,6 +58,7 @@ export function useAdminAnalytics({ favorites, users, resets, range }: Props) {
     [favorites]
   );
   const { typesById, isLoading: typesLoading } = usePokemonTypesMap(pokemonIds);
+  const { t } = useLanguage();
 
   const analytics = useMemo(() => {
     // TODO: si estas listas superan ~500 elementos, mover la agregación al
@@ -109,7 +111,7 @@ export function useAdminAnalytics({ favorites, users, resets, range }: Props) {
     if (rest.length > 0) {
       topTrainers.push({
         key: "__others__",
-        name: `Otros (${rest.length})`,
+        name: `${t("Otros")} (${rest.length})`,
         username: "",
         count: rest.reduce((sum, item) => sum + item.count, 0),
         isOthers: true,
@@ -125,7 +127,7 @@ export function useAdminAnalytics({ favorites, users, resets, range }: Props) {
     const typeDistribution: TypeDatum[] = Array.from(typeCounts.entries())
       .map(([key, count]) => {
         const info = getTypeColor(key);
-        return { key, label: info.es, count, color: info.badge };
+        return { key, label: t(info.es), count, color: info.badge };
       })
       .sort((a, b) => b.count - a.count);
 
@@ -135,7 +137,7 @@ export function useAdminAnalytics({ favorites, users, resets, range }: Props) {
         id: `fav-${favorite.id}`,
         kind: "favorite",
         title: `${favorite.name} #${favorite.pokemonId}`,
-        detail: `Regalón guardado por @${favorite.userId}`,
+        detail: `${t("Regalón guardado por @")}${favorite.userId}`,
         date: favorite.createdAt,
         timestamp: parseAdminDate(favorite.createdAt)?.getTime() ?? 0,
       });
@@ -145,7 +147,7 @@ export function useAdminAnalytics({ favorites, users, resets, range }: Props) {
         id: `user-${user.id}`,
         kind: "user",
         title: user.name,
-        detail: `@${user.username} se unió a la Pokédex`,
+        detail: `@${user.username} ${t("se unió a la Pokédex")}`,
         date: user.createdAt,
         timestamp: parseAdminDate(user.createdAt)?.getTime() ?? 0,
       });
@@ -154,11 +156,11 @@ export function useAdminAnalytics({ favorites, users, resets, range }: Props) {
       activity.push({
         id: `reset-${request.id}`,
         kind: "reset",
-        title: `Recuperación de @${request.username}`,
+        title: `${t("Recuperación de @")}${request.username}`,
         detail:
           request.source === "admin"
-            ? "Enlace generado por un admin"
-            : "Solicitada por el entrenador",
+            ? t("Enlace generado por un admin")
+            : t("Solicitada por el entrenador"),
         date: request.createdAt,
         timestamp: parseAdminDate(request.createdAt)?.getTime() ?? 0,
       });
@@ -175,7 +177,7 @@ export function useAdminAnalytics({ favorites, users, resets, range }: Props) {
       activity,
       hasData: favorites.length > 0 || users.length > 0,
     };
-  }, [favorites, users, resets, range, typesById]);
+  }, [favorites, users, resets, range, typesById, t]);
 
   return { ...analytics, typesLoading };
 }

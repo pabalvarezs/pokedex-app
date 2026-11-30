@@ -6,7 +6,7 @@ import {
   refreshDataCenterTypeMatrix,
 } from "../../../services/api";
 
-export const DATA_CENTER_TYPE_MATRIX_KEY = [
+const DATA_CENTER_TYPE_MATRIX_KEY = [
   "admin",
   "data-center",
   "types",

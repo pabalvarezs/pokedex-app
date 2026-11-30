@@ -11,7 +11,7 @@ const CatalogCategory = lazy(
   () => import("./categories/catalog/CatalogCategory")
 );
 
-export interface DataCenterCategoryMeta {
+interface DataCenterCategoryMeta {
   /** Coincide con el segmento de la ruta del backend `/api/admin/data-center/:id`. */
   id: string;
   label: string;

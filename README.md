@@ -79,6 +79,120 @@ Disponible en `/admin` para cuentas con rol `admin`:
 
 Al eliminar un entrenador también se eliminan sus regalones.
 
+## Centro de Datos
+
+Ruta `/centro-datos`, solo para cuentas `admin`; el backend valida el rol en cada petición. Cuatro secciones:
+
+- **Pokémon**: rankings de estadísticas, récords físicos y análisis por tipo/generación. El filtro admite selección múltiple de tipos y generaciones con modos `include`/`exclude` (misma semántica que la portada), además de `Incluir variantes` y `TOP`. El podio de récords destaca al #1; con pocos resultados, el arte y la tipografía crecen y se centran.
+- **Tipos**: 18 tarjetas inspiradas en la Poké Ball con generación, cantidad de Pokémon, ataques y clase de daño. La matriz 18×18 usa las reglas vigentes desde la sexta generación (filas = tipo del movimiento, columnas = tipo del Pokémon objetivo). Los popovers muestran las relaciones de efectividad y la lista completa de movimientos, ordenada por potencia y tipo.
+- **Objetos**: acordeón vertical por bolsa de PokéAPI (Poké Balls, medicina, bayas, máquinas, combate, correo, clave y varios) con subcategorías oficiales, búsqueda global y paginación de 12 por categoría.
+- **Bayas**: catálogo paginado con búsqueda, filtro por grupo y ficha de detalle.
+
+Todas las respuestas de PokéAPI pasan por el proxy del backend (`src/services/pokemon.ts`); el frontend nunca las pide directamente. El Centro de Datos usa **caché en dos niveles**: el dataset completo se guarda en PostgreSQL (`DataCenterSnapshot`, una fila por categoría) y se precarga en memoria al arrancar para responder sin red; al expirar se sirve el snapshot anterior mientras se reconstruye en segundo plano (*stale-while-revalidate*). La reconstrucción se lanza con `POST /api/admin/data-center/:category/refresh` y el cliente hace polling de `/status` cada 2 s. En TanStack Query los datasets usan `staleTime` de 1 h, `gcTime` de 24 h y `keepPreviousData` al paginar o filtrar. Cada etapa tiene su skeleton con movimiento reducido.
+
+## Idiomas
+
+La interfaz y los datos están disponibles en **español e inglés**. El idioma se detecta desde el navegador (`es-CL → es`, `en-US → en`), se puede cambiar en `components/layout/LanguageSwitcher.tsx` (header, presente en todas las secciones) y se guarda en `localStorage` (`pokedex_lang`) para futuras visitas. El valor por defecto es español.
+
+- **Datos de PokéAPI:** el backend elige la variante de `names`, `flavor_text_entries`, `effect_entries` y `genera` según el idioma, con cadena de fallback `idioma → en → es → primera entrada`. No hay llamadas adicionales a la API: los recursos crudos ya se descargan y se cachean.
+- **Textos propios:** `t()` en el frontend y `msg()` en el backend traducen etiquetas, botones, errores y frases generadas. Si una clave no está traducida, se muestra el español original.
+- **Nombres de listados y búsquedas:** se usan los diccionarios locales `localizedNames.json` (backend y frontend), generados con `node backend/scripts/generate-localized-names.mjs`. Incluyen nombres y descripciones oficiales en inglés de Pokémon, movimientos, habilidades, objetos, bayas y tipos. Para los Pokémon se toma el nombre de `pokemon-species` y, en las variedades, el de `pokemon-form`; el slug humanizado es solo el último recurso.
+- **Nombres que la API no publica en español:** las formas de Koraidon y Miraidon se completan desde `backend/data/nameOverrides.json` (fuente WikiDex). El detalle y el procedimiento están en [Caso especial: formas de Koraidon y Miraidon](#caso-especial-formas-de-koraidon-y-miraidon).
+- **Imágenes:** cuando no hay artwork oficial ni sprites clásicos, se prueba el sprite WebP de `generation-ix/scarlet-violet`, luego el arte de la especie base (con la leyenda «Arte de la forma base») y finalmente un placeholder compartido. Así fichas como #10270 muestran una imagen real en vez de un icono roto.
+- **Proveedor (`src/i18n/`):** además de `t()` y `localizedName()`, expone `localizedEffect()` para descripciones de movimientos y habilidades. Al cambiar idioma actualiza `<html lang>`, sincroniza el runtime y el cliente Axios, e invalida todas las queries de TanStack Query para que no queden respuestas cacheadas en el idioma anterior.
+- **Carga del diccionario:** `index.tsx` importa `dictionaries.ts` de forma dinámica en segundo plano y deja los datos en `dictionaryCache.ts`, fuera del chunk inicial. Las traducciones propias viven en `messages/en.*` (`en.ts`, `en.detail.ts`, `en.admin.ts`, `en.dataCenter.ts`, …); si falta una clave se muestra el español original.
+- **Descripciones WikiDex propias:** están en `utils/moves.ts` y `utils/abilities.ts`. En inglés se resuelven con `effectFor()`/`translate()` de `i18n/runtime.ts` sobre el diccionario descargado, con fallback al texto en español.
+- **Parámetro `?lang=`:** cualquier endpoint acepta `es` o `en`. El interceptor de Axios lo añade **solo a peticiones `GET` y `DELETE`**, y el backend separa por idioma la caché de respuestas localizadas.
+
+### Caso especial: formas de Koraidon y Miraidon
+
+Los Pokémon paradoja #1007 (Koraidon) y #1008 (Miraidon) tienen ocho variedades de modo. `pokemon-species.names[]` sí entrega el nombre base en español, pero el `pokemon-form.form_names` de esas variedades solo publica la entrada en inglés: falta la de `es`. El generador no inventa la traducción y caería en el slug humanizado, así que los nombres en español se mantienen curados en `backend/data/nameOverrides.json` (la clave es el slug de `/pokemon`) y se fusionan al generar los diccionarios.
+
+| Slug | Español | Inglés |
+|---|---|---|
+| `miraidon-low-power-mode` | Miraidon modo limitado | Miraidon Low-Power Mode |
+| `miraidon-drive-mode` | Miraidon modo conducción | Miraidon Drive Mode |
+| `miraidon-aquatic-mode` | Miraidon modo flote | Miraidon Aquatic Mode |
+| `miraidon-glide-mode` | Miraidon modo planeo | Miraidon Glide Mode |
+| `koraidon-limited-build` | Koraidon fisonomía limitada | Koraidon Limited Build |
+| `koraidon-sprinting-build` | Koraidon fisonomía carrera | Koraidon Sprinting Build |
+| `koraidon-swimming-build` | Koraidon fisonomía nado | Koraidon Swimming Build |
+| `koraidon-gliding-build` | Koraidon fisonomía planeo | Koraidon Gliding Build |
+
+**Añadir o corregir un nombre:**
+
+1. Editar `backend/data/nameOverrides.json` con una entrada por slug y sus campos `es` y `en` (sin alterar las demás).
+2. Regenerar con `node backend/scripts/generate-localized-names.mjs`.
+3. Verificar `backend/src/data/localizedNames.json` y `frontend/src/i18n/localizedNames.json`: ambos deben contener el slug con los dos idiomas.
+4. Ejecutar los tests de backend y frontend (`npm test` en cada carpeta).
+
+**Dónde se consume:** en el backend, `localizedName()` y `localizedNameOr()` de `backend/src/services/i18n.ts` leen el diccionario generado con fallback `idioma → en → es`; en el frontend lo hace `useLanguage().localizedName("pokemon", slug, fallback)` desde `frontend/src/i18n/`. En la ficha, los textos propios de cada variante se resuelven con `VARIANT_METADATA` (campo `displayName`, pasado por `t()`) y su contraparte inglesa en `EN_VARIANT_MESSAGES`, ambos en `backend/src/services/variants.ts`.
+
+**Fuente:** [WikiDex/Miraidon](https://www.wikidex.net/wiki/Miraidon) y [WikiDex/Koraidon](https://www.wikidex.net/wiki/Koraidon). La consulta a WikiDex es manual y solo ocurre al documentar el override: **la aplicación nunca consulta la web en tiempo de ejecución**, solo lee los JSON generados.
+
+## Imágenes y animación
+
+### Resolución de imágenes
+
+Todas las imágenes de Pokémon pasan por el resolvedor `frontend/src/utils/artwork.ts` (`artworkCandidates()`) y el componente `PokemonArtwork`. Las URLs se deduplican y, con `shiny`, cada par intenta primero la variante shiny y cae a la normal si no existe. La cascada real es:
+
+1. **Asset local** (`public/pokemon/`) para las formas que antes fallaban: #10264, #10266, #10268, #10270 y el arte base de #1007/#1008.
+2. **Animación:** con `animate=true`, el GIF ligero de Showdown/Smogon (`ani/{slug}.gif` o `other.showdown`) en `mode="thumbnail"`, o el WebP de Escarlata/Púrpura en la ficha/lightbox (salvo que ya exista un asset local animado, que tiene prioridad).
+3. **Arte oficial** `official-artwork` PNG (475×475, ~100 % de cobertura) como base estática universal.
+4. `front_default` (front-sprite).
+5. HOME (`other.home`).
+6. Showdown estático (`other.showdown`).
+7. **WebP animado de Escarlata/Púrpura** (512 px, 0,4–4 MB) como último recurso cuando no se pidió animación y no es miniatura: nunca se carga en listados ni se inventa por ID.
+8. `providedArtwork` (arte ya resuelto por otra capa, como la familia de variantes o una preview).
+9. **Arte de la especie base** (copia local o remota, con la leyenda «Arte de la forma base»).
+10. **Por ID** (`official-artwork/{id}.png` y `{id}.png`) solo para tarjetas y sugerencias que no traen `sprites`. Si nada funciona, queda el `NoImagePlaceholder` compartido.
+
+### Animación por defecto
+
+`hasAnimation()` decide si el Pokémon tiene animación **mostrable**: cuenta el WebP real de Escarlata/Púrpura presente en la ficha o un asset local marcado como animado en el manifest. Los GIF antiguos de Showdown/generación V no cuentan (aunque existan), para no ofrecer una animación que el botón no puede mostrar. Con animación, la ficha la muestra **por defecto** y el botón alterna a «Ver arte estático»; si no la hay (#16, por ejemplo), el botón no aparece. Con `prefers-reduced-motion` el estado inicial es estático, pero el usuario puede activarla explícitamente. El GIF de Showdown sí está disponible en el resolvedor para `mode="thumbnail"` con `animate=true`, pero hoy ningún llamador de miniatura pasa `animate`, así que no se usa en listados.
+
+### Hero circular y MagicRings
+
+El marco del hero mantiene el layout de **dos columnas** (imagen a la izquierda, «Entrá de la Pokédex» y datos a la derecha) con columnas **6/6** en escritorio y un máximo de **432 px** para la imagen (antes 360 px, un 20 % más). El círculo es `rounded-full`, sin borde ni sombra, y comparte centro con la imagen y los anillos; su fondo radial claro se disuelve antes del perímetro y no añade trazo propio.
+
+El fondo del marco usa [MagicRings de React Bits](https://reactbits.dev/), traído con `npx shadcn@latest add @react-bits/MagicRings-JS-CSS` (`frontend/src/components/MagicRings.jsx` + `.css`). shadcn se usa **solo como cliente de registro** (`frontend/components.json`, registry `@react-bits`): no hay componentes Radix ni `vaul`. El componente dibuja en WebGL2 anillos concéntricos que siguen la **identidad del tipo principal** del Pokémon: `color={getTypeBadge(data.types[0]).accent}` y `colorTwo={getBadgeBgColor(data.types[0])}`. Ya no hay colores fijos de marca ni acento en un borde (el marco no lo tiene). La configuración `halo` de la documentación oficial se aplica a mano: `motion="breathe"`, `ringCount={5}`, `lineThickness={1.5}`, `glow={0.6}` y `taper={1.25}`, adaptado a la paleta del sitio. En la ficha se usa con `motion="breathe"`, `ringCount={5}`, `speed={1}`, `lineThickness={1.5}`, `glow={0.6}`, `hoverScale={1.2}`, `clickBurst`, `baseRadius={0.35}`, `radiusStep={0.1}`, `expansion={0.1}`, `taper={1.25}`, `rotation={0}`, `spin={0}`, `tilt={0}`, `dispersion={0}`, `grain={0}`, `opacity={1}`, `followMouse={true}`, `mouseInfluence={0.1}`, `hoverIntensity={1}`, `parallax={0.05}`, `intro={false}` y `theme="light"`. El contenedor es `absolute inset-0` dentro del marco `aspect-square max-w-[432px]` y `pointer-events-none` para no interceptar el clic que abre el lightbox. Sin WebGL2 el canvas queda vacío y no se escribe nada en consola. El canvas es decorativo (`aria-hidden`) y respeta `prefers-reduced-motion`. El antiguo tooltip «Ver en grande» se eliminó: el propio círculo es el botón que abre el lightbox, con un retardo de 450 ms para apreciar el `clickBurst` (con movimiento reducido se abre de inmediato).
+
+### Tamaño percibido y normalización
+
+Los WebP de Escarlata/Púrpura tienen un lienzo fijo (512 px; 256 px en los locales), pero el Pokémon ocupa un porcentaje distinto del cuadrado y además varía entre frames (por ejemplo Charizard iba del 45 % al 71 %). Para uniformarlo sin vendorizar los ~1000 WebP remotos, `backend/scripts/measure-artwork-bounds.mjs` mide la unión de cajas con alpha y genera `frontend/src/data/artworkBounds.json` con `scale`, `translate` y relleno por ID. El hero aplica ese `fit` como `transform` estático; el objetivo es una **mediana de relleno del 80–90 % del lado mayor**, con techo del 92 % para que ningún frame de ataque se corte. La fórmula es `k = clamp(0,80 / rellenoMediano, 1,0, min(1,45, 0,92 / rellenoUnión))`, con centrado de la caja unión. Los 4 assets locales se normalizan de forma definitiva en el script de descarga (`crop → scale=205 → pad=256 → fps=12`), por lo que ya nacen cerca del 80 %. El resto de imágenes del sitio (miniaturas, galería, lightbox, Megas, Dynamax, favoritos) no reciben `fit`.
+
+### Carga y renderizado
+
+La imagen del hero usa `priority` → `loading="eager"`; el resto de imágenes usan `loading="lazy"`, `decoding="async"` y contenedores `aspect-square` para evitar desplazamientos de layout. El skeleton del marco se mantiene hasta que `img.decode()` confirma que hay un frame pintado (incluido el WebP animado); si `decode()` falla o no está disponible se usa `load`/`complete` como respaldo, y un `onError` reinicia la señal al probar el siguiente candidato.
+
+### Assets locales y mantenimiento
+
+Las URLs y su procedencia están en `backend/data/artworkOverrides.json`. Para añadir o actualizar una imagen: editar ese archivo, ejecutar `node backend/scripts/download-artwork-overrides.mjs` (requiere `ffmpeg` para reducir los WebP animados a 256 px/12 fps), verificar `frontend/public/pokemon/` y `frontend/src/data/artworkOverrides.json`, y ejecutar los tests. No se consulta ninguna web en tiempo de ejecución. `frontend/nginx.conf` sirve `public/pokemon/` con caché de un año (incluido `.webp`) y devuelve 404 para rutas de imagen inexistentes, de modo que `onError` pueda avanzar al siguiente candidato en vez de recibir el `index.html` del SPA.
+
+### Fuentes y licencias
+
+Los sprites viven en el repo de [PokeAPI](https://github.com/PokeAPI/sprites) (CC0) y las animaciones son obra de [Smogon/Showdown](https://play.pokemonshowdown.com). WikiDex tiene imágenes bajo *fair use* con URLs que incluyen hash y timestamp de revisión (cambian al actualizarse) y su hosting depende de una sola persona; Pokéos usa una API propia, sufijos `(DLC1)/(DLC2)` y normalización Unicode no determinista. Ninguna de las dos es fiable como fallback automático, por lo que no se consultan en runtime. Crédito: sprites © Nintendo/Game Freak/Creatures vía PokeAPI; animaciones por Smogon.
+
+## Navegación en la ficha
+
+El banner degradado de `/pokemon/:id` centra toda la identidad: la etiqueta compacta `Pokédex #NNN`, el nombre como elemento dominante (`.detail-hero-title`, 42–52 px en escritorio y adaptativo) y la generación/región como información secundaria; los badges de los tipos van **debajo de la generación**, centrados y con salto de línea (`TypeBadge size="md"`), para no solaparse con los botones. El padding lateral se amplía (`px-20`, `sm:px-28`, `lg:px-32`) para dejar hueco a la navegación. Lleva, pegados a sus bordes y sin texto, los enlaces al Pokémon anterior y siguiente por **número de especie (1–1025)**, con los iconos Poké Ball personalizados (`DexNavigationIcons.tsx`). Los enlaces son botones **sin caja**: solo el SVG transparente, sin borde ni fondo, con animación al hover (escala del enlace, flecha que se desplaza, núcleo que crece y anillo que gira); el área de cada botón mide 92 px en escritorio, 61 px en móvil/tablet y 54 px por debajo de 380 px (SVG de 72/48/41 px), y el foco tiene un contorno cian (`#00E5FF`) accesible. La navegación es un `<nav>` con `aria-label` traducido («Navegación entre Pokémon») y cada enlace lleva el suyo («Pokémon anterior»/«Pokémon siguiente»); los SVG son `aria-hidden`. En los extremos el `href` sigue apuntando a `/pokemon/0` o `/pokemon/1026`, pero el enlace lleva `aria-disabled="true"`, `tabIndex=-1` y `preventDefault()` en el click, así que no se navega a IDs inexistentes. La ruta canónica es siempre `/pokemon/:id`, incluso cuando se llegó desde `/search/:name`.
+
+## Movimientos destacados
+
+Los movimientos destacados ocupan una fila propia y completa debajo de la cuadrícula de la ficha.
+
+### Agrupación y orden
+
+El panel tiene tres bloques —**Mejores ataques** (`#DC0A2D`), **Ataques de spam** (`#F59E0B`) y **Cambios de estado** (`#8B5CF6`)— con contador `(N)` en la cabecera. El criterio de agrupación es: el estado tiene prioridad; spam = `!isStab && !isStatus && PP >= 10`; el resto (incluidos los movimientos sin datos) va a «Mejores ataques». Cada bloque se ordena por potencia descendente (nulos al final), luego PP descendente y por último nombre (`localeCompare("es")`). Cada bloque es un `<details>` colapsable controlado por `openGroups`, con `<summary>` que conserva punto de color, título, contador y subtítulo. Por defecto solo «Mejores ataques» está abierto; un botón global «Colapsar todo» / «Desplegar todo» en la cabecera alterna los tres bloques.
+
+### Tarjetas y gráficos
+
+Cada bloque es un `flex-wrap` centrado con **tarjetas de ancho fijo** (100 % hasta 300 px en móvil, 260 px en modo barras y 200 px en modo anillos desde tablet) y una leyenda decorativa de clases etiquetada como **«Categoría de ataque»** (con un botón de información que aclara que es la clase del movimiento, no el tipo Pokémon; los chips llevan iconos de espada/destello/varita). Un botón con `aria-pressed` alterna el gráfico entre **barras** (por defecto) y **anillos de progreso radial** con las mismas escalas. En modo anillos las tarjetas se comprimen y centran (anillos de 40 px) y caben más por fila; las filas van centradas y la tarjeta huérfana **conserva su ancho fijo** (no se expande, para no distorsionar la lectura de los gráficos). El nombre del movimiento es el texto con más peso (`text-[15px] sm:text-base`, `font-extrabold`, hasta 2 líneas); el resto de la tarjeta se mantiene discreto. Cada tarjeta muestra nombre, badge del tipo con icono y color oficial (`TypeBadge size="sm"`, igual que las etiquetas del header), chip de clase y métricas de **potencia** (naranja para físico, azul para especial), **precisión** (teal, siempre sobre 100) y **PP** (gris); los movimientos de estado **no muestran sección de potencia** en ninguna visualización, pero conservan precisión y PP (20 de 271 tienen precisión real <100 y 196 son `null`). Cada etiqueta de métrica abre un popover que explica qué representa. Los gráficos son decorativos (`aria-hidden`) y los valores numéricos son texto real con etiquetas `sr-only`. Las barras son gruesas; `align-items: stretch` iguala la altura de las tarjetas de una misma fila. El nombre abre el popover compacto compartido con `MoveChip`/`MoveDetails` (solo nombre, descripción y fuente): se muestra al hover o foco, se cierra con Escape y asocia el panel al disparador mediante `aria-describedby`, para no repetir los datos ya visibles en la tarjeta.
+
+### Escalas y porcentajes
+
+Las escalas de los gráficos son **relativas al Pokémon**, sin suelos fijos (antes 120 de potencia y 40 de PP): `maxPower = Math.max(1, ...potencias reales)` y `maxPp = Math.max(1, ...PP reales)`, de modo que el 100 % es exactamente el movimiento más fuerte o con más PP de la ficha. La precisión siempre se mide sobre 100. El porcentaje es `min(100, max(0, valor / max * 100))`, sin redondear, y un valor `null` se muestra como «—» con la barra al 0 %. Ejemplo real: #895 Regidrago tiene un máximo de 30 PP → 5 PP = 16,7 %, 25 PP = 83,3 % y 30 PP = 100 % (con el suelo anterior, 30 PP se dibujaba al 75 %); con potencia, 100 sobre un máximo de 100 ahora dibuja 100 % (antes 83,3 %). Los movimientos de estado pueden fallar pese a no hacer daño directo: `dark-void` 50 %, `hypnosis` 60 %, `sing`/`supersonic` 55 %, `toxic` 90 % y `will-o-wisp` 85 %, entre otros. El alias `vice-grip` se corrigió a `vise-grip` para que «Agarre» resuelva sus métricas en #895.
+
 ## API
 
 | Método | Ruta | Descripción |
@@ -107,8 +221,13 @@ Al eliminar un entrenador también se eliminan sus regalones.
 | `POST` | `/api/admin/favorites` | Crea regalón para un entrenador (solo admin) |
 | `PUT` | `/api/admin/favorites/:id` | Actualiza regalón (solo admin) |
 | `DELETE` | `/api/admin/favorites/:id` | Elimina regalón (solo admin) |
+| `GET` | `/api/admin/data-center/pokemon?types=&typeMode=&generations=&genMode=&variants=&limit=` | Analíticas filtradas (solo admin) |
+| `GET` | `/api/admin/data-center/types` | Matriz de efectividad y datos de tipos (solo admin) |
+| `GET` | `/api/admin/data-center/items?limit=&offset=&q=` · `.../berries?...` | Índice paginado de catálogos (solo admin) |
+| `GET` | `/api/admin/data-center/pokemon/types?ids=` | Tipos de varios Pokémon en una petición (solo admin) |
+| `GET` | `/api/admin/data-center/:category/status` · `POST /:category/refresh` | Estado y reconstrucción en segundo plano (solo admin) |
 
-Las rutas de favoritos requieren `Authorization: Bearer <token>`. Las rutas `/api/admin/*` además exigen rol `admin`, validado contra la base de datos en cada petición.
+Todas las rutas aceptan el parámetro opcional `?lang=es|en`; por defecto responden en español. Las rutas de favoritos requieren `Authorization: Bearer <token>`. Las rutas `/api/admin/*` además exigen rol `admin`, validado contra la base de datos en cada petición.
 
 El flujo completo de recuperación de contraseña (funcionamiento, variables, despliegue y seguridad) está documentado en [`GUIA-RECUPERACION-PASSWORD.md`](GUIA-RECUPERACION-PASSWORD.md).
 
@@ -195,13 +314,17 @@ El módulo `gmaxVariantLabel` se extrajo a `gmaxLabels.ts` para evitar un ciclo 
 - Los nombres de las Megaevoluciones salen del mismo catálogo que `variantFamily` (`megaVariantLabel`, derivado de `displayNameForVariant`), así que formas con prefijo como Meowstic, Magearna o Tatsugiri conservan títulos distintos en `#mega-title`.
 - Al abrir la ficha de una forma concreta (por ejemplo #678, Meowstic macho), la sección de Megaevoluciones muestra solo la Mega de esa forma. Las alternativas de una misma forma (X/Y, normal/Z) siguen mostrándose juntas; ver una preevolución (por ejemplo Espurr, #677) muestra todas, porque ambas formas son evoluciones posibles.
 - La cadena evolutiva muestra la variedad que se está viendo en lugar de la por defecto: desde la Mega de Meowstic hembra (#10326) aparece Espurr → Meowstic hembra (#10025). Mega y Gigamax se resuelven a su forma base para no incluir transformaciones temporales en la cadena. Si la forma es regional, las demás etapas se resuelven con su variedad de la misma región: #10230 muestra Growlithe de Hisui (#10229) → Arcanine de Hisui (#10230).
-- Los Pokémon paradoja se presentan en un bloque independiente, separados de las formas locales, con su era (Pasado/Futuro) y enlace a su ficha.
+- Los Pokémon paradoja se presentan en un bloque independiente, separados de las formas locales, con su era (Pasado/Futuro/Presente) y enlace a su ficha. Al ver una paradoja se muestra su forma original como relativo `Presente`; al ver un original con dos contrapartes se muestran ambas.
 - Estado vacío elegante cuando no hay variantes, cuando la búsqueda no encuentra coincidencias o cuando la familia solo contiene transformaciones delegadas.
 - Barra de navegación inversa cuando se está viendo una variante (no la especie base): enlace a `/pokemon/:baseId`.
 - El grid excluye la forma que se está viendo y ofrece las demás, incluida la base: en la ficha de Meowstic hembra (#10025) aparece Meowstic macho (#678) en vez de la propia hembra.
 - `PokemonDetail` solo monta la sección cuando `variantFamily` está presente; el componente además cubre el estado vacío de forma defensiva.
 
 **Sin tabla Prisma:** Los Pokémon no viven en PostgreSQL. El catálogo backend versionado (`variants.ts`) es la fuente de metadatos, siguiendo el patrón de `gmaxMoves.ts`.
+
+`PARADOX_PAIRS` usa los 22 IDs oficiales de las paradojas de Escarlata/Púrpura (incluido el DLC) y se valida contra PokéAPI. Los nombres en español de las paradojas vienen de la API y coinciden con [WikiDex](https://www.wikidex.net/wiki/Pokémon_paradoja); las descripciones y la era se mantienen curadas en `variants.ts`. Al ver una paradoja, su relativo «presente» se resuelve con el par directo, no con el primero que tenga ese original.
+
+Las relaciones del DLC se verifican contra [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Paradox_Pok%C3%A9mon) y la Pokédex oficial: **Electrofuria ↔ Raikou**, **Flamariete ↔ Entei**, **Ferroverdor ↔ Virizion**, **Ferromole ↔ Terrakion** y **Ferrotesta ↔ Cobalion**. Ferropaladín se asocia a **Gardevoir y Gallade** (dos pares con el mismo ID de paradoja), tal como indican Bulbapedia y la Pokédex oficial.
 
 ### Estructura de datos
 
@@ -338,7 +461,7 @@ Toda la app comparte un único lenguaje de movimiento, centrado en `transform` y
 ### Decisiones descartadas
 
 - **Virtualización (`@tanstack/react-virtual`):** diferida; choca con `layout`/`AnimatePresence` en las listas que se reacomodan.
-- **Radix/shadcn y `vaul`:** innecesarios; los diálogos ya tenían focus trap y no hay bottom sheets dedicados.
+- **Radix y `vaul`:** no se usan; los diálogos ya tenían focus trap y no hay bottom sheets dedicados. shadcn se emplea solo como cliente de registro para traer MagicRings.
 - **`date-fns`:** `src/features/admin/lib/dates.ts` ya usa `Intl` con zona `America/Santiago` y locale `es-CL`.
 - **Arrastre para cerrar el Drawer:** requeriría cargar `domMax` en todo el árbol de portales; no justifica el coste.
 
@@ -359,11 +482,17 @@ npm test
 
 El backend levanta su propio servidor en el puerto 5000 para los tests de integración. Si ya hay uno corriendo, lo reutiliza.
 
+### Configuración de pruebas y herramientas
+
+- **`frontend/components.json`:** shadcn actúa solo como cliente de registro (`@react-bits` → React Bits) para traer MagicRings; no hay componentes Radix ni `vaul`. `frontend/tsconfig.json` activa `allowJs: true` para importar `MagicRings.jsx` desde TypeScript.
+- **`frontend/vitest.config.ts`:** entorno `jsdom`, `setupFiles: ["./tests/setup.ts"]` (`configure({ asyncUtilTimeout: 3000 })`), `maxWorkers: 2`, `minWorkers: 1` y alias `@` → `src`.
+- **`backend/vitest.config.ts`:** `globalSetup` (`tests/global-setup.ts`), `hookTimeout: 30000` y `fileParallelism: false`. El servidor de integración usa `TEST_PORT` (5000 por defecto) y se reutiliza si ya está levantado.
+
 ## Estructura
 
 ```
 backend/
-  prisma/schema.prisma     # modelos User y Favorite (userId + pokemonId único)
+  prisma/schema.prisma     # User, Favorite, PasswordReset y DataCenterSnapshot
   prisma/seed.ts           # crea la cuenta administradora
   src/routes/              # definición de endpoints (incluye /api/admin)
   src/controllers/         # validación HTTP
@@ -371,22 +500,36 @@ backend/
   src/services/gmaxMoves.ts # catálogo curado de los 34 G-Max Moves
   src/services/gmaxLabels.ts # etiquetas para variantes G-Max dobles (desacoplado de pokemon.ts)
   src/services/variants.ts   # catálogo de categorías, clasificación y constructor de variantes
+  src/services/dataCenter*.ts # analíticas, matriz de tipos, catálogos y snapshots
+  src/services/i18n.ts     # idioma por petición, fallback y textos propios
+  src/data/localizedNames.json # nombres y efectos es/en generados desde PokéAPI
+  data/nameOverrides.json  # nombres curados (formas de Koraidon y Miraidon)
+  data/artworkOverrides.json # fuente curada de assets locales y animados
+  scripts/                 # generate-localized-names.mjs, download-artwork-overrides.mjs y measure-artwork-bounds.mjs
   src/middleware/          # auth por token/rol y manejo de errores
   tests/
 frontend/
+  components.json          # shadcn como cliente de registro (@react-bits)
+  vitest.config.ts         # jsdom, setupFiles, workers y alias @
   src/pages/               # Home, detalle, favoritos, login, tipo y admin
   src/components/admin/    # CRUD de entrenadores y regalones
-  src/components/          # buscador predictivo, card, cadena evolutiva, megas, dinamax, variantes y filtros
+  src/components/          # buscador, card, MovesPanel, MoveDetails, MoveChip, Popover, SpriteLightbox, NoImagePlaceholder, MagicRings.jsx/.css, cadena evolutiva, megas, dinamax, variantes y filtros
   src/components/forms/    # primitivas compartidas de Megaevoluciones y Gigamax
+  src/components/layout/   # header, footer, navegación de la ficha y LanguageSwitcher
   src/context/             # AuthContext, MotionProvider y LayoutMotionProvider
   src/hooks/               # count-up, movimiento reducido, previews y restauración de scroll
   src/lib/motion.ts        # tokens y variants del sistema de animaciones
   src/features/admin/      # panel: tabs, tablas, drawers, modales, gráficos y esquemas zod
+  src/features/dataCenter/ # Centro de Datos: secciones Pokémon, Tipos y catálogos
+  src/i18n/                # index.tsx, runtime.ts, dictionaries.ts, dictionaryCache.ts, messages/en.* y localizedNames.json
+  src/data/artworkOverrides.json # manifiesto generado de assets locales
+  src/data/artworkBounds.json    # escala y centrado medidos por ID para el hero
   src/utils/dynamax.ts     # multiplicador de PS, niveles y restricciones de Dinamax
   src/utils/maxMoves.ts    # Max Moves genéricos y nota de potencia
   src/services/api.ts      # cliente Axios tipado
-  public/                  # favicon original (SVG, ICO y PNG)
+  public/                  # favicon original (SVG, ICO y PNG) y pokemon/ (assets locales servidos por nginx)
   tests/
+VARIANTES-FORMAS.md        # nota de investigación sobre formas y variantes
 ```
 
 ## Licencia
@@ -404,7 +547,8 @@ Esta licencia cubre solo el código y el arte original de PokeChile. Los nombres
 - **Administración por rol:** el rol se valida en el backend contra la base de datos en cada petición; no se confía en datos del cliente.
 - **Favoritos aislados por usuario:** el backend deriva el `userId` del token firmado, nunca de un header manipulable.
 - **Regalones al eliminar cuentas:** al borrar un entrenador se eliminan también sus regalones.
-- **Caché en memoria:** las respuestas de PokéAPI se guardan 10 minutos por proceso. Con varias instancias cada una tiene su propia caché.
+- **Caché en memoria:** las respuestas sueltas de PokéAPI se guardan 10 minutos por proceso (cada instancia tiene la suya). El Centro de Datos, en cambio, persiste el dataset en PostgreSQL (`DataCenterSnapshot`) y lo precarga en memoria al arrancar; en el cliente usa `staleTime` de 1 h y `gcTime` de 24 h.
+- **Idiomas:** el backend elige las variantes localizadas que ya trae PokéAPI y separa por idioma las cachés con texto visible. El diccionario `localizedNames.json` se genera una vez con `node backend/scripts/generate-localized-names.mjs`; no se consulta la API en tiempo de ejecución para traducir.
 - **Dinamax calculado en el cliente:** PokéAPI no expone la transformación ni sus PS; el multiplicador y las restricciones viven en `frontend/src/utils/dynamax.ts`. Las formas Gigamax sí llegan desde la API como variedades de la especie.
 - **Movimientos Max y G-Max curados:** PokéAPI no incluye los G-Max Moves y usa potencias de relleno para los Max Moves. Los Max Moves genéricos viven en el frontend; el G-Max Move de cada forma lo resuelve el backend y viaja en `gmaxForms[].gmaxMove`. Ambos catálogos deben revisarse al añadir especies nuevas.
 - **Peso Gigamax omitido:** PokéAPI entrega `10000` como peso de relleno; se prefiere no mostrar un dato incorrecto.
@@ -414,3 +558,4 @@ Esta licencia cubre solo el código y el arte original de PokeChile. Los nombres
 - **Docker Compose levanta servidores de desarrollo:** para producción hay que construir los artefactos y servir el frontend con un servidor estático.
 - **Movimiento reducido:** todas las animaciones se desactivan con `prefers-reduced-motion`; las filas `<tr>` de las tablas no usan `layout` porque generarían anidamiento DOM inválido, así que esas listas se reordenan de forma instantánea.
 - **Validación de formularios:** los formularios del panel usan esquemas zod compartidos (`frontend/src/features/admin/lib/formSchemas.ts`) que reflejan las mismas reglas que el backend; los mensajes de error son anunciados por lectores de pantalla.
+- **MagicRings sin seguimiento de imagen:** se descartó mover la imagen del hero con los anillos por coste y complejidad; el canvas es decorativo (`aria-hidden`) y `pointer-events-none`, y el componente sigue el puntero con una influencia mínima (`followMouse={true}`, `mouseInfluence={0.1}`) y sin animación de entrada (`intro={false}`), solo con un parallax muy leve (`0.05`).

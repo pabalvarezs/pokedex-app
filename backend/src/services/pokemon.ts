@@ -7,6 +7,13 @@ import {
   megaVariantLabel,
   type PokemonVariantFamily,
 } from "./variants";
+import {
+  currentLanguage,
+  localizedNameOr,
+  msg,
+  pickLocalized,
+  type Language,
+} from "./i18n";
 
 export { gmaxVariantLabel } from "./gmaxLabels";
 
@@ -141,10 +148,15 @@ export interface SpeciesVariety {
 }
 
 interface SpeciesInfo {
-  description?: string;
+  /** Descripción de cada idioma: se decide al responder, no al cachear. */
+  descriptions?: Partial<Record<Language, string>>;
   generation?: number;
   evolutionChainUrl?: string;
   varieties?: SpeciesVariety[];
+}
+
+function speciesDescription(info: SpeciesInfo, language = currentLanguage()): string | undefined {
+  return info.descriptions?.[language] ?? info.descriptions?.en ?? info.descriptions?.es;
 }
 
 interface EvolutionDetail {
@@ -219,6 +231,11 @@ function cacheGet<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undefi
 
 function cacheSet<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T) {
   cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
+}
+
+/** Las cachés con texto visible se separan por idioma para no mezclar respuestas. */
+function languageKey(key: string): string {
+  return `${currentLanguage()}:${key}`;
 }
 
 export async function mapWithConcurrency<T, R>(
@@ -392,38 +409,34 @@ const COMMON_MOVES_ES: Record<string, string> = {
 
 export async function translateAbility(name: string): Promise<string> {
   const normalized = name.toLowerCase();
-  if (COMMON_ABILITIES_ES[normalized]) return COMMON_ABILITIES_ES[normalized];
-  if (abilityCache.has(normalized)) return abilityCache.get(normalized)!;
+  const language = currentLanguage();
+  const key = languageKey(normalized);
 
-  try {
-    const { data } = await api.get(`/ability/${normalized}`);
-    const es = data.names?.find((n: any) => n.language?.name === "es")?.name;
-    const result = es || normalized.replace(/-/g, " ");
-    abilityCache.set(normalized, result);
-    return result;
-  } catch {
-    const fallback = normalized.replace(/-/g, " ");
-    abilityCache.set(normalized, fallback);
-    return fallback;
+  if (language === "es" && COMMON_ABILITIES_ES[normalized]) {
+    return COMMON_ABILITIES_ES[normalized];
   }
+  const cached = abilityCache.get(key);
+  if (cached) return cached;
+
+  const result = localizedNameOr("ability", normalized, normalized.replace(/-/g, " "), language);
+  abilityCache.set(key, result);
+  return result;
 }
 
 export async function translateMove(name: string): Promise<string> {
   const normalized = name.toLowerCase();
-  if (COMMON_MOVES_ES[normalized]) return COMMON_MOVES_ES[normalized];
-  if (moveCache.has(normalized)) return moveCache.get(normalized)!;
+  const language = currentLanguage();
+  const key = languageKey(normalized);
 
-  try {
-    const { data } = await api.get(`/move/${normalized}`);
-    const es = data.names?.find((n: any) => n.language?.name === "es")?.name;
-    const result = es || normalized.replace(/-/g, " ");
-    moveCache.set(normalized, result);
-    return result;
-  } catch {
-    const fallback = normalized.replace(/-/g, " ");
-    moveCache.set(normalized, fallback);
-    return fallback;
+  if (language === "es" && COMMON_MOVES_ES[normalized]) {
+    return COMMON_MOVES_ES[normalized];
   }
+  const cached = moveCache.get(key);
+  if (cached) return cached;
+
+  const result = localizedNameOr("move", normalized, normalized.replace(/-/g, " "), language);
+  moveCache.set(key, result);
+  return result;
 }
 
 // --- Cadena evolutiva ---
@@ -504,7 +517,10 @@ function humanize(name: string): string {
 
 function itemLabel(item?: { name?: string } | null): string | undefined {
   if (!item?.name) return undefined;
-  return ITEM_NAMES_ES[item.name] ?? humanize(item.name);
+  if (currentLanguage() === "es" && ITEM_NAMES_ES[item.name]) {
+    return ITEM_NAMES_ES[item.name];
+  }
+  return localizedNameOr("item", item.name, ITEM_NAMES_ES[item.name] ?? humanize(item.name));
 }
 
 /**
@@ -518,62 +534,67 @@ export function formatEvolutionCondition(
 
   const detail = details.find((entry) => entry.is_default) ?? details[0];
   const trigger = detail.trigger?.name ?? "";
+  const t = (text: string) => msg(text);
   const parts: string[] = [];
 
   if (trigger === "level-up") {
-    if (detail.min_level) parts.push(`Nivel ${detail.min_level}`);
-    if (detail.min_happiness) parts.push(`Amistad ${detail.min_happiness}+`);
-    if (detail.min_affection) parts.push(`Afecto ${detail.min_affection}+`);
-    if (detail.min_beauty) parts.push(`Belleza ${detail.min_beauty}+`);
-    if (detail.needs_overworld_rain) parts.push("Con lluvia");
-    if (detail.time_of_day === "day") parts.push("De día");
-    if (detail.time_of_day === "night") parts.push("De noche");
-    if (detail.location?.name) parts.push(`En ${humanize(detail.location.name)}`);
-    if (detail.near_special_rock) parts.push("Cerca de roca especial");
-    if (detail.known_move?.name) parts.push(`Sabe ${humanize(detail.known_move.name)}`);
-    if (detail.known_move_type?.name) {
-      const type = TYPE_NAMES_ES[detail.known_move_type.name] ?? humanize(detail.known_move_type.name);
-      parts.push(`Movimiento ${type}`);
+    if (detail.min_level) parts.push(`${t("Nivel")} ${detail.min_level}`);
+    if (detail.min_happiness) parts.push(`${t("Amistad")} ${detail.min_happiness}+`);
+    if (detail.min_affection) parts.push(`${t("Afecto")} ${detail.min_affection}+`);
+    if (detail.min_beauty) parts.push(`${t("Belleza")} ${detail.min_beauty}+`);
+    if (detail.needs_overworld_rain) parts.push(t("Con lluvia"));
+    if (detail.time_of_day === "day") parts.push(t("De día"));
+    if (detail.time_of_day === "night") parts.push(t("De noche"));
+    if (detail.location?.name) parts.push(`${t("En")} ${localizedNameOr("item", detail.location.name, humanize(detail.location.name))}`);
+    if (detail.near_special_rock) parts.push(t("Cerca de roca especial"));
+    if (detail.known_move?.name) {
+      parts.push(`${t("Sabe")} ${localizedNameOr("move", detail.known_move.name, humanize(detail.known_move.name))}`);
     }
-    if (detail.relative_physical_stats === 1) parts.push("Ataque > Defensa");
-    else if (detail.relative_physical_stats === -1) parts.push("Ataque < Defensa");
-    else if (detail.relative_physical_stats === 0) parts.push("Ataque = Defensa");
-    if (detail.gender === 1) parts.push("Hembra");
-    else if (detail.gender === 2) parts.push("Macho");
-    if (detail.needs_multiplayer) parts.push("Multijugador");
-    if (detail.turn_upside_down) parts.push("Consola girada");
-    if (detail.min_steps) parts.push(`${detail.min_steps} pasos`);
-    if (detail.min_damage_taken) parts.push(`Recibir ${detail.min_damage_taken}+ de daño`);
-    if (detail.min_move_count) parts.push(`Usar el movimiento ${detail.min_move_count} veces`);
-    if (detail.used_move?.name) parts.push(`Usar ${humanize(detail.used_move.name)}`);
-    if (parts.length === 0) parts.push("Subir de nivel");
+    if (detail.known_move_type?.name) {
+      const type = localizedNameOr("type", detail.known_move_type.name, TYPE_NAMES_ES[detail.known_move_type.name] ?? humanize(detail.known_move_type.name));
+      parts.push(`${t("Movimiento")} ${type}`);
+    }
+    if (detail.relative_physical_stats === 1) parts.push(t("Ataque > Defensa"));
+    else if (detail.relative_physical_stats === -1) parts.push(t("Ataque < Defensa"));
+    else if (detail.relative_physical_stats === 0) parts.push(t("Ataque = Defensa"));
+    if (detail.gender === 1) parts.push(t("Hembra"));
+    else if (detail.gender === 2) parts.push(t("Macho"));
+    if (detail.needs_multiplayer) parts.push(t("Multijugador"));
+    if (detail.turn_upside_down) parts.push(t("Consola girada"));
+    if (detail.min_steps) parts.push(`${detail.min_steps} ${t("pasos")}`);
+    if (detail.min_damage_taken) parts.push(`${t("Recibir")} ${detail.min_damage_taken}+ ${t("de daño")}`);
+    if (detail.min_move_count) parts.push(`${t("Usar el movimiento")} ${detail.min_move_count} ${t("veces")}`);
+    if (detail.used_move?.name) {
+      parts.push(`${t("Usar")} ${localizedNameOr("move", detail.used_move.name, humanize(detail.used_move.name))}`);
+    }
+    if (parts.length === 0) parts.push(t("Subir de nivel"));
   } else if (trigger === "use-item") {
     const item = itemLabel(detail.item);
-    parts.push(item ? `Usar ${item}` : "Usar un objeto");
+    parts.push(item ? `${t("Usar")} ${item}` : `${t("Usar")} ${t("un objeto")}`);
   } else if (trigger === "trade") {
     if (detail.trade_species?.name) {
-      parts.push(`Intercambio por ${humanize(detail.trade_species.name)}`);
+      parts.push(`${t("Intercambio por")} ${localizedNameOr("pokemon", detail.trade_species.name, humanize(detail.trade_species.name))}`);
     } else {
-      parts.push("Intercambio");
+      parts.push(t("Intercambio"));
     }
     const heldItem = itemLabel(detail.held_item);
-    if (heldItem) parts.push(`Con ${heldItem}`);
+    if (heldItem) parts.push(`${t("Con")} ${heldItem}`);
   } else if (trigger === "shed") {
-    parts.push("Mudar");
+    parts.push(t("Mudar"));
   } else if (trigger === "spin") {
-    parts.push("Girar");
+    parts.push(t("Girar"));
   } else if (trigger === "tower-of-darkness") {
-    parts.push("Torre de la Oscuridad");
+    parts.push(t("Torre de la Oscuridad"));
   } else if (trigger === "tower-of-waters") {
-    parts.push("Torre de las Aguas");
+    parts.push(t("Torre de las Aguas"));
   } else if (trigger === "three-critical-hits") {
-    parts.push("3 golpes críticos");
+    parts.push(`3 ${t("golpes críticos")}`);
   } else if (trigger === "take-damage") {
-    parts.push("Recibir daño");
+    parts.push(t("Recibir daño"));
   } else if (trigger === "agile-style") {
-    parts.push("Estilo ágil");
+    parts.push(t("Estilo ágil"));
   } else if (trigger === "strong-style") {
-    parts.push("Estilo fuerte");
+    parts.push(t("Estilo fuerte"));
   } else if (trigger) {
     parts.push(humanize(trigger));
   }
@@ -605,6 +626,7 @@ export function buildEvolutionStages(chain: EvolutionChainLink): EvolutionStage[
     if (!stages[depth]) stages[depth] = { members: [] };
     stages[depth].members.push({
       id,
+      // Se conserva el slug: la UI lo traduce con el idioma activo.
       name: node.species.name,
       ...(condition ? { condition } : {}),
     });
@@ -773,7 +795,7 @@ async function getEvolutionChain(url: string): Promise<EvolutionStage[]> {
   const chainId = url.split("/").filter(Boolean).pop();
   if (!chainId) return [];
 
-  const cached = cacheGet(evolutionChainCache, chainId);
+  const cached = cacheGet(evolutionChainCache, languageKey(chainId));
   if (cached) return cached;
 
   try {
@@ -781,7 +803,7 @@ async function getEvolutionChain(url: string): Promise<EvolutionStage[]> {
       `/evolution-chain/${encodeURIComponent(chainId)}`
     );
     const stages = buildEvolutionStages(data.chain);
-    cacheSet(evolutionChainCache, chainId, stages);
+    cacheSet(evolutionChainCache, languageKey(chainId), stages);
     return stages;
   } catch {
     return [];
@@ -832,7 +854,7 @@ async function getMegaForm(
   variety: SpeciesVariety,
   baseName: string
 ): Promise<MegaForm | null> {
-  const cached = cacheGet(megaFormCache, variety.name);
+  const cached = cacheGet(megaFormCache, languageKey(variety.name));
   if (cached) return cached;
 
   try {
@@ -842,7 +864,7 @@ async function getMegaForm(
     const variant = megaVariantLabel(variety.name, baseName);
     const form: MegaForm = {
       id: data.id,
-      name: data.name,
+      name: localizedNameOr("pokemon", data.name, humanize(data.name)),
       baseName,
       ...(variant ? { variant } : {}),
       types: data.types.map((t) => t.type.name),
@@ -850,7 +872,7 @@ async function getMegaForm(
       artwork: data.sprites?.other?.["official-artwork"]?.front_default,
     };
 
-    cacheSet(megaFormCache, variety.name, form);
+    cacheSet(megaFormCache, languageKey(variety.name), form);
     return form;
   } catch {
     return null;
@@ -908,7 +930,7 @@ async function getGmaxForm(
   variety: SpeciesVariety,
   baseName: string
 ): Promise<GmaxForm | null> {
-  const cached = cacheGet(gmaxFormCache, variety.name);
+  const cached = cacheGet(gmaxFormCache, languageKey(variety.name));
   if (cached) return cached;
 
   try {
@@ -919,7 +941,7 @@ async function getGmaxForm(
     const gmaxMove = gmaxMoveFor(variety.name);
     const form: GmaxForm = {
       id: data.id,
-      name: data.name,
+      name: localizedNameOr("pokemon", data.name, humanize(data.name)),
       baseName,
       ...(variant ? { variant } : {}),
       types: data.types.map((t) => t.type.name),
@@ -930,7 +952,7 @@ async function getGmaxForm(
       ...(gmaxMove ? { gmaxMove } : {}),
     };
 
-    cacheSet(gmaxFormCache, variety.name, form);
+    cacheSet(gmaxFormCache, languageKey(variety.name), form);
     return form;
   } catch {
     return null;
@@ -1039,10 +1061,11 @@ async function getSpeciesInfo(idOrName: number | string) {
   let result: SpeciesInfo = {};
   try {
     const { data } = await api.get(`/pokemon-species/${encodeURIComponent(cacheKey)}`);
-    const esEntry =
-      data.flavor_text_entries?.find((e: any) => e.language?.name === "es") ||
-      data.flavor_text_entries?.find((e: any) => e.language?.name === "en");
-    const description = esEntry ? esEntry.flavor_text.replace(/[\f\n\r]/g, " ") : undefined;
+    const clean = (text?: string) => text?.replace(/[\f\n\r]/g, " ");
+    const descriptions: Partial<Record<Language, string>> = {
+      es: clean(pickLocalized(data.flavor_text_entries, "flavor_text", "es")),
+      en: clean(pickLocalized(data.flavor_text_entries, "flavor_text", "en")),
+    };
     const genMatch = data.generation?.url?.split("/").filter(Boolean).pop();
     const generation = genMatch ? Number(genMatch) : undefined;
     const varieties: SpeciesVariety[] = Array.isArray(data.varieties)
@@ -1058,14 +1081,14 @@ async function getSpeciesInfo(idOrName: number | string) {
           )
       : [];
     result = {
-      description,
+      descriptions,
       generation,
       evolutionChainUrl: data.evolution_chain?.url,
       varieties,
     };
     cacheSet(speciesCache, String(data.id), result);
   } catch {
-    result = { description: undefined, generation: undefined };
+    result = { descriptions: {}, generation: undefined };
   }
 
   cacheSet(speciesCache, cacheKey, result);
@@ -1090,7 +1113,7 @@ export async function listPokemon(limit = 20, offset = 0): Promise<PokemonListRe
 
   const summaries = data.results.map((p) => ({
     id: Number(p.url.split("/").filter(Boolean).pop()),
-    name: p.name,
+    name: localizedNameOr("pokemon", p.name, humanize(p.name)),
     url: p.url,
   }));
 
@@ -1106,7 +1129,7 @@ export async function listPokemonByType(type: string): Promise<PokemonSummary[]>
     const id = Number(p.url.split("/").filter(Boolean).pop());
     return {
       id,
-      name: p.name,
+      name: localizedNameOr("pokemon", p.name, humanize(p.name)),
       url: p.url,
     };
   });
@@ -1123,7 +1146,7 @@ export async function listPokemonByGeneration(gen: number): Promise<PokemonSumma
       const id = Number(p.url.split("/").filter(Boolean).pop());
       return {
         id,
-        name: p.name,
+        name: localizedNameOr("pokemon", p.name, humanize(p.name)),
         url: p.url,
       };
     })
@@ -1134,7 +1157,8 @@ export async function listPokemonByGeneration(gen: number): Promise<PokemonSumma
 
 async function fetchPokemonDetail(key: number | string): Promise<Pokemon> {
   const cacheKey = String(key).trim().toLowerCase();
-  const cached = cacheGet(detailCache, cacheKey);
+  const localizedKey = languageKey(cacheKey);
+  const cached = cacheGet(detailCache, localizedKey);
   if (cached) return cached;
 
   const data = await getRawPokemon(cacheKey);
@@ -1203,7 +1227,7 @@ async function fetchPokemonDetail(key: number | string): Promise<Pokemon> {
 
   const pokemon: Pokemon = {
     id: data.id,
-    name: data.name,
+    name: localizedNameOr("pokemon", data.name, humanize(data.name)),
     speciesId:
       speciesId && Number.isInteger(speciesId) && speciesId > 0
         ? speciesId
@@ -1219,7 +1243,7 @@ async function fetchPokemonDetail(key: number | string): Promise<Pokemon> {
     moves,
     moveSlugs,
     cries: data.cries,
-    description: speciesInfo.description,
+    description: speciesDescription(speciesInfo),
     evolutionChain: resolvedEvolution.chain,
     evolutionCurrentId: resolvedEvolution.currentId,
     megaForms,
@@ -1234,8 +1258,8 @@ async function fetchPokemonDetail(key: number | string): Promise<Pokemon> {
     ),
   };
 
-  cacheSet(detailCache, cacheKey, pokemon);
-  cacheSet(detailCache, String(data.id), pokemon);
+  cacheSet(detailCache, localizedKey, pokemon);
+  cacheSet(detailCache, languageKey(String(data.id)), pokemon);
   return pokemon;
 }
 
@@ -1251,7 +1275,10 @@ export function getPokemonById(id: number): Promise<Pokemon> {
 
 export interface PokemonSuggestion {
   id: number;
+  /** Nombre ya localizado que se muestra al usuario. */
   name: string;
+  /** Slug inglés de PokéAPI; permite buscar también por el nombre original. */
+  slug?: string;
 }
 
 const NAME_INDEX_TTL_MS = 24 * 60 * 60 * 1000;
@@ -1295,15 +1322,28 @@ export function rankSuggestions(
     }
 
     const name = entry.name.toLowerCase();
+    const slug = entry.slug?.toLowerCase() ?? "";
     const compactName = name.replace(/[^a-z0-9]+/g, "");
     const words = normalizeQuery(name).split(" ").filter(Boolean);
+    const slugWords = normalizeQuery(slug).split(" ").filter(Boolean);
 
     let score = 0;
-    if (name.startsWith(raw) || (compact && compactName.startsWith(compact))) {
+    if (
+      name.startsWith(raw) ||
+      (slug && slug.startsWith(raw)) ||
+      (compact && compactName.startsWith(compact))
+    ) {
       score = 1;
-    } else if (normalized && words.some((word) => word.startsWith(normalized))) {
+    } else if (
+      (normalized && words.some((word) => word.startsWith(normalized))) ||
+      (normalized && slugWords.some((word) => word.startsWith(normalized)))
+    ) {
       score = 2;
-    } else if (name.includes(raw) || (compact && compactName.includes(compact))) {
+    } else if (
+      name.includes(raw) ||
+      slug.includes(raw) ||
+      (compact && compactName.includes(compact))
+    ) {
       score = 3;
     }
 
@@ -1351,7 +1391,13 @@ export async function suggestPokemon(
   limit = 8
 ): Promise<PokemonSuggestion[]> {
   const index = await getNameIndex();
-  return rankSuggestions(index, query, limit);
+  const language = currentLanguage();
+  const localized = index.map((entry) => ({
+    id: entry.id,
+    name: localizedNameOr("pokemon", entry.name, humanize(entry.name), language),
+    slug: entry.name,
+  }));
+  return rankSuggestions(localized, query, limit);
 }
 
 /**

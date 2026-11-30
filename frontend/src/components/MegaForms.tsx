@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { MegaForm, PokemonStat } from "../services/api";
 import { usePokemonPreviews } from "../hooks/usePokemonPreviews";
 import { STAT_NAMES } from "../utils/pokemon";
+import { useLanguage } from "../i18n";
 import PokemonArtwork from "./PokemonArtwork";
 import {
   FormHero,
@@ -27,8 +28,7 @@ interface MegaFormsProps {
   base?: MegaBaseForm;
 }
 
-function megaTitle(form: MegaForm) {
-  const base = prettyFormName(form.baseName);
+function megaTitle(form: MegaForm, base: string) {
   return form.variant ? `Mega ${base} ${form.variant}` : `Mega ${base}`;
 }
 
@@ -39,7 +39,9 @@ interface MegaCardProps {
 }
 
 function MegaCard({ form, selected, onSelect }: MegaCardProps) {
-  const title = megaTitle(form);
+  const { t, localizedName } = useLanguage();
+  const base = localizedName("pokemon", form.baseName, prettyFormName(form.baseName));
+  const title = megaTitle(form, base);
 
   return (
     <div
@@ -60,7 +62,7 @@ function MegaCard({ form, selected, onSelect }: MegaCardProps) {
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`Seleccionar ${title} para comparar`}
+        aria-label={`${t("Seleccionar")} ${title} ${t("para comparar")}`}
         className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-violet-300"
       >
         <div className="relative flex h-[196px] items-center justify-center overflow-hidden bg-gradient-to-br from-violet-50 via-indigo-50/70 to-fuchsia-50 sm:h-[212px]">
@@ -94,21 +96,23 @@ function MegaCard({ form, selected, onSelect }: MegaCardProps) {
               >
                 <path d="m5 12 4.5 4.5L19 7" />
               </svg>
-              Elegida
+              {t("Elegida")}
             </span>
           )}
 
           <PokemonArtwork
             id={form.id}
             name={title}
+            slug={form.name}
             src={formArtwork(form)}
+            mode="thumbnail"
             className="relative z-10 h-[160px] w-[160px] object-contain drop-shadow-[0_10px_18px_rgba(91,33,182,0.22)] transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transform-none sm:h-[180px] sm:w-[180px]"
           />
         </div>
 
         <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-500">
-            Forma Mega de {prettyFormName(form.baseName)}
+            {t("Forma Mega de")} {base}
           </p>
           <h3 className="mt-0.5 truncate text-lg font-black tracking-tight text-ink-900 transition-colors group-hover:text-violet-700">
             {title}
@@ -130,7 +134,7 @@ function MegaCard({ form, selected, onSelect }: MegaCardProps) {
                   selected ? "bg-violet-500" : "bg-violet-300"
                 }`}
               />
-              {selected ? "Comparando formas" : "Seleccionar para comparar"}
+              {selected ? t("Comparando formas") : t("Seleccionar para comparar")}
             </span>
             <span className="text-[10px] font-black text-violet-300">
               {formatFormId(form.id)}
@@ -142,10 +146,10 @@ function MegaCard({ form, selected, onSelect }: MegaCardProps) {
       <div className="border-t border-violet-100 bg-violet-50/40 px-4 py-2.5">
         <Link
           to={`/pokemon/${form.id}`}
-          title={`Ver la ficha de ${title}`}
+          title={`${t("Ver la ficha de")} ${title}`}
           className="inline-flex w-full items-center justify-between gap-2 text-xs font-black text-violet-700 transition hover:text-violet-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2"
         >
-          <span>Ver ficha completa</span>
+          <span>{t("Ver ficha completa")}</span>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -176,6 +180,7 @@ function StatComparison({
   baseStats: PokemonStat[];
   megaStats: PokemonStat[];
 }) {
+  const { t } = useLanguage();
   const megaByName = useMemo(
     () => new Map(megaStats.map((stat) => [stat.name, stat.base_stat])),
     [megaStats]
@@ -187,7 +192,7 @@ function StatComparison({
       if (typeof megaValue !== "number") return null;
       return {
         name: stat.name,
-        label: STAT_NAMES[stat.name] ?? stat.name,
+        label: t(STAT_NAMES[stat.name] ?? stat.name),
         base: stat.base_stat,
         mega: megaValue,
         delta: megaValue - stat.base_stat,
@@ -206,14 +211,14 @@ function StatComparison({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-sm font-black uppercase tracking-wider text-ink-700">
-            Estadísticas base
+            {t("Estadísticas base")}
           </h4>
           <p className="text-[11px] font-semibold text-ink-500">
             {baseName} vs. {megaName}
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-ink-500">
-          <span>Total</span>
+          <span>{t("Total")}</span>
           <span className="text-ink-900">{baseTotal}</span>
           <span aria-hidden="true">→</span>
           <span className="text-violet-700">{megaTotal}</span>
@@ -287,6 +292,7 @@ function StatComparison({
 }
 
 export default function MegaForms({ forms, base }: MegaFormsProps) {
+  const { t, localizedName } = useLanguage();
   const [selectedId, setSelectedId] = useState<number | null>(forms[0]?.id ?? null);
 
   useEffect(() => {
@@ -304,7 +310,9 @@ export default function MegaForms({ forms, base }: MegaFormsProps) {
 
   if (forms.length === 0) return null;
 
-  const title = selectedForm ? megaTitle(selectedForm) : "";
+  const title = selectedForm
+    ? megaTitle(selectedForm, localizedName("pokemon", selectedForm.baseName, prettyFormName(selectedForm.baseName)))
+    : "";
   const megaArtwork =
     selectedForm &&
     formArtwork(selectedForm) !== undefined
@@ -322,14 +330,14 @@ export default function MegaForms({ forms, base }: MegaFormsProps) {
     >
       <FormHero
         tone="violet"
-        badge="Energía Mega"
+        badge={t("Energía Mega")}
         emoji="💥"
-        title="Megaevoluciones"
+        title={t("Megaevoluciones")}
         titleId="mega-title"
-        subtitle="Formas de pelea temporales. No son evolución permanente."
+        subtitle={t("Formas de pelea temporales. No son evolución permanente.")}
         aside={
           <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold ring-1 ring-white/25">
-            {forms.length} {forms.length === 1 ? "forma" : "formas"}
+            {forms.length} {forms.length === 1 ? t("forma") : t("formas")}
           </span>
         }
       />
@@ -358,22 +366,23 @@ export default function MegaForms({ forms, base }: MegaFormsProps) {
                   <span aria-hidden="true" className="text-base">
                     ⚖️
                   </span>
-                  Comparación de formas
+                  {t("Comparación de formas")}
                 </h3>
                 <p className="mt-0.5 text-[11px] font-semibold text-ink-500">
-                  {prettyFormName(base.name)} frente a {title}
+                  {prettyFormName(base.name)} {t("frente a")} {title}
                 </p>
               </div>
               <span className="rounded-full border border-violet-200 bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-violet-700">
-                Datos de la Pokédex
+                {t("Datos de la Pokédex")}
               </span>
             </div>
 
             <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)] lg:gap-6">
               <div className="grid grid-cols-2 gap-3">
                 <FormSummary
-                  label="Original"
+                  label={t("Original")}
                   name={prettyFormName(base.name)}
+                  slug={base.name}
                   id={base.id}
                   types={base.types}
                   artwork={base.artwork}
@@ -382,6 +391,7 @@ export default function MegaForms({ forms, base }: MegaFormsProps) {
                 <FormSummary
                   label={selectedForm.variant ? `MEGA ${selectedForm.variant}` : "MEGA"}
                   name={title}
+                  slug={selectedForm.name}
                   id={selectedForm.id}
                   types={selectedForm.types}
                   artwork={megaArtwork}
@@ -403,14 +413,14 @@ export default function MegaForms({ forms, base }: MegaFormsProps) {
                   <div
                     className="space-y-3"
                     role="status"
-                    aria-label="Cargando estadísticas de la Megaevolución"
+                    aria-label={t("Cargando estadísticas de la Megaevolución")}
                   >
                     <div className="skeleton h-4 w-40 rounded" />
                     {Array.from({ length: 4 }).map((_, index) => (
                       <div key={index} className="skeleton h-7 w-full rounded-lg" />
                     ))}
                     <p className="text-[11px] font-semibold text-ink-500">
-                      Consultando las estadísticas de esta forma…
+                      {t("Consultando las estadísticas de esta forma…")}
                     </p>
                   </div>
                 )}
@@ -422,11 +432,11 @@ export default function MegaForms({ forms, base }: MegaFormsProps) {
                     </span>
                     <p className="mt-2 text-xs font-bold text-ink-700">
                       {failed || !selectedPreview
-                        ? "No hay datos de estadísticas disponibles para esta forma."
-                        : "Esta forma no trae estadísticas comparables."}
+                        ? t("No hay datos de estadísticas disponibles para esta forma.")
+                        : t("Esta forma no trae estadísticas comparables.")}
                     </p>
                     <p className="mt-1 text-[11px] text-ink-500">
-                      Puedes revisar el detalle completo en su ficha.
+                      {t("Puedes revisar el detalle completo en su ficha.")}
                     </p>
                   </div>
                 )}

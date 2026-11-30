@@ -1,4 +1,5 @@
 import { useReducedMotionSafe } from "../../../../hooks/useReducedMotionSafe";
+import { useLanguage } from "../../../../i18n";
 import { List } from "lucide-react";
 import {
   Bar,
@@ -21,15 +22,16 @@ interface Props {
 export default function FavoritesPerTrainerChart({ data, onOpenAll }: Props) {
   const reduceMotion = useReducedMotionSafe();
   const height = Math.max(220, data.length * 34);
-  const summary = `Regalones por entrenador. ${data
+  const { t } = useLanguage();
+  const summary = `${t("Regalones por entrenador.")} ${data
     .slice(0, 3)
-    .map((trainer) => `${trainer.name} con ${trainer.count}`)
+    .map((trainer) => `${trainer.name} ${t("con")} ${trainer.count}`)
     .join(", ")}.`;
 
   return (
     <ChartCard
-      title="Regalones por entrenador"
-      subtitle="Top 8 y el resto agrupado"
+      title={t("Regalones por entrenador")}
+      subtitle={t("Top 8 y el resto agrupado")}
       summary={summary}
       action={
         <button
@@ -38,13 +40,13 @@ export default function FavoritesPerTrainerChart({ data, onOpenAll }: Props) {
           className="focus-accent inline-flex shrink-0 items-center gap-1 rounded-control bg-slate-100 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 transition duration-150 hover:bg-slate-200"
         >
           <List className="h-3.5 w-3.5" aria-hidden="true" />
-          Ver todos
+          {t("Ver todos")}
         </button>
       }
     >
       {data.length === 0 ? (
         <p className="grid h-[220px] place-items-center text-xs text-ink-500">
-          Aún no hay regalones por entrenador.
+          {t("Aún no hay regalones por entrenador.")}
         </p>
       ) : (
         <ResponsiveContainer width="100%" height={height}>
@@ -74,7 +76,7 @@ export default function FavoritesPerTrainerChart({ data, onOpenAll }: Props) {
             />
             <Tooltip
               cursor={{ fill: "rgba(148, 163, 184, 0.12)" }}
-              formatter={(value) => [`${String(value)} regalones`, "Guardados"]}
+              formatter={(value) => [`${String(value)} ${t("regalones")}`, t("Guardados")]}
               wrapperStyle={{ transition: "opacity 150ms ease-out" }}
               contentStyle={{
                 borderRadius: 12,

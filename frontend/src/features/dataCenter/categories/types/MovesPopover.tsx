@@ -1,4 +1,5 @@
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import TypeIcon from "../../../../components/TypeIcon";
 import { getMoveInfo, MOVE_CLASSES_ES } from "../../../../utils/moves";
 import type { TypeMatrixType } from "../../lib/types";
@@ -19,6 +20,9 @@ function humanize(slug: string): string {
 
 /** Lista completa de movimientos de un tipo, ordenada por potencia y tipo. */
 export default function MovesPopover({ anchor, type, onEnter, onLeave }: Props) {
+  const { t, localizedName, language } = useLanguage();
+  const moveName = (slug: string, fallback: string) =>
+    language === "es" ? fallback : localizedName("move", slug, fallback);
   const moves = type.moveSlugs
     .map((slug) => ({ slug, move: getMoveInfo(slug) }))
     .sort((a, b) => {
@@ -39,7 +43,7 @@ export default function MovesPopover({ anchor, type, onEnter, onLeave }: Props) 
   return (
     <FloatingPanel
       anchor={anchor}
-      label={`Movimientos de tipo ${type.name}`}
+      label={`${t("Movimientos de tipo")} ${localizedName("type", type.slug, type.name)}`}
       estimatedHeight={360}
       width={320}
       onEnter={onEnter}
@@ -49,10 +53,10 @@ export default function MovesPopover({ anchor, type, onEnter, onLeave }: Props) 
         <TypeIcon type={type.slug} className="h-8 w-8" />
         <div>
           <p className="text-sm font-black text-ink-900">
-            Movimientos de {type.name}
+            {t("Movimientos de")} {localizedName("type", type.slug, type.name)}
           </p>
           <p className="text-[10px] font-bold text-ink-500">
-            {type.moveCount} movimientos · clase {type.damageClass}
+            {type.moveCount} {t("movimientos")} · {t("clase")} {t(type.damageClass)}
           </p>
         </div>
       </div>
@@ -66,13 +70,13 @@ export default function MovesPopover({ anchor, type, onEnter, onLeave }: Props) 
               className="flex items-center gap-2 rounded-control bg-white/70 px-2 py-1.5"
             >
               <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-ink-900">
-                {move?.[0] ?? humanize(slug)}
+                {moveName(slug, move?.[0] ?? humanize(slug))}
               </span>
               <span
                 className="w-8 shrink-0 text-right text-[10px] font-black tabular-nums text-ink-700"
-                title="Potencia"
+                title={t("Potencia")}
               >
-                <span className="sr-only">Potencia </span>
+                <span className="sr-only">{t("Potencia")} </span>
                 {move?.[3] ?? "—"}
               </span>
               {chip && (
@@ -82,7 +86,7 @@ export default function MovesPopover({ anchor, type, onEnter, onLeave }: Props) 
                     chip.chip
                   )}
                 >
-                  {chip.label}
+                  {t(chip.label)}
                 </span>
               )}
             </li>

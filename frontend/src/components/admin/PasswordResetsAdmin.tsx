@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLanguage } from "../../i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import { SkeletonRows } from "../../features/admin/components/Skeleton";
 
 export default function PasswordResetsAdmin() {
   const queryClient = useQueryClient();
+  const { t } = useLanguage();
 
   const resetsQuery = useQuery({
     queryKey: ["admin", "password-resets"],
@@ -45,7 +47,7 @@ export default function PasswordResetsAdmin() {
       adminCreatePasswordReset(request.userId),
     onSuccess: (data) => {
       setResetLink(data);
-      toast.success("Enlace de recuperación listo");
+      toast.success(t("Enlace de recuperación listo"));
       queryClient.invalidateQueries({ queryKey: ["admin", "password-resets"] });
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
@@ -61,13 +63,13 @@ export default function PasswordResetsAdmin() {
   return (
     <section>
       <AdminSectionHeader
-        title="Recuperaciones"
+        title={t("Recuperaciones")}
         description={
           resetsQuery.isLoading
-            ? "Cargando solicitudes vigentes…"
-            : `${requests.length} solicitud${
-                requests.length === 1 ? "" : "es"
-              } de contraseña. Genera un enlace y entrégaselo al entrenador (o se envía solo si tiene email).`
+            ? t("Cargando solicitudes vigentes…")
+            : `${requests.length} ${t(
+                requests.length === 1 ? "solicitud de contraseña" : "solicitudes de contraseña"
+              )}. ${t("Genera un enlace y entrégaselo al entrenador (o se envía solo si tiene email).")}`
         }
         actions={
           <button
@@ -80,7 +82,7 @@ export default function PasswordResetsAdmin() {
               className={`h-4 w-4 ${resetsQuery.isFetching ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
-            {resetsQuery.isFetching ? "Actualizando…" : "Actualizar"}
+            {resetsQuery.isFetching ? t("Actualizando…") : t("Actualizar")}
           </button>
         }
       />
@@ -90,13 +92,13 @@ export default function PasswordResetsAdmin() {
           role="alert"
           className="glass-surface rounded-card border border-red-200 bg-red-50/80 p-4 text-sm font-semibold text-red-700"
         >
-          No pudimos cargar las solicitudes. Revisa tu sesión e inténtalo de nuevo.
+          {t("No pudimos cargar las solicitudes. Revisa tu sesión e inténtalo de nuevo.")}
           <button
             type="button"
             onClick={() => resetsQuery.refetch()}
             className="focus-accent ml-2 underline decoration-2 underline-offset-2"
           >
-            Reintentar
+            {t("Reintentar")}
           </button>
         </div>
       ) : resetsQuery.isLoading ? (
@@ -114,23 +116,23 @@ export default function PasswordResetsAdmin() {
         <EmptyState
           icon={KeyRound}
           tone="recovery"
-          title="No hay recuperaciones pendientes"
-          description='Cuando un entrenador use "¿Olvidaste tu contraseña?", la solicitud aparecerá acá.'
+          title={t("No hay recuperaciones pendientes")}
+          description={t("Cuando un entrenador use \"¿Olvidaste tu contraseña?\", la solicitud aparecerá acá.")}
         />
       ) : (
         <>
           <div className="glass-surface hidden overflow-hidden rounded-card border border-line shadow-soft md:block">
             <table className="w-full text-sm">
               <caption className="sr-only">
-                Solicitudes de recuperación de contraseña
+                {t("Solicitudes de recuperación de contraseña")}
               </caption>
               <thead className="bg-white/40 text-[11px] uppercase tracking-wider text-ink-500">
                 <tr>
-                  <th scope="col" className="px-4 py-3 text-left font-bold">Entrenador</th>
-                  <th scope="col" className="px-4 py-3 text-left font-bold">Email</th>
-                  <th scope="col" className="px-4 py-3 text-left font-bold">Origen</th>
-                  <th scope="col" className="px-4 py-3 text-left font-bold">Estado</th>
-                  <th scope="col" className="px-4 py-3 text-right font-bold">Acciones</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">{t("Entrenador")}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">{t("Email")}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">{t("Origen")}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">{t("Estado")}</th>
+                  <th scope="col" className="px-4 py-3 text-right font-bold">{t("Acciones")}</th>
                 </tr>
               </thead>
               <tbody>

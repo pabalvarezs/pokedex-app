@@ -1,4 +1,5 @@
 import { api, mapWithConcurrency, TYPE_NAMES_ES } from "./pokemon";
+import { currentLanguage, localizedNameOr, msg, type Language } from "./i18n";
 import type { SnapshotStatus } from "./dataCenterRepository";
 import type { TypeMatrixResponse, TypeMatrixType } from "./dataCenterTypes";
 
@@ -18,6 +19,10 @@ const DAMAGE_CLASSES_ES: Record<string, string> = {
   special: "Especial",
   status: "Estado",
 };
+
+function damageClassLabel(slug: string): string {
+  return msg(DAMAGE_CLASSES_ES[slug] ?? slug);
+}
 
 interface RawRef {
   name?: string;
@@ -53,8 +58,8 @@ interface CacheEntry {
   expiresAt: number;
 }
 
-let cache: CacheEntry | null = null;
-let pending: Promise<TypeMatrixResponse> | null = null;
+let cache: Partial<Record<Language, CacheEntry>> = {};
+let pending: Partial<Record<Language, Promise<TypeMatrixResponse>>> = {};
 let refreshing = false;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -80,11 +85,12 @@ function slugs(refs: RawRef[] | undefined): string[] {
     .filter((slug): slug is string => slug !== undefined && CANONICAL_SET.has(slug));
 }
 
-function spanishName(raw: RawTypeDetail, slug: string): string {
+function typeName(raw: RawTypeDetail, slug: string): string {
+  const language = currentLanguage();
   for (const entry of raw.names ?? []) {
-    if (entry.language?.name === "es" && entry.name?.trim()) return entry.name;
+    if (entry.language?.name === language && entry.name?.trim()) return entry.name;
   }
-  return TYPE_NAMES_ES[slug] ?? slug;
+  return localizedNameOr("type", slug, TYPE_NAMES_ES[slug] ?? slug, language);
 }
 
 function buildType(raw: RawTypeDetail, slug: string): TypeMatrixType {
@@ -99,13 +105,11 @@ function buildType(raw: RawTypeDetail, slug: string): TypeMatrixType {
   return {
     id: raw.id ?? 0,
     slug,
-    name: spanishName(raw, slug),
+    name: typeName(raw, slug),
     generation,
     // Algunos tipos (p. ej. Hada) no tienen clase fija: sus movimientos
     // pueden ser físicos o especiales.
-    damageClass: damageClass
-      ? DAMAGE_CLASSES_ES[damageClass] ?? damageClass
-      : "Mixta",
+    damageClass: damageClass ? damageClassLabel(damageClass) : msg("Mixta"),
     moveCount: moveSlugs.length,
     moveSlugs,
     pokemonCount: Array.isArray(raw.pokemon) ? raw.pokemon.length : 0,
@@ -170,7 +174,7 @@ async function fetchMatrix(): Promise<TypeMatrixResponse> {
     const detail = detailBySlug.get(entry.slug);
     if (detail) types.push(buildType(detail, entry.slug));
   }
-  types.sort((a, b) => a.name.localeCompare(b.name, "es"));
+  types.sort((a, b) => a.name.localeCompare(b.name, currentLanguage() === "es" ? "es" : "en"));
 
   return {
     meta: {
@@ -184,39 +188,44 @@ async function fetchMatrix(): Promise<TypeMatrixResponse> {
   };
 }
 
-function store(value: TypeMatrixResponse): void {
-  cache = { value, expiresAt: Date.now() + MATRIX_TTL_MS };
+function store(value: TypeMatrixResponse, language: Language): void {
+  cache[language] = { value, expiresAt: Date.now() + MATRIX_TTL_MS };
 }
 
-async function buildAndStore(): Promise<TypeMatrixResponse> {
-  if (pending) return pending;
-  pending = fetchMatrix()
+async function buildAndStore(language: Language): Promise<TypeMatrixResponse> {
+  if (pending[language]) return pending[language];
+  const request = fetchMatrix()
     .then((value) => {
-      store(value);
+      store(value, language);
       return value;
     })
     .finally(() => {
-      pending = null;
+      delete pending[language];
     });
-  return pending;
+  pending[language] = request;
+  return request;
 }
 
 export async function getTypeMatrix(): Promise<TypeMatrixResponse> {
-  if (cache && cache.expiresAt > Date.now()) return cache.value;
-  if (pending) return pending;
-  if (cache) {
-    // Se sirve la matriz anterior mientras se reconstruye en segundo plano.
-    void buildAndStore().catch(() => {});
-    return cache.value;
+  const language = currentLanguage();
+  if (cache[language] && cache[language]!.expiresAt > Date.now()) {
+    return cache[language]!.value;
   }
-  return buildAndStore();
+  if (pending[language]) return pending[language];
+  if (cache[language]) {
+    // Se sirve la matriz anterior mientras se reconstruye en segundo plano.
+    void buildAndStore(language).catch(() => {});
+    return cache[language]!.value;
+  }
+  return buildAndStore(language);
 }
 
 export function getTypeMatrixStatus(): SnapshotStatus {
+  const language = currentLanguage();
   return {
     refreshing,
-    generatedAt: cache?.value.meta.generatedAt ?? null,
-    count: cache?.value.meta.count ?? 0,
+    generatedAt: cache[language]?.value.meta.generatedAt ?? null,
+    count: cache[language]?.value.meta.count ?? 0,
     failed: 0,
     lastError: null,
   };
@@ -226,7 +235,7 @@ export function getTypeMatrixStatus(): SnapshotStatus {
 export async function refreshTypeMatrix(): Promise<SnapshotStatus> {
   if (refreshing) return getTypeMatrixStatus();
   refreshing = true;
-  void buildAndStore()
+  void buildAndStore(currentLanguage())
     .catch(() => {
       // Se conserva la matriz anterior si PokéAPI falla.
     })

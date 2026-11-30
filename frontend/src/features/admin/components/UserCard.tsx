@@ -7,6 +7,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import type { AdminUser } from "../../../services/api";
 import { formatRelativeDate, getLastLoginAt } from "../lib/dates";
 import IconButton from "./IconButton";
@@ -40,6 +41,7 @@ export default function UserCard({
   onDelete,
 }: Props) {
   const lastLogin = getLastLoginAt(user);
+  const { t, locale } = useLanguage();
 
   return (
     <article className="glass-surface rounded-card border border-line p-4 shadow-soft">
@@ -50,7 +52,7 @@ export default function UserCard({
             <p className="truncate font-semibold text-ink-900">{user.name}</p>
             {isSelf && (
               <span className="rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-600">
-                tú
+                {t("tú")}
               </span>
             )}
           </div>
@@ -59,7 +61,7 @@ export default function UserCard({
             <RoleBadge role={user.role} />
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[11px] font-bold tabular-nums text-amber-800">
               <Star className="h-3 w-3" aria-hidden="true" />
-              {favoritesCount} regalón{favoritesCount === 1 ? "" : "es"}
+              {favoritesCount} {t(favoritesCount === 1 ? "regalón" : "regalones")}
             </span>
           </div>
         </div>
@@ -72,10 +74,10 @@ export default function UserCard({
             {user.email}
           </p>
         )}
-        <p>Creado el {new Date(user.createdAt).toLocaleDateString("es-CL")}</p>
+        <p>{t("Creado el")} {new Date(user.createdAt).toLocaleDateString(locale)}</p>
         {showLastLogin && (
           <p>
-            Último acceso: {lastLogin ? formatRelativeDate(lastLogin) : "—"}
+            {t("Último acceso:")} {lastLogin ? formatRelativeDate(lastLogin) : "—"}
           </p>
         )}
       </div>
@@ -92,7 +94,7 @@ export default function UserCard({
             )
           }
           label={
-            copied ? "Enlace copiado" : "Generar y copiar enlace de recuperación"
+            copied ? t("Enlace copiado") : t("Generar y copiar enlace de recuperación")
           }
           tone="warning"
           disabled={copying}
@@ -100,15 +102,15 @@ export default function UserCard({
         />
         <IconButton
           icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
-          label={`Editar a ${user.name}`}
+          label={t("Editar a") + " " + user.name}
           onClick={() => onEdit(user)}
         />
         <IconButton
           icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
           label={
             isSelf
-              ? "No puedes eliminar tu propia cuenta"
-              : `Eliminar a ${user.name}`
+              ? t("No puedes eliminar tu propia cuenta")
+              : t("Eliminar a") + " " + user.name
           }
           tone="danger"
           disabled={isSelf || deleting}

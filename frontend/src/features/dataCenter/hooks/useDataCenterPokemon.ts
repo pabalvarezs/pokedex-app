@@ -12,7 +12,7 @@ import {
 } from "../../../services/api";
 import type { PokemonDataCenterFilters } from "../lib/types";
 
-export const DATA_CENTER_POKEMON_KEY = [
+const DATA_CENTER_POKEMON_KEY = [
   "admin",
   "data-center",
   "pokemon",

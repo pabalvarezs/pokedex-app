@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import type { AdminFavorite } from "../../../services/api";
 import { usePokemonTypes } from "../hooks/usePokemonTypes";
 import { getTypeColor } from "../lib/typeColors";
@@ -23,6 +24,7 @@ export default function FavoriteRow({
 }: Props) {
   const { types, isLoading, isError } = usePokemonTypes(favorite.pokemonId);
   const tint = getTypeColor(types[0]).tint;
+  const { t, locale } = useLanguage();
 
   return (
     <tr className={`group border-b border-line-soft transition-colors duration-150 ${tint}`}>
@@ -53,18 +55,18 @@ export default function FavoriteRow({
         <p className="truncate text-xs text-ink-500">@{favorite.userId}</p>
       </td>
       <td className="px-4 py-3 text-xs text-ink-500">
-        {new Date(favorite.createdAt).toLocaleDateString("es-CL")}
+        {new Date(favorite.createdAt).toLocaleDateString(locale)}
       </td>
       <td className="px-4 py-3">
         <div className="flex justify-end gap-2">
           <IconButton
             icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
-            label={`Editar a ${favorite.name}`}
+            label={t("Editar a") + " " + favorite.name}
             onClick={() => onEdit(favorite)}
           />
           <IconButton
             icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
-            label={`Eliminar a ${favorite.name}`}
+            label={t("Eliminar a") + " " + favorite.name}
             tone="danger"
             disabled={deleting}
             onClick={() => onDelete(favorite)}

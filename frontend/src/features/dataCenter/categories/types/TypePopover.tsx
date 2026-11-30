@@ -1,5 +1,6 @@
 import TypeIcon from "../../../../components/TypeIcon";
 import { cn } from "../../../admin/lib/cn";
+import { useLanguage } from "../../../../i18n";
 import type { TypeMatrixType } from "../../lib/types";
 import FloatingPanel, { type PopoverAnchor } from "./FloatingPanel";
 import { multiplierInfo } from "./lib/typeMatrix";
@@ -53,7 +54,13 @@ function RelationRow({
 
 /** Popover flotante: relaciones del tipo o detalle del cruce de dos tipos. */
 export default function TypePopover({ anchor, types, onEnter, onLeave }: Props) {
-  const names = new Map(types.map((type) => [type.slug, type.name]));
+  const { t, localizedName } = useLanguage();
+  const names = new Map(
+    types.map((type) => [
+      type.slug,
+      localizedName("type", type.slug, type.name),
+    ])
+  );
   const type = types.find((item) => item.slug === anchor.typeSlug);
   const attacker = types.find((item) => item.slug === anchor.attackerSlug);
   const defender = types.find((item) => item.slug === anchor.defenderSlug);
@@ -63,34 +70,38 @@ export default function TypePopover({ anchor, types, onEnter, onLeave }: Props) 
   return (
     <FloatingPanel
       anchor={anchor}
-      label={isTypePopover ? `Efectividad de ${type?.name ?? ""}` : "Detalle de efectividad"}
+      label={
+        isTypePopover
+          ? `${t("Efectividad de")} ${type ? localizedName("type", type.slug, type.name) : ""}`
+          : t("Detalle de efectividad")
+      }
       estimatedHeight={isTypePopover ? 240 : 220}
       onEnter={onEnter}
       onLeave={onLeave}
     >
       {isTypePopover ? (
         <div className="space-y-2">
-          <RelationRow label="Fuerte contra" slugs={type?.strongTo ?? []} names={names} empty="Ningún tipo" />
-          <RelationRow label="Débil ante" slugs={type?.weakTo ?? []} names={names} empty="Ningún tipo" />
-          <RelationRow label="Resiste" slugs={type?.resists ?? []} names={names} empty="Ningún tipo" />
-          <RelationRow label="Inmune a" slugs={type?.immuneTo ?? []} names={names} empty="Ningún tipo" />
+          <RelationRow label={t("Fuerte contra")} slugs={type?.strongTo ?? []} names={names} empty={t("Ningún tipo")} />
+          <RelationRow label={t("Débil ante")} slugs={type?.weakTo ?? []} names={names} empty={t("Ningún tipo")} />
+          <RelationRow label={t("Resiste")} slugs={type?.resists ?? []} names={names} empty={t("Ningún tipo")} />
+          <RelationRow label={t("Inmune a")} slugs={type?.immuneTo ?? []} names={names} empty={t("Ningún tipo")} />
         </div>
       ) : (
         <div className="space-y-3">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-red-700">
-            Cruce de tipos · desde 6ª gen
+            {t("Cruce de tipos · desde 6ª gen")}
           </p>
           <div className="flex items-center justify-center gap-3">
             <div className="flex flex-col items-center gap-1">
               <TypeIcon type={attacker?.slug ?? "normal"} className="h-10 w-10" />
               <span className="text-[10px] font-bold text-ink-700">{attacker?.name}</span>
-              <span className="text-[9px] uppercase text-ink-500">Ataque</span>
+              <span className="text-[9px] uppercase text-ink-500">{t("Ataque")}</span>
             </div>
             <span className="text-lg text-ink-400" aria-hidden="true">→</span>
             <div className="flex flex-col items-center gap-1">
               <TypeIcon type={defender?.slug ?? "normal"} className="h-10 w-10" />
               <span className="text-[10px] font-bold text-ink-700">{defender?.name}</span>
-              <span className="text-[9px] uppercase text-ink-500">Defensa</span>
+              <span className="text-[9px] uppercase text-ink-500">{t("Defensa")}</span>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-control bg-white/70 p-3">
@@ -99,7 +110,7 @@ export default function TypePopover({ anchor, types, onEnter, onLeave }: Props) 
             </span>
             <div>
               <p className="text-sm font-black text-ink-900">{info.label}</p>
-              <p className="text-[11px] font-semibold text-ink-500">{info.description}</p>
+              <p className="text-[11px] font-semibold text-ink-500">{t(info.description)}</p>
             </div>
           </div>
         </div>

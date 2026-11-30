@@ -1,4 +1,5 @@
 import type { AdminFavorite } from "../../../services/api";
+import { useLanguage } from "../../../i18n";
 import AnimatedList from "./AnimatedList";
 import FavoriteCard from "./FavoriteCard";
 import FavoriteRow from "./FavoriteRow";
@@ -23,6 +24,7 @@ export default function FavoritesTable({
   onEdit,
   onDelete,
 }: Props) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="space-y-4">
@@ -45,13 +47,13 @@ export default function FavoritesTable({
     <>
       <div className="glass-surface hidden overflow-hidden rounded-card border border-line shadow-soft md:block">
         <table className="w-full text-sm">
-          <caption className="sr-only">Regalones guardados por entrenador</caption>
+          <caption className="sr-only">{t("Regalones guardados por entrenador")}</caption>
           <thead className="bg-white/40 text-[11px] uppercase tracking-wider text-ink-500">
             <tr>
-              <th scope="col" className="px-4 py-3 text-left font-bold">Regalón</th>
-              <th scope="col" className="px-4 py-3 text-left font-bold">Entrenador</th>
-              <th scope="col" className="px-4 py-3 text-left font-bold">Guardado</th>
-              <th scope="col" className="px-4 py-3 text-right font-bold">Acciones</th>
+              <th scope="col" className="px-4 py-3 text-left font-bold">{t("Regalón")}</th>
+              <th scope="col" className="px-4 py-3 text-left font-bold">{t("Entrenador")}</th>
+              <th scope="col" className="px-4 py-3 text-left font-bold">{t("Guardado")}</th>
+              <th scope="col" className="px-4 py-3 text-right font-bold">{t("Acciones")}</th>
             </tr>
           </thead>
           <tbody>

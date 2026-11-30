@@ -21,9 +21,23 @@ const SPRITES: SpriteItem[] = [
   },
 ];
 
-function setup(selected: SpriteItem = SPRITES[0]) {
+// El lightbox deriva respaldos por ID (pokemonId="006" → 6) cuando la vista
+// elegida falla; el orden lo fija artworkCandidates en modo lightbox.
+const OFFICIAL_BY_ID =
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png";
+const SPRITE_BY_ID =
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/6.png";
+const WEBP_BY_ID =
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/scarlet-violet/6.webp";
+
+function setup(
+  selected: SpriteItem = SPRITES[0],
+  animate = false,
+  hasAnimation?: boolean
+) {
   const onSelect = vi.fn();
   const onClose = vi.fn();
+  const onAnimateChange = vi.fn();
 
   const utils = render(
     <SpriteLightbox
@@ -34,10 +48,18 @@ function setup(selected: SpriteItem = SPRITES[0]) {
       selected={selected}
       onSelect={onSelect}
       onClose={onClose}
+      animate={animate}
+      hasAnimation={hasAnimation}
+      onAnimateChange={onAnimateChange}
     />
   );
 
-  return { onSelect, onClose, ...utils };
+  return { onSelect, onClose, onAnimateChange, ...utils };
+}
+
+/** La imagen principal va antes que las miniaturas con el mismo alt. */
+function mainImage(label = SPRITES[0].label): HTMLImageElement {
+  return screen.getAllByAltText(`charizard — ${label}`)[0] as HTMLImageElement;
 }
 
 describe("SpriteLightbox", () => {
@@ -53,10 +75,11 @@ describe("SpriteLightbox", () => {
       screen.getByRole("heading", { name: /charizard/i })
     ).toBeTruthy();
 
-    const mainImage = screen.getByAltText("charizard — Arte oficial");
-    expect(mainImage.getAttribute("src")).toBe(SPRITES[0].url);
+    expect(mainImage().getAttribute("src")).toBe(SPRITES[0].url);
+    // La misma vista aparece también como miniatura.
+    expect(screen.getAllByAltText("charizard — Arte oficial")).toHaveLength(2);
 
-    const activeThumb = screen.getByRole("button", { name: "Arte oficial" });
+    const activeThumb = screen.getByRole("button", { pressed: true });
     expect(activeThumb.getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -65,23 +88,53 @@ describe("SpriteLightbox", () => {
 
     expect(screen.getByText(/Cargando ilustración/i)).toBeTruthy();
 
-    fireEvent.load(screen.getByAltText("charizard — Arte oficial"));
+    fireEvent.load(mainImage());
 
     expect(screen.queryByText(/Cargando ilustración/i)).toBeNull();
   });
 
-  it("muestra un aviso cuando la imagen falla", () => {
-    setup();
+  it("encadena candidatos en onError antes de mostrar el aviso", () => {
+    // Sin animación disponible el resolvedor no inventa un WebP por ID: solo
+    // prueba el arte oficial y el sprite deducidos del ID antes del aviso.
+    setup(SPRITES[0], false, false);
 
-    fireEvent.error(screen.getByAltText("charizard — Arte oficial"));
+    expect(mainImage().getAttribute("src")).toBe(SPRITES[0].url);
 
+    fireEvent.error(mainImage());
+    expect(mainImage().getAttribute("src")).toBe(OFFICIAL_BY_ID);
+
+    fireEvent.error(mainImage());
+    expect(mainImage().getAttribute("src")).toBe(SPRITE_BY_ID);
+
+    // Solo cuando se agotan todos los respaldos aparece el aviso.
+    expect(screen.queryByText(/No pudimos cargar esta vista/i)).toBeNull();
+    fireEvent.error(mainImage());
     expect(screen.getByText(/No pudimos cargar esta vista/i)).toBeTruthy();
+  });
+
+  it("con animate el primer respaldo es el WebP de generación IX", () => {
+    setup(SPRITES[0], true, true);
+
+    fireEvent.error(mainImage());
+
+    expect(mainImage().getAttribute("src")).toBe(WEBP_BY_ID);
+  });
+
+  it("oculta el conmutador cuando la especie no tiene animación", () => {
+    setup(SPRITES[0], false, false);
+
+    expect(
+      screen.queryByRole("button", { name: "Ver animación" })
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Ver arte estático" })
+    ).toBeNull();
   });
 
   it("cambia de vista al hacer clic en una miniatura", () => {
     const { onSelect } = setup();
 
-    fireEvent.click(screen.getByRole("button", { name: "Frente" }));
+    fireEvent.click(screen.getByTitle("Frente"));
 
     expect(onSelect).toHaveBeenCalledWith(SPRITES[1]);
   });
@@ -148,5 +201,23 @@ describe("SpriteLightbox", () => {
     unmount();
 
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it("expone un conmutador de animación accesible que notifica el cambio", () => {
+    const { onAnimateChange } = setup();
+
+    const startAnimation = screen.getByRole("button", { name: "Ver animación" });
+    expect(startAnimation.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(startAnimation);
+    expect(onAnimateChange).toHaveBeenCalledWith(true);
+    cleanup();
+
+    const animated = setup(SPRITES[0], true);
+    const staticArt = screen.getByRole("button", { name: "Ver arte estático" });
+    expect(staticArt.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(staticArt);
+    expect(animated.onAnimateChange).toHaveBeenCalledWith(false);
   });
 });

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../i18n";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -10,12 +11,13 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { login, user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
-      setError("Tienes que ingresar usuario y contraseña, po.");
+      setError(t("Tienes que ingresar usuario y contraseña, po."));
       return;
     }
 
@@ -26,7 +28,7 @@ export default function Login() {
       await login(username.trim(), password.trim());
       navigate("/");
     } catch (err: any) {
-      setError(err?.message || "Usuario o contraseña incorrectos.");
+      setError(err?.message || t("Usuario o contraseña incorrectos."));
     } finally {
       setLoading(false);
     }
@@ -37,26 +39,26 @@ export default function Login() {
       <div className="glass-surface glass-blur max-w-md mx-auto my-12 rounded-3xl border border-gray-200 p-8 shadow-sm text-center">
         <span className="text-5xl mb-3 block">👋</span>
         <h2 className="text-2xl font-black text-gray-800">
-          ¡Ya estás conectado, {user.name}!
+          {t("¡Ya estás conectado,") + " " + user.name + "!"}
         </h2>
         <p className="text-sm text-gray-500 mt-1 mb-6">
-          Rol:{" "}
+          {t("Rol:")}{" "}
           <span className="font-semibold text-red-600">
-            {user.role === "admin" ? "Administrador" : "Entrenador"}
+            {user.role === "admin" ? t("Administrador") : t("Entrenador")}
           </span>
         </p>
         <Link
           to="/"
           className="inline-block w-full py-3 bg-red-600 text-white rounded-xl text-sm font-bold hover:bg-red-700 transition shadow-sm"
         >
-          Ir a explorar la Pokédex al tiro 👈
+          {t("Ir a explorar la Pokédex al tiro 👈")}
         </Link>
         {user.role === "admin" && (
           <Link
             to="/admin"
             className="inline-block w-full mt-3 py-3 bg-gray-800 text-white rounded-xl text-sm font-bold hover:bg-gray-900 transition shadow-sm"
           >
-            Ir al panel de admin 🛡️
+            {t("Ir al panel de admin 🛡️")}
           </Link>
         )}
       </div>
@@ -72,10 +74,10 @@ export default function Login() {
             ⚡
           </div>
           <h1 className="text-2xl font-black text-gray-800">
-            Acceso de entrenadores
+            {t("Acceso de entrenadores")}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Ingresa a tu cuenta para administrar la Pokédex y tus regalones
+            {t("Ingresa a tu cuenta para administrar la Pokédex y tus regalones")}
           </p>
         </div>
 
@@ -89,20 +91,20 @@ export default function Login() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Nombre de usuario:
+              {t("Nombre de usuario:")}
             </label>
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Tu nombre de usuario"
+              placeholder={t("Tu nombre de usuario")}
               className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 bg-white"
             />
           </div>
 
           <div>
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Contraseña:
+              {t("Contraseña:")}
             </label>
             <div className="relative">
               <input
@@ -115,7 +117,9 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
-                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-label={
+                  showPassword ? t("Ocultar contraseña") : t("Mostrar contraseña")
+                }
                 aria-pressed={showPassword}
                 className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-red-600 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded-lg"
               >
@@ -131,7 +135,7 @@ export default function Login() {
                 to="/recuperar"
                 className="text-xs font-semibold text-red-600 hover:text-red-700 transition"
               >
-                ¿Olvidaste tu contraseña?
+                {t("¿Olvidaste tu contraseña?")}
               </Link>
             </div>
           </div>
@@ -141,7 +145,9 @@ export default function Login() {
             disabled={loading}
             className="w-full py-3 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl transition shadow-sm flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
           >
-            <span>{loading ? "Entrando al tiro..." : "Entrar a la Pokédex 🚀"}</span>
+            <span>
+              {loading ? t("Entrando al tiro...") : t("Entrar a la Pokédex 🚀")}
+            </span>
           </button>
         </form>
 
@@ -150,7 +156,7 @@ export default function Login() {
             to="/"
             className="text-xs font-semibold text-gray-500 hover:text-red-600 transition"
           >
-            ← Volver a la portá sin conectarse
+            {t("← Volver a la portá sin conectarse")}
           </Link>
         </div>
       </div>

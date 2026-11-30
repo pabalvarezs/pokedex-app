@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLanguage } from "../../../../i18n";
 import { KeyRound, Star, UserPlus } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ActivityItem } from "../../hooks/useAdminAnalytics";
@@ -23,22 +24,23 @@ interface Props {
 export default function ActivityFeed({ items }: Props) {
   const [visible, setVisible] = useState(10);
   const shown = items.slice(0, visible);
+  const { t } = useLanguage();
 
   return (
     <section
-      aria-label="Actividad reciente"
+      aria-label={t("Actividad reciente")}
       className="glass-surface rounded-card border border-line p-4 shadow-soft"
     >
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-extrabold text-ink-900">Actividad reciente</h3>
+        <h3 className="text-sm font-extrabold text-ink-900">{t("Actividad reciente")}</h3>
         <span className="text-[11px] text-ink-500">
-          {items.length} evento{items.length === 1 ? "" : "s"}
+          {items.length} {t(items.length === 1 ? "evento" : "eventos")}
         </span>
       </div>
 
       {shown.length === 0 ? (
         <p className="py-8 text-center text-xs text-ink-500">
-          Todavía no hay actividad para mostrar.
+          {t("Todavía no hay actividad para mostrar.")}
         </p>
       ) : (
         <ul className="divide-y divide-line-soft">
@@ -75,7 +77,7 @@ export default function ActivityFeed({ items }: Props) {
             onClick={() => setVisible((count) => count + 10)}
             className="focus-accent rounded-control bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700 transition duration-150 hover:bg-slate-200"
           >
-            Ver más ({Math.min(10, items.length - visible)})
+            {t("Ver más")} ({Math.min(10, items.length - visible)})
           </button>
         </div>
       )}

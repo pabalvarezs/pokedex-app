@@ -1,0 +1,38 @@
+{
+  "source": "WikiDex (https://www.wikidex.net/wiki/Miraidon y https://www.wikidex.net/wiki/Koraidon)",
+  "note": "Solo nombres que PokéAPI no publica en español: las 8 formas de Koraidon (#1007) y Miraidon (#1008) tienen form_names solo en inglés. Clave = slug de /pokemon. Procedimiento: editar este archivo, ejecutar node backend/scripts/generate-localized-names.mjs, verificar backend/src/data/localizedNames.json y frontend/src/i18n/localizedNames.json, ejecutar npm test. Regenera siempre ambos diccionarios juntos (el script escribe los dos). Fuente WikiDex; no se consulta la web en runtime.",
+  "pokemon": {
+    "miraidon-low-power-mode": {
+      "es": "Miraidon modo limitado",
+      "en": "Miraidon Low-Power Mode"
+    },
+    "miraidon-drive-mode": {
+      "es": "Miraidon modo conducción",
+      "en": "Miraidon Drive Mode"
+    },
+    "miraidon-aquatic-mode": {
+      "es": "Miraidon modo flote",
+      "en": "Miraidon Aquatic Mode"
+    },
+    "miraidon-glide-mode": {
+      "es": "Miraidon modo planeo",
+      "en": "Miraidon Glide Mode"
+    },
+    "koraidon-limited-build": {
+      "es": "Koraidon fisonomía limitada",
+      "en": "Koraidon Limited Build"
+    },
+    "koraidon-sprinting-build": {
+      "es": "Koraidon fisonomía carrera",
+      "en": "Koraidon Sprinting Build"
+    },
+    "koraidon-swimming-build": {
+      "es": "Koraidon fisonomía nado",
+      "en": "Koraidon Swimming Build"
+    },
+    "koraidon-gliding-build": {
+      "es": "Koraidon fisonomía planeo",
+      "en": "Koraidon Gliding Build"
+    }
+  }
+}

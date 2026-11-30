@@ -1,6 +1,6 @@
 import { cn } from "../../../../admin/lib/cn";
 
-export interface MultiplierInfo {
+interface MultiplierInfo {
   label: string;
   symbol: string;
   description: string;

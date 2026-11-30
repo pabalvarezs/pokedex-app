@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, m } from "framer-motion";
 import { Database, ShieldAlert } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../i18n";
 import LayoutMotionProvider from "../context/LayoutMotionProvider";
 import EmptyState from "../features/admin/components/EmptyState";
 import { Skeleton } from "../features/admin/components/Skeleton";
@@ -50,6 +51,7 @@ export default function DataCenter() {
 /** Se monta solo con sesión de admin: así no dispara queries protegidas. */
 function DataCenterDashboard() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotionSafe();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -108,17 +110,17 @@ function DataCenterDashboard() {
           <div className="min-w-0 flex-1">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-red-100 bg-red-50 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-red-700">
               <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden="true" />
-              Estadísticas internas
+              {t("Estadísticas internas")}
             </span>
             <h1 className="mt-2 flex min-w-0 items-center gap-3 text-display font-extrabold text-ink-900">
               <span
                 className="h-9 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-red-600 to-amber-400"
                 aria-hidden="true"
               />
-              Centro de Datos
+              {t("Centro de Datos")}
             </h1>
             <p className="mt-2 max-w-2xl break-words text-body text-ink-500">
-              Hola, {user?.name}. Estadísticas internas de la PokéAPI.
+              {t("Hola")} {user?.name}. {t("Estadísticas internas de la PokéAPI")}
             </p>
           </div>
           <Database

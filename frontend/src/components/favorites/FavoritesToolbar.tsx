@@ -1,4 +1,5 @@
 import { SearchIcon } from "./icons";
+import { useLanguage } from "../../i18n";
 
 export type FavoriteSort = "recent" | "name" | "dex";
 
@@ -25,6 +26,7 @@ export default function FavoritesToolbar({
   shown,
   total,
 }: Props) {
+  const { t } = useLanguage();
   // Con pocas tarjetas la barra se achica; si son cuatro o menos, el buscador
   // sobra y solo queda el orden (salvo que haya una búsqueda activa).
   const compact = total <= 8;
@@ -33,7 +35,7 @@ export default function FavoritesToolbar({
 
   return (
     <section
-      aria-label="Buscar y ordenar regalones"
+      aria-label={t("Buscar y ordenar regalones")}
       className={`glass-surface glass-blur mt-5 rounded-card border border-line bg-surface/95 shadow-card ${
         compact ? "px-2.5 py-2" : "px-3 py-2.5 sm:px-4"
       }`}
@@ -41,17 +43,17 @@ export default function FavoritesToolbar({
       <div className="flex items-center gap-2">
         {hideSearch ? (
           <p className="min-w-0 flex-1 truncate text-xs font-semibold text-ink-500">
-            Colección breve: todo a la vista.
+            {t("Colección breve: todo a la vista.")}
           </p>
         ) : (
           <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">Buscar regalón por nombre</span>
+            <span className="sr-only">{t("Buscar regalón por nombre")}</span>
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
             <input
               type="search"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="Buscar regalón…"
+              placeholder={t("Buscar regalón…")}
               className={`w-full rounded-control border border-line bg-slate-50 pl-9 pr-3 text-sm font-semibold text-ink-900 outline-none transition placeholder:font-medium placeholder:text-ink-500 hover:border-slate-300 focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-200 ${
                 compact ? "min-h-[40px] py-2" : "min-h-[44px] py-2.5"
               }`}
@@ -66,7 +68,7 @@ export default function FavoritesToolbar({
               compact ? "sr-only" : "sr-only sm:not-sr-only"
             }`}
           >
-            Ordenar
+            {t("Ordenar")}
           </label>
           <select
             id="favorites-sort"
@@ -78,7 +80,7 @@ export default function FavoritesToolbar({
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </select>
@@ -87,7 +89,7 @@ export default function FavoritesToolbar({
 
       {searching && (
         <p aria-live="polite" className="mt-1.5 text-xs font-semibold text-ink-500">
-          Mostrando {shown} de {total} resultados
+          {t("Mostrando")} {shown} {t("de")} {total} {t("resultados")}
         </p>
       )}
     </section>

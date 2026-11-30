@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import TypeBadge from "../TypeBadge";
 import PokemonArtwork from "../PokemonArtwork";
+import { resolveArtwork } from "../../utils/artwork";
 
 /** Nombre legible para slugs de PokeAPI: "charizard-mega-x" → "Charizard Mega X". */
 export function prettyFormName(name: string) {
@@ -13,16 +14,17 @@ export function formatFormId(id: number) {
   return `#${String(id).padStart(3, "0")}`;
 }
 
-/** Arte oficial con respaldo al sprite y, por último, al artwork por ID. */
+/** Arte de la forma resuelto por el mismo centro que el resto de la app. */
 export function formArtwork(form: {
   id: number;
   artwork?: string;
   sprite?: string;
-}) {
+}): string {
   return (
-    form.artwork ??
-    form.sprite ??
-    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${form.id}.png`
+    resolveArtwork({
+      id: form.id,
+      providedArtwork: form.artwork ?? form.sprite,
+    }) ?? form.sprite ?? ""
   );
 }
 
@@ -67,6 +69,7 @@ export function FormSummary({
   id,
   types,
   artwork,
+  slug,
   tone,
   size = "default",
 }: {
@@ -75,6 +78,8 @@ export function FormSummary({
   id: number;
   types: string[];
   artwork?: string;
+  /** Slug de PokéAPI, habilita el GIF animado de Showdown en miniaturas. */
+  slug?: string;
   tone: FormTone;
   /** "large" da más protagonismo a la ilustración en las comparaciones. */
   size?: "default" | "large";
@@ -83,7 +88,7 @@ export function FormSummary({
 
   return (
     <div
-      className={`flex flex-col items-center rounded-[12px] border p-3 text-center ${
+      className={`relative flex flex-col items-center rounded-[12px] border p-3 text-center ${
         accent ? accent.card : "border-line bg-surface"
       }`}
     >
@@ -103,7 +108,9 @@ export function FormSummary({
       <PokemonArtwork
         id={id}
         name={name}
+        slug={slug}
         src={artwork}
+        mode="thumbnail"
         className={`mt-1 object-contain drop-shadow-sm ${
           size === "large"
             ? "h-28 w-28 sm:h-40 sm:w-40"

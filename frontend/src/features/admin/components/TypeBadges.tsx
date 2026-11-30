@@ -1,4 +1,5 @@
 import TypeBadge from "./TypeBadge";
+import { useLanguage } from "../../../i18n";
 
 interface Props {
   types: string[];
@@ -13,6 +14,7 @@ export default function TypeBadges({
   isError = false,
   size = "sm",
 }: Props) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <span className="inline-flex items-center gap-1" aria-hidden="true">
@@ -25,7 +27,7 @@ export default function TypeBadges({
   if (isError || types.length === 0) {
     return (
       <span
-        title="Tipos no disponibles"
+        title={t("Tipos no disponibles")}
         className="text-[10px] font-semibold text-ink-500"
       >
         —

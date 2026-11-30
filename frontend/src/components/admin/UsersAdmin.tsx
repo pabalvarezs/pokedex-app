@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLanguage } from "../../i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, UserPlus, UsersRound } from "lucide-react";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ import { getLastLoginAt } from "../../features/admin/lib/dates";
 export default function UsersAdmin() {
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
+  const { t } = useLanguage();
 
   const usersQuery = useQuery({
     queryKey: ["admin", "users"],
@@ -104,7 +106,7 @@ export default function UsersAdmin() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "favorites"] });
-      toast.success(editing ? "Entrenador actualizado" : "Entrenador creado");
+      toast.success(editing ? t("Entrenador actualizado") : t("Entrenador creado"));
       closeForm();
     },
     onError: (error) => setFormError(getApiErrorMessage(error)),
@@ -116,7 +118,7 @@ export default function UsersAdmin() {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "favorites"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "password-resets"] });
-      toast.success("Entrenador eliminado");
+      toast.success(t("Entrenador eliminado"));
       setDeleteTarget(null);
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
@@ -136,10 +138,10 @@ export default function UsersAdmin() {
       const ok = await copyToClipboard(data.url);
       if (ok) {
         markCopied(String(user.id));
-        toast.success("¡Enlace copiado!");
+        toast.success(t("¡Enlace copiado!"));
       } else {
         setResetLink(data);
-        toast.error("No pudimos copiar solos; copia el enlace a mano.");
+        toast.error(t("No pudimos copiar solos; copia el enlace a mano."));
       }
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -161,13 +163,15 @@ export default function UsersAdmin() {
   return (
     <section>
       <AdminSectionHeader
-        title="Entrenadores"
+        title={t("Entrenadores")}
         description={
           loading
-            ? "Cargando las cuentas del sitio…"
-            : `${users.length} cuenta${users.length === 1 ? "" : "s"} registrada${
-                users.length === 1 ? "" : "s"
-              } · ${favorites.length} regalón${favorites.length === 1 ? "" : "es"} en total.`
+            ? t("Cargando las cuentas del sitio…")
+            : `${users.length} ${t(
+                users.length === 1 ? "cuenta registrada" : "cuentas registradas"
+              )} · ${favorites.length} ${t(
+                favorites.length === 1 ? "regalón" : "regalones"
+              )} ${t("en total")}.`
         }
         actions={
           <button
@@ -176,7 +180,7 @@ export default function UsersAdmin() {
             className="btn-accent focus-accent inline-flex items-center justify-center gap-2 rounded-control px-4 py-2.5 text-sm font-bold shadow-sm transition duration-150"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Nuevo entrenador
+            {t("Nuevo entrenador")}
           </button>
         }
       />
@@ -186,7 +190,7 @@ export default function UsersAdmin() {
           role="alert"
           className="glass-surface rounded-card border border-red-200 bg-red-50/80 p-4 text-sm font-semibold text-red-700"
         >
-          No pudimos cargar los entrenadores. Revisa tu sesión e inténtalo de nuevo.
+          {t("No pudimos cargar los entrenadores. Revisa tu sesión e inténtalo de nuevo.")}
           <button
             type="button"
             onClick={() => {
@@ -195,7 +199,7 @@ export default function UsersAdmin() {
             }}
             className="focus-accent ml-2 underline decoration-2 underline-offset-2"
           >
-            Reintentar
+            {t("Reintentar")}
           </button>
         </div>
       ) : loading ? (
@@ -213,8 +217,8 @@ export default function UsersAdmin() {
         <EmptyState
           tone="trainers"
           illustration={<PokeballIcon className="h-8 w-8" />}
-          title="Invita a más entrenadores"
-          description="Por ahora solo está la cuenta de administrador. Crea la primera cuenta para que empiecen a guardar sus regalones."
+          title={t("Invita a más entrenadores")}
+          description={t("Por ahora solo está la cuenta de administrador. Crea la primera cuenta para que empiecen a guardar sus regalones.")}
           action={
             <button
               type="button"
@@ -222,7 +226,7 @@ export default function UsersAdmin() {
               className="btn-accent focus-accent inline-flex items-center gap-2 rounded-control px-4 py-2.5 text-sm font-bold shadow-sm transition duration-150"
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
-              Crear entrenador
+              {t("Crear entrenador")}
             </button>
           }
         />
@@ -230,8 +234,8 @@ export default function UsersAdmin() {
         <EmptyState
           icon={UsersRound}
           tone="trainers"
-          title="Todavía no hay entrenadores"
-          description="Crea la primera cuenta para empezar a armar la liga."
+          title={t("Todavía no hay entrenadores")}
+          description={t("Crea la primera cuenta para empezar a armar la liga.")}
           action={
             <button
               type="button"
@@ -239,7 +243,7 @@ export default function UsersAdmin() {
               className="btn-accent focus-accent inline-flex items-center gap-2 rounded-control px-4 py-2.5 text-sm font-bold shadow-sm transition duration-150"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Crear entrenador
+              {t("Crear entrenador")}
             </button>
           }
         />
@@ -247,17 +251,17 @@ export default function UsersAdmin() {
         <>
           <div className="glass-surface hidden overflow-hidden rounded-card border border-line shadow-soft md:block">
             <table className="w-full text-sm">
-              <caption className="sr-only">Cuentas de entrenadores del sitio</caption>
+              <caption className="sr-only">{t("Cuentas de entrenadores del sitio")}</caption>
               <thead className="bg-white/40 text-[11px] uppercase tracking-wider text-ink-500">
                 <tr>
-                  <th scope="col" className="px-4 py-3 text-left font-bold">Entrenador</th>
-                  <th scope="col" className="px-4 py-3 text-left font-bold">Rol</th>
-                  <th scope="col" className="px-4 py-3 text-left font-bold">Regalones</th>
-                  <th scope="col" className="px-4 py-3 text-left font-bold">Creado</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">{t("Entrenador")}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">{t("Rol")}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">{t("Regalones")}</th>
+                  <th scope="col" className="px-4 py-3 text-left font-bold">{t("Creado")}</th>
                   {hasLastLogin && (
-                    <th scope="col" className="px-4 py-3 text-left font-bold">Último acceso</th>
+                    <th scope="col" className="px-4 py-3 text-left font-bold">{t("Último acceso")}</th>
                   )}
-                  <th scope="col" className="px-4 py-3 text-right font-bold">Acciones</th>
+                  <th scope="col" className="px-4 py-3 text-right font-bold">{t("Acciones")}</th>
                 </tr>
               </thead>
               <tbody>

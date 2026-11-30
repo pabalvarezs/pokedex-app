@@ -6,6 +6,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import type { AdminUser } from "../../../services/api";
 import { formatDayLabel, formatRelativeDate, getLastLoginAt } from "../lib/dates";
 import IconButton from "./IconButton";
@@ -38,6 +39,7 @@ export default function UserRow({
   onDelete,
 }: Props) {
   const lastLogin = getLastLoginAt(user);
+  const { t, locale } = useLanguage();
 
   return (
     <tr className="group border-b border-line-soft transition-colors duration-150 hover:bg-white/50">
@@ -49,7 +51,7 @@ export default function UserRow({
               {user.name}
               {isSelf && (
                 <span className="ml-2 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-600">
-                  tú
+                  {t("tú")}
                 </span>
               )}
             </p>
@@ -70,7 +72,7 @@ export default function UserRow({
         </span>
       </td>
       <td className="px-4 py-3 text-xs text-ink-500">
-        {new Date(user.createdAt).toLocaleDateString("es-CL")}
+        {new Date(user.createdAt).toLocaleDateString(locale)}
       </td>
       {showLastLogin && (
         <td className="px-4 py-3 text-xs text-ink-500">
@@ -97,8 +99,8 @@ export default function UserRow({
             }
             label={
               copied
-                ? "Enlace copiado"
-                : "Generar y copiar enlace de recuperación"
+                ? t("Enlace copiado")
+                : t("Generar y copiar enlace de recuperación")
             }
             tone="warning"
             disabled={copying}
@@ -106,15 +108,15 @@ export default function UserRow({
           />
           <IconButton
             icon={<Pencil className="h-4 w-4" aria-hidden="true" />}
-            label={`Editar a ${user.name}`}
+            label={t("Editar a") + " " + user.name}
             onClick={() => onEdit(user)}
           />
           <IconButton
             icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
             label={
               isSelf
-                ? "No puedes eliminar tu propia cuenta"
-                : `Eliminar a ${user.name}`
+                ? t("No puedes eliminar tu propia cuenta")
+                : t("Eliminar a") + " " + user.name
             }
             tone="danger"
             disabled={isSelf || deleting}

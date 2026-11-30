@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useLanguage } from "../../../i18n";
 import type { LucideIcon } from "lucide-react";
 import { m } from "framer-motion";
 import type { Variants } from "framer-motion";
@@ -51,6 +52,7 @@ export default function StatCard({
 }: Props) {
   const display = useCountUp(loading ? 0 : value);
   const reduceMotion = useReducedMotionSafe();
+  const { locale } = useLanguage();
 
   return (
     <m.article
@@ -82,7 +84,7 @@ export default function StatCard({
           children
         ) : (
           <p className="text-3xl font-extrabold tabular-nums tracking-tight text-ink-900">
-            {display.toLocaleString("es-CL")}
+            {display.toLocaleString(locale)}
           </p>
         )}
       </div>

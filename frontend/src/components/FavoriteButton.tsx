@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addFavorite, removeFavorite, isFavorite } from "../services/api";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../i18n";
 
 interface Props {
   pokemonId: number;
@@ -10,6 +11,7 @@ interface Props {
 
 export default function FavoriteButton({ pokemonId, name }: Props) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const userId = user?.username;
 
@@ -38,7 +40,7 @@ export default function FavoriteButton({ pokemonId, name }: Props) {
         className="px-4 py-2 rounded-control text-sm font-bold transition flex items-center justify-center gap-2 border shadow-sm bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
       >
         <span>🔐</span>
-        <span>Conéctate para guardar</span>
+        <span>{t("Conéctate para guardar")}</span>
       </Link>
     );
   }
@@ -54,7 +56,9 @@ export default function FavoriteButton({ pokemonId, name }: Props) {
           : "bg-white text-ink-700 border-line hover:bg-slate-50"
       }`}
     >
-      <span>{fav ? "⭐ Quitar de regalones" : "☆ ¡Guardar en mis regalones!"}</span>
+      <span>
+        {fav ? `⭐ ${t("Quitar de regalones")}` : `☆ ${t("¡Guardar en mis regalones!")}`}
+      </span>
     </button>
   );
 }

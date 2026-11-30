@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { m } from "framer-motion";
 import { X } from "lucide-react";
 import TypeBadge from "../../../../components/TypeBadge";
+import NoImagePlaceholder from "../../../../components/NoImagePlaceholder";
 import { getApiErrorMessage } from "../../../../services/api";
 import {
   DataCenterError,
@@ -9,6 +11,7 @@ import {
 import { useDataCenterCatalogItem } from "../../hooks/useDataCenterCatalog";
 import { groupLabel, type CatalogMeta } from "../../lib/catalogs";
 import { fadeUp } from "../../../../lib/motion";
+import { useLanguage } from "../../../../i18n";
 import type { CatalogAttribute, CatalogCategory } from "../../lib/types";
 
 interface Props {
@@ -41,15 +44,21 @@ export default function CatalogDetail({
   meta,
   onClose,
 }: Props) {
+  const { t } = useLanguage();
   const { data, isLoading, isError, error, refetch } = useDataCenterCatalogItem(
     category,
     group,
     id
   );
+  const [spriteFailed, setSpriteFailed] = useState(false);
+
+  useEffect(() => {
+    setSpriteFailed(false);
+  }, [data?.sprite]);
 
   return (
     <m.section
-      aria-label="Detalle del recurso"
+      aria-label={t("Detalle del recurso")}
       variants={fadeUp}
       initial="hidden"
       animate="visible"
@@ -57,29 +66,33 @@ export default function CatalogDetail({
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {data?.sprite && (
+          {data?.sprite && !spriteFailed ? (
             <img
               src={data.sprite}
               alt=""
               aria-hidden="true"
               width={48}
               height={48}
+              decoding="async"
               className="h-12 w-12 shrink-0 object-contain"
+              onError={() => setSpriteFailed(true)}
             />
-          )}
+          ) : data?.sprite ? (
+            <NoImagePlaceholder name={data.label} className="h-12 w-12 shrink-0" />
+          ) : null}
           <div className="min-w-0">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-red-700">
-              {groupLabel(meta, group)} · #{String(id).padStart(3, "0")}
+              {t(groupLabel(meta, group))} · #{String(id).padStart(3, "0")}
             </p>
             <h3 className="mt-1 text-lg font-black text-ink-900">
-              {data?.label ?? "Cargando…"}
+              {data?.label ?? t("Cargando…")}
             </h3>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar detalle"
+          aria-label={t("Cerrar detalle")}
           className="focus-accent grid h-9 w-9 shrink-0 place-items-center rounded-control border border-line bg-white text-ink-500 transition hover:border-red-300 hover:text-red-700"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -92,7 +105,7 @@ export default function CatalogDetail({
         </div>
       ) : isError || !data ? (
         <DataCenterError
-          message={getApiErrorMessage(error, "No se pudo cargar el detalle.")}
+          message={getApiErrorMessage(error, t("No se pudo cargar el detalle."))}
           onRetry={() => void refetch()}
         />
       ) : (
@@ -116,7 +129,7 @@ export default function CatalogDetail({
           </dl>
           {data.attributes.length === 0 && (
             <p className="text-xs font-semibold text-ink-500">
-              PokéAPI no entrega datos adicionales para este recurso.
+              {t("PokéAPI no entrega datos adicionales para este recurso.")}
             </p>
           )}
         </div>

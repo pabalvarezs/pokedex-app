@@ -1,3 +1,4 @@
+import { getRuntimeLocale, translate } from "../../../i18n/runtime";
 const TIME_ZONE = "America/Santiago";
 
 const DAY_PARTS = new Intl.DateTimeFormat("en-CA", {
@@ -94,13 +95,13 @@ export function formatDayShortLabel(value: string | Date): string {
  */
 export function formatRelativeDate(value: string | null | undefined): string {
   const date = parseAdminDate(value);
-  if (!date) return "fecha desconocida";
+  if (!date) return translate("fecha desconocida");
 
   const deltaMs = date.getTime() - Date.now();
   const minutes = Math.abs(deltaMs) / 60_000;
-  if (minutes < 1) return "ahora mismo";
+  if (minutes < 1) return translate("ahora mismo");
 
-  const formatter = new Intl.RelativeTimeFormat("es-CL", {
+  const formatter = new Intl.RelativeTimeFormat(getRuntimeLocale(), {
     numeric: "auto",
     style: "narrow",
   });

@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import { useLanguage } from "../../../i18n";
 import Modal from "./Modal";
 
 interface Props {
@@ -16,12 +17,16 @@ export default function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = "Eliminar",
-  cancelLabel = "Cancelar",
+  confirmLabel,
+  cancelLabel,
   loading = false,
   onConfirm,
   onClose,
 }: Props) {
+  const { t } = useLanguage();
+  const confirmText = confirmLabel ?? t("Eliminar");
+  const cancelText = cancelLabel ?? t("Cancelar");
+
   return (
     <Modal
       open={open}
@@ -35,7 +40,7 @@ export default function ConfirmDialog({
             onClick={onClose}
             className="focus-accent rounded-control bg-slate-100 px-4 py-2.5 text-sm font-bold text-slate-700 transition duration-150 hover:bg-slate-200"
           >
-            {cancelLabel}
+            {cancelText}
           </button>
           <button
             type="button"
@@ -49,7 +54,7 @@ export default function ConfirmDialog({
                 className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white"
               />
             )}
-            {loading ? "Eliminando..." : confirmLabel}
+            {loading ? t("Eliminando...") : confirmText}
           </button>
         </>
       }

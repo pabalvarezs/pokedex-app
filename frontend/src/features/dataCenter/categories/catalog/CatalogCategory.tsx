@@ -12,6 +12,7 @@ import { getApiErrorMessage } from "../../../../services/api";
 import { cn } from "../../../admin/lib/cn";
 import { useReducedMotionSafe } from "../../../../hooks/useReducedMotionSafe";
 import { fadeUp } from "../../../../lib/motion";
+import { useLanguage } from "../../../../i18n";
 import {
   DataCenterEmpty,
   DataCenterError,
@@ -55,6 +56,7 @@ export default function CatalogCategory() {
 
 /** Panel genérico que siguen usando el resto de catálogos. */
 function GenericCatalog({ meta }: { meta: CatalogMeta }) {
+  const { t } = useLanguage();
   const category = meta.id;
   const reduceMotion = useReducedMotionSafe();
 
@@ -95,12 +97,12 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
     const refreshing = Boolean(status?.refreshing);
     if (wasRefreshing.current && !refreshing) {
       if (status?.lastError) {
-        toast.error("No se pudo actualizar el catálogo", {
+        toast.error(t("No se pudo actualizar el catálogo"), {
           description: status.lastError,
         });
       } else if (status?.generatedAt) {
-        toast.success("Catálogo actualizado", {
-          description: `${formatNumber(status.count)} entradas · ${formatDate(status.generatedAt)}`,
+        toast.success(t("Catálogo actualizado"), {
+          description: `${formatNumber(status.count)} ${t("entradas")} · ${formatDate(status.generatedAt)}`,
         });
       }
     }
@@ -119,12 +121,12 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
   const handleRefresh = () => {
     refresh.mutate(undefined, {
       onSuccess: () => {
-        toast.info("Actualización iniciada", {
-          description: "Los datos actuales siguen disponibles mientras termina.",
+        toast.info(t("Actualización iniciada"), {
+          description: t("Los datos actuales siguen disponibles mientras termina."),
         });
       },
       onError: (err) => {
-        toast.error(getApiErrorMessage(err, "No se pudo iniciar la actualización."));
+        toast.error(getApiErrorMessage(err, t("No se pudo iniciar la actualización.")));
       },
     });
   };
@@ -134,7 +136,7 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
   if (isError || !data) {
     return (
       <DataCenterError
-        message={getApiErrorMessage(error, "No se pudo cargar el catálogo.")}
+        message={getApiErrorMessage(error, t("No se pudo cargar el catálogo."))}
         onRetry={() => void refetch()}
       />
     );
@@ -148,19 +150,20 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
     <div className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-black text-ink-900">{meta.title}</h2>
+          <h2 className="text-lg font-black text-ink-900">{t(meta.title)}</h2>
           <p className="text-xs font-semibold text-ink-500">
-            {meta.description}
+            {t(meta.description)}
           </p>
           <p className="mt-1 text-[11px] font-bold text-ink-500">
-            {formatNumber(info.filtered)} de {formatNumber(info.total)} entradas
-            {query.group ? ` · ${groupLabel(meta, query.group)}` : ""}
-            {" · actualizado "}
+            {formatNumber(info.filtered)} {t("de")} {formatNumber(info.total)} {t("entradas")}
+            {query.group ? ` · ${t(groupLabel(meta, query.group))}` : ""}
+            {" · "}
+            {t("actualizado")}{" "}
             {formatDate(status?.generatedAt ?? info.generatedAt)}
           </p>
           {isPolling && (
             <p className="mt-1 text-[11px] font-bold text-amber-700" role="status">
-              Actualizando en segundo plano… los datos actuales siguen disponibles.
+              {t("Actualizando en segundo plano… los datos actuales siguen disponibles.")}
             </p>
           )}
         </div>
@@ -177,22 +180,22 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
             className={cn("h-4 w-4", busy && "motion-safe:animate-spin")}
             aria-hidden="true"
           />
-          {busy ? "Actualizando…" : "Actualizar datos"}
+          {busy ? t("Actualizando…") : t("Actualizar datos")}
         </button>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <SummaryCard label="Entradas" value={formatNumber(info.total)} />
+        <SummaryCard label={t("Entradas")} value={formatNumber(info.total)} />
         <SummaryCard
-          label="Con estos filtros"
+          label={t("Con estos filtros")}
           value={formatNumber(info.filtered)}
         />
-        <SummaryCard label="Recursos" value={String(groups.length)} />
+        <SummaryCard label={t("Recursos")} value={String(groups.length)} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="catalog-search" className="relative min-w-[200px] flex-1">
-          <span className="sr-only">Buscar en {meta.label}</span>
+          <span className="sr-only">{t("Buscar en")} {t(meta.label)}</span>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500"
             aria-hidden="true"
@@ -204,14 +207,14 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
             autoComplete="off"
             value={query.q}
             onChange={(event) => changeQuery({ q: event.target.value })}
-            placeholder={`Buscar en ${meta.label.toLowerCase()}…`}
+            placeholder={`${t("Buscar en")} ${t(meta.label).toLowerCase()}…`}
             className="w-full rounded-control border border-line bg-white/90 py-2.5 pl-9 pr-3 text-sm font-semibold text-ink-900 shadow-soft outline-none transition placeholder:text-ink-500 focus:border-red-400 focus:ring-2 focus:ring-red-200"
           />
         </label>
         {groups.length > 1 && (
           <label htmlFor="catalog-group" className="flex items-center gap-2">
             <span className="text-[11px] font-extrabold uppercase tracking-wide text-ink-500">
-              Recurso
+              {t("Recurso")}
             </span>
             <select
               id="catalog-group"
@@ -222,10 +225,10 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
               }
               className="focus-accent rounded-control border border-line bg-white/90 px-3 py-2.5 text-xs font-bold text-ink-700 shadow-soft outline-none"
             >
-              <option value="">Todos</option>
+              <option value="">{t("Todos")}</option>
               {groups.map((group) => (
                 <option key={group.id} value={group.id}>
-                  {groupLabel(meta, group.id)} ({formatNumber(group.count)})
+                  {t(groupLabel(meta, group.id))} ({formatNumber(group.count)})
                 </option>
               ))}
             </select>
@@ -259,7 +262,7 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
       ) : (
         <>
           <ul
-            aria-label={`Entradas de ${meta.label}`}
+            aria-label={`${t("Entradas de")} ${t(meta.label)}`}
             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
           >
             {items.map((entry) => (
@@ -283,7 +286,7 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
           </ul>
 
           <nav
-            aria-label="Paginación del catálogo"
+            aria-label={t("Paginación del catálogo")}
             className="flex flex-wrap items-center justify-center gap-3"
           >
             <button
@@ -297,10 +300,10 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
               className="focus-accent inline-flex min-h-[40px] items-center gap-1 rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              Anterior
+              {t("Anterior")}
             </button>
             <span className="text-xs font-bold tabular-nums text-ink-500">
-              Página {formatNumber(page, 0)} de {formatNumber(totalPages, 0)}
+              {t("Página")} {formatNumber(page, 0)} {t("de")} {formatNumber(totalPages, 0)}
             </span>
             <button
               type="button"
@@ -310,7 +313,7 @@ function GenericCatalog({ meta }: { meta: CatalogMeta }) {
               disabled={info.offset + info.limit >= info.filtered}
               className="focus-accent inline-flex min-h-[40px] items-center gap-1 rounded-control border border-line bg-white px-3 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-red-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Siguiente
+              {t("Siguiente")}
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </nav>
