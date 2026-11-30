@@ -400,7 +400,6 @@ const MagicRings = ({
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const wakeRef = useRef(null);
-  const releaseRef = useRef(0);
   const [generation, setGeneration] = useState(0);
 
   const light = theme === 'light';
@@ -445,8 +444,6 @@ const MagicRings = ({
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
-    cancelAnimationFrame(releaseRef.current);
-    releaseRef.current = 0;
 
     const gl = canvas.getContext('webgl2', {
       alpha: true,
@@ -929,12 +926,9 @@ const MagicRings = ({
         };
         release();
       }
-      const free = () => {
-        releaseRef.current = 0;
-        if (!canvas.isConnected && !gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
-      };
-      if (canvas.isConnected) releaseRef.current = requestAnimationFrame(free);
-      else free();
+      // No forzamos WEBGL_lose_context.loseContext() al desmontar: los
+      // recursos ya se liberan arriba y Firefox registra ese cierre como
+      // "WebGL context was lost". MDN lo considera innecesario al salir.
     };
   }, [generation]);
 
