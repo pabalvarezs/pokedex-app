@@ -1,13 +1,13 @@
 import type { CSSProperties } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import PokemonDetail from "../src/pages/PokemonDetail";
 import { getPokemon, type Pokemon } from "../src/services/api";
 import { LanguageProvider } from "../src/i18n";
 import { setRuntimeLanguage } from "../src/i18n/runtime";
-import { getTypeBadge } from "../src/utils/pokemon";
+import { getBadgeBgColor, getTypeBadge } from "../src/utils/pokemon";
 
 vi.mock("../src/services/api", () => ({
   getPokemon: vi.fn(),
@@ -72,10 +72,22 @@ vi.mock("../src/components/MagicRings", () => ({
   },
 }));
 
-/** Configuración fija que PokemonDetail pasa al hero (independiente del tipo). */
+/**
+ * El retardo del lightbox depende de `useReducedMotionSafe`; lo controlamos por
+ * prueba para poder comparar el caso normal con el de movimiento reducido.
+ */
+const { reducedMotionState } = vi.hoisted(() => ({
+  reducedMotionState: { value: false },
+}));
+
+vi.mock("../src/hooks/useReducedMotionSafe", () => ({
+  useReducedMotionSafe: () => reducedMotionState.value,
+}));
+
+/** Configuración del hero: el color sigue al tipo principal del fixture (fuego). */
 const MAGIC_RINGS_DEL_HERO: MagicRingsProps = {
-  color: "#A855F7",
-  colorTwo: "#6366F1",
+  color: getTypeBadge("fire").accent,
+  colorTwo: getBadgeBgColor("fire"),
   motion: "breathe",
   ringCount: 5,
   speed: 1,
@@ -93,7 +105,7 @@ const MAGIC_RINGS_DEL_HERO: MagicRingsProps = {
   dispersion: 0,
   grain: 0,
   opacity: 1,
-  followMouse: false,
+  followMouse: true,
   mouseInfluence: 0.1,
   hoverIntensity: 1,
   parallax: 0.05,
@@ -197,11 +209,14 @@ describe("PokemonDetail: conmutador de animación", () => {
   beforeEach(() => {
     localStorage.clear();
     magicRingsProps.length = 0;
+    reducedMotionState.value = false;
     vi.mocked(getPokemon).mockResolvedValue(CHARIZARD);
   });
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
+    reducedMotionState.value = false;
     localStorage.clear();
     setRuntimeLanguage("es");
     document.documentElement.lang = "es";
@@ -274,7 +289,7 @@ describe("PokemonDetail: conmutador de animación", () => {
 
     await screen.findByAltText("charizard");
 
-    const frame = document.querySelector(".artwork-grid-frame") as HTMLElement;
+    const frame = document.querySelector(".artwork-frame") as HTMLElement;
     expect(frame).toBeTruthy();
     expect(frame.tagName).toBe("BUTTON");
     expect(frame.className).toContain("max-w-[432px]");
@@ -314,13 +329,16 @@ describe("PokemonDetail: conmutador de animación", () => {
     expect(document.querySelector(".artwork-orbit")).toBeNull();
   });
 
-  it("los ajustes de MagicRings son fijos y no dependen del tipo del Pokémon", async () => {
+  it("los ajustes de MagicRings siguen el tipo principal del Pokémon", async () => {
     renderDetail();
 
     await screen.findByAltText("charizard");
 
-    expect(lastMagicRingsProps()).toEqual(expect.objectContaining(MAGIC_RINGS_DEL_HERO));
-    const fireFrame = document.querySelector(".artwork-grid-frame") as HTMLElement;
+    const fireProps = lastMagicRingsProps();
+    expect(fireProps).toEqual(expect.objectContaining(MAGIC_RINGS_DEL_HERO));
+    expect(fireProps.color).toBe(getTypeBadge("fire").accent);
+    expect(fireProps.colorTwo).toBe(getBadgeBgColor("fire"));
+    const fireFrame = document.querySelector(".artwork-frame") as HTMLElement;
     const fireAccent = fireFrame.style.getPropertyValue("--type-accent");
     expect(fireAccent).toBe(getTypeBadge("fire").accent);
 
@@ -331,12 +349,50 @@ describe("PokemonDetail: conmutador de animación", () => {
 
     await screen.findByAltText("charizard");
 
-    expect(lastMagicRingsProps()).toEqual(expect.objectContaining(MAGIC_RINGS_DEL_HERO));
-    const steelFrame = document.querySelector(".artwork-grid-frame") as HTMLElement;
+    const steelProps = lastMagicRingsProps();
+    // Solo cambian la paleta; motion, ringCount, theme, etc. se mantienen.
+    expect(steelProps).toEqual({
+      ...fireProps,
+      color: getTypeBadge("steel").accent,
+      colorTwo: getBadgeBgColor("steel"),
+    });
+    expect(steelProps.color).not.toBe(fireProps.color);
+    expect(steelProps.colorTwo).not.toBe(fireProps.colorTwo);
+    const steelFrame = document.querySelector(".artwork-frame") as HTMLElement;
     expect(steelFrame.style.getPropertyValue("--type-accent")).toBe(
       getTypeBadge("steel").accent
     );
     expect(steelFrame.style.getPropertyValue("--type-accent")).not.toBe(fireAccent);
+  });
+
+  it("retrasla 450 ms el lightbox sin movimiento reducido y lo abre al instante con él", async () => {
+    renderDetail();
+
+    await screen.findByAltText("charizard");
+    vi.useFakeTimers();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ampliar la ilustración de charizard" })
+    );
+
+    // El clic no abre el modal de forma síncrona: primero se ve el clickBurst.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => vi.advanceTimersByTime(449));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByRole("dialog")).toBeTruthy();
+
+    vi.useRealTimers();
+    cleanup();
+
+    reducedMotionState.value = true;
+    renderDetail();
+
+    await screen.findByAltText("charizard");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ampliar la ilustración de charizard" })
+    );
+    expect(screen.queryByRole("dialog")).toBeTruthy();
   });
 });
 

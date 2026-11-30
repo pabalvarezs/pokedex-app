@@ -137,19 +137,21 @@
 }
 
 @layer components {
-  /* Marco de la ilustración principal: fondo gris azulado muy claro */
+  /* Marco circular del hero: fondo claro que se disuelve antes del borde, sin
+     ningún trazo propio. Los anillos de MagicRings (theme="light", tinta sobre
+     lienzo transparente) aportan todo el encuadre y comparten centro con el
+     Pokémon, gracias al contenedor cuadrado. */
   .artwork-frame {
-    background:
-      radial-gradient(circle at 50% 36%, #ffffff 0%, #f8fafc 48%, #eef2f7 100%);
+    background: radial-gradient(
+      circle closest-side at 50% 50%,
+      #ffffff 0%,
+      rgba(255, 255, 255, 0.92) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
   }
 
-  /* Marco de la ilustración: el borde toma el color del tipo. */
-  .artwork-grid-frame {
-    border-color: var(--type-accent, #e2e8f0);
-  }
-
-  /* El efecto MagicRings (React Bits) se monta dentro del marco del hero;
-     aquí solo se mantiene el borde del tipo. */
+  /* El lienzo de MagicRings se monta con absolute inset-0 dentro de este marco;
+     es decorativo y no intercepta el clic del botón. */
 
   /* Cuadrícula del catálogo: 2 columnas en móvil y autoajuste desde tablet */
   .pokemon-grid {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { m } from "framer-motion";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -27,7 +27,7 @@ import {
   DexNextIcon,
   DexPreviousIcon,
 } from "../components/layout/DexNavigationIcons";
-import { getTypeBadge, STAT_NAMES, GENERATIONS } from "../utils/pokemon";
+import { getBadgeBgColor, getTypeBadge, STAT_NAMES, GENERATIONS } from "../utils/pokemon";
 import TypeBadge from "../components/TypeBadge";
 import AbilityChip from "../components/AbilityChip";
 import MovesPanel from "../components/MovesPanel";
@@ -47,6 +47,7 @@ export default function PokemonDetail() {
   // Estado del Modal de Sprites
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSprite, setSelectedSprite] = useState<SpriteItem | null>(null);
+  const modalTimerRef = useRef<number | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["pokemon", "detail", pokemonId ?? name],
@@ -86,6 +87,16 @@ export default function PokemonDetail() {
   useEffect(() => {
     if (reduceMotion) setAnimateArtwork(false);
   }, [reduceMotion]);
+
+  // Si la ficha se desmonta mientras corre el retardo, cancelamos la apertura.
+  useEffect(
+    () => () => {
+      if (modalTimerRef.current !== null) {
+        window.clearTimeout(modalTimerRef.current);
+      }
+    },
+    []
+  );
 
   // El marco mantiene su skeleton hasta que el hero confirma que el frame ya
   // está decodificado. Cualquier cambio de candidato reinicia la señal antes
@@ -208,7 +219,22 @@ export default function PokemonDetail() {
       null;
 
     setSelectedSprite(sprite || fallback);
-    setModalOpen(true);
+
+    // Un nuevo intento cancela cualquier apertura diferida anterior.
+    if (modalTimerRef.current !== null) {
+      window.clearTimeout(modalTimerRef.current);
+      modalTimerRef.current = null;
+    }
+
+    if (reduceMotion) {
+      setModalOpen(true);
+    } else {
+      // Dejamos ver el clickBurst de MagicRings antes de tapar el hero.
+      modalTimerRef.current = window.setTimeout(() => {
+        setModalOpen(true);
+        modalTimerRef.current = null;
+      }, 450);
+    }
   };
 
   const totalStats = (data.stats ?? []).reduce((acc, s) => acc + s.base_stat, 0);
@@ -333,23 +359,19 @@ export default function PokemonDetail() {
               disabled={allSprites.length === 0}
               title={t("Haz clic para ver en pantalla completa")}
               aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
-              className={`artwork-frame artwork-grid-frame group relative mx-auto flex aspect-square w-full max-w-[432px] items-center justify-center overflow-hidden rounded-card border border-slate-200/80 p-3 shadow-ambient transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-4 ${
-                allSprites.length > 0
-                  ? "cursor-pointer hover:border-slate-300"
-                  : "cursor-default"
+              className={`artwork-frame relative mx-auto flex aspect-square w-full max-w-[432px] items-center justify-center overflow-hidden rounded-full p-3 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-4 ${
+                allSprites.length > 0 ? "cursor-pointer" : "cursor-default"
               }`}
-              style={
-                {
-                  "--type-accent": heroAccent,
-                  borderColor: heroAccent,
-                } as CSSProperties
-              }
+              style={{ "--type-accent": heroAccent } as CSSProperties}
             >
+              {/* preset="halo" de React Bits aplicado a mano: breathe, 5 anillos,
+                  línea fina, glow suave y taper 1.25. Paleta PokeChile sobre fondo claro.
+                  Los anillos siguen la identidad del tipo principal, como el borde. */}
               <MagicRings
                 className="absolute inset-0 pointer-events-none"
                 style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-                color="#A855F7"
-                colorTwo="#6366F1"
+                color={getTypeBadge(data.types?.[0] ?? "").accent}
+                colorTwo={getBadgeBgColor(data.types?.[0] ?? "")}
                 motion="breathe"
                 ringCount={5}
                 speed={1}
@@ -367,7 +389,7 @@ export default function PokemonDetail() {
                 dispersion={0}
                 grain={0}
                 opacity={1}
-                followMouse={false}
+                followMouse={true}
                 mouseInfluence={0.1}
                 hoverIntensity={1}
                 parallax={0.05}
@@ -395,11 +417,6 @@ export default function PokemonDetail() {
                 onLoaded={() => setHeroArtworkReady(true)}
                 onLoadingChange={(loading) => setHeroArtworkReady(!loading)}
               />
-              {allSprites.length > 0 && (
-                <span className="pointer-events-none absolute bottom-3 right-3 rounded-lg bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100 motion-reduce:transition-none">
-                  🔍 {t("Ver en grande")}
-                </span>
-              )}
             </button>
 
             {/* Controles: Shiny y Grito */}
