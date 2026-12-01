@@ -4,7 +4,7 @@ PokeChile es una Pokédex full-stack con estética chilena: busca Pokémon de fo
 
 ## Stack
 
-- **Frontend:** React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, React Router, Axios, Framer Motion (LazyMotion), Sonner, Recharts
+- **Frontend:** React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, React Router, Axios, Framer Motion (LazyMotion), Sonner, Recharts, Storybook (catálogo de componentes)
 - **UI y formularios:** clsx + tailwind-merge, react-hook-form + zod (@hookform/resolvers), lucide-react
 - **Backend:** Node.js, Express, TypeScript, Prisma, Axios (proxy/caché de PokéAPI)
 - **Base de datos:** PostgreSQL 16
@@ -488,6 +488,21 @@ El backend levanta su propio servidor en el puerto 5000 para los tests de integr
 - **`frontend/vitest.config.ts`:** entorno `jsdom`, `setupFiles: ["./tests/setup.ts"]` (`configure({ asyncUtilTimeout: 3000 })`), `maxWorkers: 2`, `minWorkers: 1` y alias `@` → `src`.
 - **`backend/vitest.config.ts`:** `globalSetup` (`tests/global-setup.ts`), `hookTimeout: 30000` y `fileParallelism: false`. El servidor de integración usa `TEST_PORT` (5000 por defecto) y se reutiliza si ya está levantado.
 
+## Storybook
+
+Storybook 9.1.16 sirve para revisar los componentes de forma aislada, sin levantar el backend.
+
+```bash
+cd frontend
+npm run storybook          # servidor en http://localhost:6006
+npm run build-storybook    # sitio estático en frontend/storybook-static/
+```
+
+- Las stories (CSF3) están junto a cada componente en `frontend/src/components/*.stories.tsx`; Vitest no las recoge porque solo incluye `tests/**/*.test.{ts,tsx}`.
+- **`frontend/.storybook/main.ts`:** framework `@storybook/react-vite`, sirve `public/` como estático y replica el alias `@` de Vite. Los addons son `docs` y `a11y`; no se habilita `test` porque exige Vitest 3+ y el repo usa 1.6.1.
+- **`frontend/.storybook/preview.tsx`:** importa `index.css` y aplica los mismos providers que `main.tsx` — `QueryClientProvider` sin reintentos, `MemoryRouter`, `LanguageProvider`, `MotionProvider` y `AuthProvider`. Las stories pueden sembrar sesión y favoritos con `parameters.authUser` y `parameters.favoriteIds`, sin llamadas a la API.
+- El preview incluye fondos y viewports de 320, 375, 768 y 1440 px. MagicRings se muestra como póster CSS para no exigir WebGL2 en el iframe; el componente real sigue usándose en la ficha.
+
 ## Estructura
 
 ```
@@ -510,10 +525,12 @@ backend/
   tests/
 frontend/
   components.json          # shadcn como cliente de registro (@react-bits)
+  .storybook/              # main.ts (framework, addons, alias @) y preview.tsx (providers, fondos y viewports)
   vitest.config.ts         # jsdom, setupFiles, workers y alias @
   src/pages/               # Home, detalle, favoritos, login, tipo y admin
   src/components/admin/    # CRUD de entrenadores y regalones
   src/components/          # buscador, card, MovesPanel, MoveDetails, MoveChip, Popover, SpriteLightbox, NoImagePlaceholder, MagicRings.jsx/.css, cadena evolutiva, megas, dinamax, variantes y filtros
+  src/components/*.stories.tsx # stories CSF3 junto a los componentes que documentan
   src/components/forms/    # primitivas compartidas de Megaevoluciones y Gigamax
   src/components/layout/   # header, footer, navegación de la ficha y LanguageSwitcher
   src/context/             # AuthContext, MotionProvider y LayoutMotionProvider
