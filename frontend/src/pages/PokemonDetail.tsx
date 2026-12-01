@@ -14,6 +14,8 @@ import DynamaxForms from "../components/DynamaxForms";
 import SpriteLightbox from "../components/SpriteLightbox";
 import type { SpriteItem } from "../components/SpriteLightbox";
 import PokemonArtwork from "../components/PokemonArtwork";
+import PokemonModel3D from "../components/PokemonModel3D";
+import { hasModel3D } from "../data/models";
 import MagicRings from "../components/MagicRings";
 import { useReducedMotionSafe } from "../hooks/useReducedMotionSafe";
 import {
@@ -43,6 +45,8 @@ export default function PokemonDetail() {
 
   // La animación es bajo demanda: el hero y el lightbox comparten este estado.
   const [animateArtwork, setAnimateArtwork] = useState(false);
+  // Vista del marco del hero. Solo los IDs del piloto ofrecen el modelo 3D.
+  const [viewMode, setViewMode] = useState<"art" | "3d">("art");
 
   // Estado del Modal de Sprites
   const [modalOpen, setModalOpen] = useState(false);
@@ -87,6 +91,12 @@ export default function PokemonDetail() {
   useEffect(() => {
     if (reduceMotion) setAnimateArtwork(false);
   }, [reduceMotion]);
+
+  // Al cambiar de Pokémon el marco vuelve al arte: el visor 3D es pilotado
+  // y no debe arrastrarse de una ficha a otra.
+  useEffect(() => {
+    setViewMode("art");
+  }, [pokemonId, name]);
 
   // Si la ficha se desmonta mientras corre el retardo, cancelamos la apertura.
   useEffect(
@@ -144,6 +154,11 @@ export default function PokemonDetail() {
     );
 
   const formattedId = String(data.id).padStart(3, "0");
+  const has3DModel = hasModel3D(data.id);
+  // El visor usa el mismo arte 2D como póster mientras carga el GLB.
+  const heroPoster = heroPokemon
+    ? resolveArtwork(heroPokemon, { mode: "hero", shiny: showShiny })
+    : null;
   const primaryType = getTypeBadge(data.types?.[0] ?? "");
   const heroAccent = primaryType.accent;
   const genInfo = data.generation ? GENERATIONS.find((g) => g.id === data.generation) : null;
@@ -245,6 +260,11 @@ export default function PokemonDetail() {
     resolveArtwork({ ...data, sprites: data.sprites ?? {} }) ?? undefined;
   const canCompareMega =
     data.megaForms?.some((form) => form.baseName === data.name) ?? false;
+
+  // El marco conserva tamaño y círculo en las dos vistas; solo cambia el hijo.
+  const heroFrameBaseClass =
+    "artwork-frame relative mx-auto flex aspect-square w-full max-w-[432px] items-center justify-center overflow-hidden rounded-full p-3 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-4";
+  const heroFrameStyle = { "--type-accent": heroAccent } as CSSProperties;
 
   return (
     <div className="mx-auto w-full max-w-ficha pb-12">
@@ -353,73 +373,87 @@ export default function PokemonDetail() {
         <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 md:grid-cols-12 lg:gap-10 lg:p-10">
           {/* Columna izquierda: imagen con MagicRings */}
           <div className="flex flex-col md:col-span-6">
-            <button
-              type="button"
-              onClick={() => openSpriteModal()}
-              disabled={allSprites.length === 0}
-              title={t("Haz clic para ver en pantalla completa")}
-              aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
-              className={`artwork-frame relative mx-auto flex aspect-square w-full max-w-[432px] items-center justify-center overflow-hidden rounded-full p-3 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200 sm:p-4 ${
-                allSprites.length > 0 ? "cursor-pointer" : "cursor-default"
-              }`}
-              style={{ "--type-accent": heroAccent } as CSSProperties}
-            >
-              {/* preset="halo" de React Bits aplicado a mano: breathe, 5 anillos,
-                  línea fina, glow suave y taper 1.25. Paleta PokeChile sobre fondo claro.
-                  Los anillos siguen la identidad del tipo principal, como el borde. */}
-              <MagicRings
-                className="absolute inset-0 pointer-events-none"
-                style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-                color={getTypeBadge(data.types?.[0] ?? "").accent}
-                colorTwo={getBadgeBgColor(data.types?.[0] ?? "")}
-                motion="breathe"
-                ringCount={5}
-                speed={1}
-                lineThickness={1.5}
-                glow={0.6}
-                hoverScale={1.2}
-                clickBurst
-                baseRadius={0.35}
-                radiusStep={0.1}
-                expansion={0.1}
-                taper={1.25}
-                rotation={0}
-                spin={0}
-                tilt={0}
-                dispersion={0}
-                grain={0}
-                opacity={1}
-                followMouse={true}
-                mouseInfluence={0.1}
-                hoverIntensity={1}
-                parallax={0.05}
-                intro={false}
-                theme="light"
-              />
-              {!heroArtworkReady && (
-                <span
-                  aria-hidden="true"
-                  className="skeleton pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+            {viewMode === "3d" ? (
+              <div className={`${heroFrameBaseClass} cursor-default`} style={heroFrameStyle}>
+                <PokemonModel3D
+                  id={data.id}
+                  name={data.name}
+                  shiny={showShiny}
+                  poster={heroPoster ?? undefined}
+                  reduceMotion={reduceMotion}
+                  className="h-full w-full rounded-full"
+                  onUnavailable={() => setViewMode("art")}
                 />
-              )}
-              <PokemonArtwork
-                id={data.id}
-                name={data.name}
-                slug={data.name}
-                pokemon={heroPokemon ?? undefined}
-                speciesId={data.speciesId}
-                mode="hero"
-                animate={animateArtwork}
-                shiny={showShiny}
-                fit={artworkFit(data.id, showShiny)}
-                priority
-                className="relative z-10 max-h-full max-w-full object-contain drop-shadow-lg"
-                onLoaded={() => setHeroArtworkReady(true)}
-                onLoadingChange={(loading) => setHeroArtworkReady(!loading)}
-              />
-            </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openSpriteModal()}
+                disabled={allSprites.length === 0}
+                title={t("Haz clic para ver en pantalla completa")}
+                aria-label={`${t("Ampliar la ilustración de")} ${data.name}`}
+                className={`${heroFrameBaseClass} ${
+                  allSprites.length > 0 ? "cursor-pointer" : "cursor-default"
+                }`}
+                style={heroFrameStyle}
+              >
+                {/* preset="halo" de React Bits aplicado a mano: breathe, 5 anillos,
+                    línea fina, glow suave y taper 1.25. Paleta PokeChile sobre fondo claro.
+                    Los anillos siguen la identidad del tipo principal, como el borde. */}
+                <MagicRings
+                  className="absolute inset-0 pointer-events-none"
+                  style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+                  color={getTypeBadge(data.types?.[0] ?? "").accent}
+                  colorTwo={getBadgeBgColor(data.types?.[0] ?? "")}
+                  motion="breathe"
+                  ringCount={5}
+                  speed={1}
+                  lineThickness={1.5}
+                  glow={0.6}
+                  hoverScale={1.2}
+                  clickBurst
+                  baseRadius={0.35}
+                  radiusStep={0.1}
+                  expansion={0.1}
+                  taper={1.25}
+                  rotation={0}
+                  spin={0}
+                  tilt={0}
+                  dispersion={0}
+                  grain={0}
+                  opacity={1}
+                  followMouse={true}
+                  mouseInfluence={0.1}
+                  hoverIntensity={1}
+                  parallax={0.05}
+                  intro={false}
+                  theme="light"
+                />
+                {!heroArtworkReady && (
+                  <span
+                    aria-hidden="true"
+                    className="skeleton pointer-events-none absolute inset-0 z-20 rounded-[inherit]"
+                  />
+                )}
+                <PokemonArtwork
+                  id={data.id}
+                  name={data.name}
+                  slug={data.name}
+                  pokemon={heroPokemon ?? undefined}
+                  speciesId={data.speciesId}
+                  mode="hero"
+                  animate={animateArtwork}
+                  shiny={showShiny}
+                  fit={artworkFit(data.id, showShiny)}
+                  priority
+                  className="relative z-10 max-h-full max-w-full object-contain drop-shadow-lg"
+                  onLoaded={() => setHeroArtworkReady(true)}
+                  onLoadingChange={(loading) => setHeroArtworkReady(!loading)}
+                />
+              </button>
+            )}
 
-            {/* Controles: Shiny y Grito */}
+            {/* Controles: vista 3D, shiny, animación y grito */}
             <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row">
               <button
                 type="button"
@@ -434,7 +468,24 @@ export default function PokemonDetail() {
                 <span>{showShiny ? t("Versión normal") : t("Ver variocolor (shiny)")}</span>
               </button>
 
-              {canAnimate && (
+              {has3DModel && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode((current) => (current === "art" ? "3d" : "art"))}
+                  aria-pressed={viewMode === "3d"}
+                  title={t("Modelo 3D")}
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-control border px-3 py-2.5 text-xs font-bold transition ${
+                    viewMode === "3d"
+                      ? "border-red-300 bg-red-100 text-red-900 shadow-sm"
+                      : "border-line bg-slate-100 text-ink-700 hover:bg-slate-200"
+                  }`}
+                >
+                  <span aria-hidden="true">🧊</span>
+                  <span>{viewMode === "3d" ? t("Volver al arte") : t("Ver modelo 3D")}</span>
+                </button>
+              )}
+
+              {canAnimate && viewMode === "art" && (
                 <button
                   type="button"
                   onClick={() => setAnimateArtwork((current) => !current)}

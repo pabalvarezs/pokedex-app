@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-01T22:47:01.323Z",
+  "attribution": "Modelos: The Models Resource (Pokémon Scarlet / Violet), copyright Nintendo / Game Freak. Uso no comercial con atribución.",
+  "entries": {
+    "6": {
+      "id": 6,
+      "slug": "charizard",
+      "file": "models/6.glb",
+      "shinyFile": null,
+      "bytes": 124488,
+      "assetUrl": null
+    },
+    "25": {
+      "id": 25,
+      "slug": "pikachu",
+      "file": "models/25.glb",
+      "shinyFile": "models/25-shiny.glb",
+      "bytes": 217772,
+      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/341477/"
+    },
+    "133": {
+      "id": 133,
+      "slug": "eevee",
+      "file": "models/133.glb",
+      "shinyFile": null,
+      "bytes": 89336,
+      "assetUrl": null
+    },
+    "197": {
+      "id": 197,
+      "slug": "umbreon",
+      "file": "models/197.glb",
+      "shinyFile": null,
+      "bytes": 134896,
+      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/341565/"
+    },
+    "1007": {
+      "id": 1007,
+      "slug": "koraidon",
+      "file": "models/1007.glb",
+      "shinyFile": null,
+      "bytes": 228016,
+      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/342306/"
+    },
+    "1008": {
+      "id": 1008,
+      "slug": "miraidon",
+      "file": "models/1008.glb",
+      "shinyFile": null,
+      "bytes": 186536,
+      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/348753/"
+    }
+  }
+}

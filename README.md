@@ -4,7 +4,7 @@ PokeChile es una Pokédex full-stack con estética chilena: busca Pokémon de fo
 
 ## Stack
 
-- **Frontend:** React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, React Router, Axios, Framer Motion (LazyMotion), Sonner, Recharts, Storybook (catálogo de componentes)
+- **Frontend:** React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, React Router, Axios, Framer Motion (LazyMotion), Sonner, Recharts, Storybook (catálogo de componentes), `@google/model-viewer` (visor 3D diferido)
 - **UI y formularios:** clsx + tailwind-merge, react-hook-form + zod (@hookform/resolvers), lucide-react
 - **Backend:** Node.js, Express, TypeScript, Prisma, Axios (proxy/caché de PokéAPI)
 - **Base de datos:** PostgreSQL 16
@@ -172,6 +172,51 @@ Las URLs y su procedencia están en `backend/data/artworkOverrides.json`. Para a
 ### Fuentes y licencias
 
 Los sprites viven en el repo de [PokeAPI](https://github.com/PokeAPI/sprites) (CC0) y las animaciones son obra de [Smogon/Showdown](https://play.pokemonshowdown.com). WikiDex tiene imágenes bajo *fair use* con URLs que incluyen hash y timestamp de revisión (cambian al actualizarse) y su hosting depende de una sola persona; Pokéos usa una API propia, sufijos `(DLC1)/(DLC2)` y normalización Unicode no determinista. Ninguna de las dos es fiable como fallback automático, por lo que no se consultan en runtime. Crédito: sprites © Nintendo/Game Freak/Creatures vía PokeAPI; animaciones por Smogon.
+
+## Modelos 3D (piloto)
+
+La ficha puede mostrar un modelo 3D interactivo en el mismo marco circular del hero, junto al arte 2D. Es un **piloto**: solo están disponibles los IDs **6 (Charizard), 25 (Pikachu), 133 (Eevee), 197 (Umbreon), 1007 (Koraidon) y 1008 (Miraidon)**. El resto de la Pokédex sigue igual que antes.
+
+### Cobertura y tamaños
+
+| ID | Pokémon | Archivo | Tamaño |
+|---|---|---|---|
+| 6 | Charizard | `6.glb` | 124 KB |
+| 25 | Pikachu | `25.glb` | 218 KB |
+| 25 | Pikachu shiny | `25-shiny.glb` | 238 KB |
+| 133 | Eevee | `133.glb` | 89 KB |
+| 197 | Umbreon | `197.glb` | 135 KB |
+| 1007 | Koraidon | `1007.glb` | 228 KB |
+| 1008 | Miraidon | `1008.glb` | 187 KB |
+
+Los GLB usan **meshopt** (`EXT_meshopt_compression`) y texturas **WebP** (`EXT_texture_webp`), con un rango de 89–238 KB y **sin animaciones**. Se sirven desde `frontend/public/models/`; `nginx.conf` sirve `/models/` con `try_files $uri =404` y caché de un año para `.glb`, de modo que un archivo ausente devuelve 404 y dispare el fallback.
+
+### Pipeline de generación
+
+Las fuentes curadas están en `backend/data/modelSources.json` y las notas de preparación en `backend/models/source/README.md`. El script `backend/scripts/convert-models.mjs` (con `backend/scripts/extract_zip.py` para descomprimir el ZIP de origen) genera los GLB optimizados, el manifiesto `frontend/src/data/modelsManifest.json` —claveado por ID con `id`, `slug`, `file`, `shinyFile`, `bytes` y `assetUrl`— y los archivos de `frontend/public/models/`. Para regenerarlo:
+
+```bash
+cd backend
+npm run convert-models
+```
+
+No hay consultas a fuentes externas en tiempo de ejecución: el frontend solo lee el manifiesto y los archivos locales.
+
+### Uso en la ficha
+
+Junto a los controles de shiny y grito aparece «Ver modelo 3D» / «Volver al arte» **solo si el ID está en el manifiesto**; el estado se reinicia al navegar a otro Pokémon. En modo 3D:
+
+- El marco conserva el mismo círculo y tamaño (hasta 432 px y `--type-accent` del tipo principal), pero es un `<div>`: **no se abre el lightbox** al pulsarlo.
+- **No se monta `MagicRings`**: evitar dos contextos WebGL2 simultáneos produjo `context lost` en Firefox. El botón de animación tampoco aplica al GLB y se oculta; el de shiny sí se propaga al visor.
+- `PokemonModel3D` importa `@google/model-viewer` de forma **diferida** en un `useEffect`: el JS del visor (~1,07 MB; 300 KB gzip) queda en un chunk aparte y no entra en el bundle inicial. Activa `camera-controls`, `touch-action="pan-y"`, `shadow-intensity`, `environment-image="neutral"` y `loading="lazy"`, con órbita limitada, texto alternativo localizable y **sin AR**. El arte 2D de la ficha sirve de póster mientras carga; no se usa `reveal="interaction"` porque el usuario ya pidió la vista 3D al pulsar el botón. Con `prefers-reduced-motion` se omite `auto-rotate`.
+
+Mientras carga se muestra el skeleton «Cargando modelo 3D…»; si falla el GLB o la librería se muestra «No se pudo cargar el modelo 3D» sobre el arte 2D. Si el ID no está en el manifiesto, el componente muestra directamente el arte 2D y avisa a la ficha para volver al modo arte: nunca queda un visor roto.
+
+### Atribución y límites
+
+Los modelos proceden de [The Models Resource](https://models.spriters-resource.com/) (Pokémon Escarlata/Púrpura), copyright Nintendo / Game Freak, con **uso no comercial y atribución**; el crédito y los enlaces por asset están en el manifiesto. El proyecto se rige por la licencia [PolyForm Noncommercial 1.0.0](LICENSE).
+
+Límite conocido del piloto: **no hay animaciones** en los GLB y solo **Pikachu (#25)** tiene un archivo shiny separado; en los demás IDs el botón shiny sigue cambiando el arte 2D, pero el visor usa el GLB normal.
 
 ## Navegación en la ficha
 
@@ -520,7 +565,9 @@ backend/
   src/data/localizedNames.json # nombres y efectos es/en generados desde PokéAPI
   data/nameOverrides.json  # nombres curados (formas de Koraidon y Miraidon)
   data/artworkOverrides.json # fuente curada de assets locales y animados
-  scripts/                 # generate-localized-names.mjs, download-artwork-overrides.mjs y measure-artwork-bounds.mjs
+  data/modelSources.json   # fuentes curadas de los GLB del piloto (id, slug, URL)
+  models/source/README.md  # notas de preparación de los ZIP de origen
+  scripts/                 # generate-localized-names.mjs, download-artwork-overrides.mjs, measure-artwork-bounds.mjs, extract_zip.py y convert-models.mjs (npm run convert-models)
   src/middleware/          # auth por token/rol y manejo de errores
   tests/
 frontend/
@@ -529,7 +576,7 @@ frontend/
   vitest.config.ts         # jsdom, setupFiles, workers y alias @
   src/pages/               # Home, detalle, favoritos, login, tipo y admin
   src/components/admin/    # CRUD de entrenadores y regalones
-  src/components/          # buscador, card, MovesPanel, MoveDetails, MoveChip, Popover, SpriteLightbox, NoImagePlaceholder, MagicRings.jsx/.css, cadena evolutiva, megas, dinamax, variantes y filtros
+  src/components/          # buscador, card, MovesPanel, MoveDetails, MoveChip, Popover, SpriteLightbox, PokemonModel3D (visor GLB diferido), NoImagePlaceholder, MagicRings.jsx/.css, cadena evolutiva, megas, dinamax, variantes y filtros
   src/components/*.stories.tsx # stories CSF3 junto a los componentes que documentan
   src/components/forms/    # primitivas compartidas de Megaevoluciones y Gigamax
   src/components/layout/   # header, footer, navegación de la ficha y LanguageSwitcher
@@ -541,10 +588,13 @@ frontend/
   src/i18n/                # index.tsx, runtime.ts, dictionaries.ts, dictionaryCache.ts, messages/en.* y localizedNames.json
   src/data/artworkOverrides.json # manifiesto generado de assets locales
   src/data/artworkBounds.json    # escala y centrado medidos por ID para el hero
+  src/data/modelsManifest.json  # manifiesto generado de los GLB del piloto (6 IDs)
+  src/data/models.ts           # tipado del manifiesto y hasModel3D(id)
+  src/types/model-viewer.d.ts  # tipado JSX del custom element <model-viewer>
   src/utils/dynamax.ts     # multiplicador de PS, niveles y restricciones de Dinamax
   src/utils/maxMoves.ts    # Max Moves genéricos y nota de potencia
   src/services/api.ts      # cliente Axios tipado
-  public/                  # favicon original (SVG, ICO y PNG) y pokemon/ (assets locales servidos por nginx)
+  public/                  # favicon original (SVG, ICO y PNG), pokemon/ (assets locales) y models/ (GLB del piloto servidos por nginx)
   tests/
 VARIANTES-FORMAS.md        # nota de investigación sobre formas y variantes
 ```
