@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useLanguage } from "../i18n";
-import { getModelEntry } from "../data/models";
+import { configureMeshoptDecoder, getModelEntry, modelUrl } from "../data/models";
 import PokemonArtwork from "./PokemonArtwork";
 
 export interface PokemonModel3DProps {
@@ -31,10 +31,21 @@ type LoadStatus = "loading" | "ready" | "error";
 let viewerImport: Promise<unknown> | null = null;
 function importModelViewer(): Promise<unknown> {
   if (!viewerImport) {
-    viewerImport = import("@google/model-viewer").catch((error: unknown) => {
-      viewerImport = null;
-      throw error;
-    });
+    viewerImport = import("@google/model-viewer")
+      .then((module) => {
+        // Los GLB usan EXT_meshopt_compression y model-viewer no trae el
+        // decodificador activado. La configuración debe fijarse antes de que
+        // exista el primer <model-viewer>, por eso va aquí y no en el render.
+        const element = customElements.get("model-viewer") as
+          | (CustomElementConstructor & { meshoptDecoderLocation?: string })
+          | undefined;
+        configureMeshoptDecoder(element);
+        return module;
+      })
+      .catch((error: unknown) => {
+        viewerImport = null;
+        throw error;
+      });
   }
   return viewerImport;
 }
@@ -53,7 +64,9 @@ export default function PokemonModel3D({
 }: PokemonModel3DProps) {
   const { t } = useLanguage();
   const entry = getModelEntry(id);
-  const src = entry ? (shiny && entry.shinyFile ? entry.shinyFile : entry.file) : undefined;
+  const src = entry
+    ? modelUrl(shiny && entry.shinyFile ? entry.shinyFile : entry.file)
+    : undefined;
   const sourceKey = `${id}|${src ?? ""}`;
 
   const [libraryReady, setLibraryReady] = useState(false);

@@ -19,7 +19,7 @@ describe("PokemonModel3D: selección del archivo", () => {
     const { rerender } = render(<PokemonModel3D id={25} name="Pikachu" />);
 
     const viewer = await findViewer();
-    expect(viewer.getAttribute("src")).toBe("models/25.glb");
+    expect(viewer.getAttribute("src")).toBe("/models/25.glb");
     expect(viewer.getAttribute("alt")).toBe("Modelo 3D: Pikachu");
     // El custom element se registra en tiempo de ejecución: sin AR.
     expect(viewer.hasAttribute("ar")).toBe(false);
@@ -28,7 +28,7 @@ describe("PokemonModel3D: selección del archivo", () => {
     rerender(<PokemonModel3D id={25} name="Pikachu" shiny />);
 
     expect(document.querySelector("model-viewer")?.getAttribute("src")).toBe(
-      "models/25-shiny.glb"
+      "/models/25-shiny.glb"
     );
   });
 
@@ -36,7 +36,7 @@ describe("PokemonModel3D: selección del archivo", () => {
     render(<PokemonModel3D id={6} name="Charizard" shiny />);
 
     const viewer = await findViewer();
-    expect(viewer.getAttribute("src")).toBe("models/6.glb");
+    expect(viewer.getAttribute("src")).toBe("/models/6.glb");
   });
 
   it("configura controles, encuadre y carga diferida sin robar el scroll táctil", async () => {

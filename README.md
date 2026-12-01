@@ -210,6 +210,8 @@ Junto a los controles de shiny y grito aparece «Ver modelo 3D» / «Volver al a
 - **No se monta `MagicRings`**: evitar dos contextos WebGL2 simultáneos produjo `context lost` en Firefox. El botón de animación tampoco aplica al GLB y se oculta; el de shiny sí se propaga al visor.
 - `PokemonModel3D` importa `@google/model-viewer` de forma **diferida** en un `useEffect`: el JS del visor (~1,07 MB; 300 KB gzip) queda en un chunk aparte y no entra en el bundle inicial. Activa `camera-controls`, `touch-action="pan-y"`, `shadow-intensity`, `environment-image="neutral"` y `loading="lazy"`, con órbita limitada, texto alternativo localizable y **sin AR**. El arte 2D de la ficha sirve de póster mientras carga; no se usa `reveal="interaction"` porque el usuario ya pidió la vista 3D al pulsar el botón. Con `prefers-reduced-motion` se omite `auto-rotate`.
 
+Las rutas del manifiesto se resuelven con `import.meta.env.BASE_URL` (igual que los assets de `utils/artwork.ts`): una ruta relativa se resolvería contra `/pokemon/:id` y el navegador recibiría el HTML del SPA en vez del GLB. Los archivos usan `EXT_meshopt_compression`, así que se configura `meshoptDecoderLocation` con el decodificador local `public/models/meshopt_decoder.js` (MIT, meshoptimizer vía three.js) **antes** de crear el primer `<model-viewer>`; así no dependemos de un CDN.
+
 Mientras carga se muestra el skeleton «Cargando modelo 3D…»; si falla el GLB o la librería se muestra «No se pudo cargar el modelo 3D» sobre el arte 2D. Si el ID no está en el manifiesto, el componente muestra directamente el arte 2D y avisa a la ficha para volver al modo arte: nunca queda un visor roto.
 
 ### Atribución y límites
