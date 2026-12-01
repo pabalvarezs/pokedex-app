@@ -83,6 +83,10 @@ function normalizeMaterials(objFile) {
   writeFileSync(objFile, obj);
 
   let mtl = readFileSync(mtlTarget, "utf8");
+  // Koraidon declara `map_d` apuntando a la misma textura difusa aunque `d 1`.
+  // obj2gltf marca el material como BLEND por la sola presencia de `map_d`,
+  // sin importar `--checkTransparency`, así que descartamos ese slot redundante.
+  mtl = mtl.replace(/^map_d\s+.+$/gm, "");
   mtl = mtl.replace(/^(map_[A-Za-z0-9_]+)\s+(.+)$/gm, (line, slot, rawPath) => {
     const clean = rawPath.trim().replace(/^["']|["']$/g, "");
     const key = basenameKey(clean);
@@ -152,12 +156,14 @@ function convertEntry(entry) {
 
   const convert = (input, output) => {
     const rawGlb = path.join(workDir, `${path.basename(output)}.raw.glb`);
+    // Sin --checkTransparency: las texturas del juego usan alfa 254/255 solo en
+    // bordes antialiasing, y obj2gltf marcaba el cuerpo como BLEND (translúcido),
+    // ocultando ojos y lengua. El MTL declara d 1 / Tr 0, así que es opaco.
     run(npx, [
       "--yes",
       "obj2gltf",
       "-i", input,
       "-o", rawGlb,
-      "--checkTransparency",
       "--doubleSidedMaterial",
     ]);
     run(npx, [

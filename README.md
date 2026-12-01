@@ -200,6 +200,8 @@ cd backend
 npm run convert-models
 ```
 
+Los materiales se generan **opacos** (`alphaMode: OPAQUE`): el script no pasa `--checkTransparency` porque las texturas del juego usan alfa 254/255 solo en bordes de antialiasing, no como transparencia real. Con ese flag `obj2gltf` marcaba el cuerpo de Pikachu como `BLEND` y la lengua y los ojos quedaban invisibles, pese a que el MTL declara `d 1` / `Tr 0`. El script también descarta el slot `map_d`, que en Koraidon (#1007) apunta a la misma textura difusa y por sí solo fuerza `BLEND`.
+
 No hay consultas a fuentes externas en tiempo de ejecución: el frontend solo lee el manifiesto y los archivos locales.
 
 ### Uso en la ficha
