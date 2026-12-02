@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import PokemonModel3D from "../src/components/PokemonModel3D";
+import { getModelEntry, modelUrl } from "../src/data/models";
 
 /** jsdom no tiene WebGL: la importación diferida se sustituye por un módulo vacío. */
 vi.mock("@google/model-viewer", () => ({}));
@@ -15,11 +16,13 @@ afterEach(() => {
 });
 
 describe("PokemonModel3D: selección del archivo", () => {
-  it("carga el GLB normal de Pikachu y cambia al shiny cuando existe", async () => {
+  it("carga el GLB versionado de Pikachu y cambia al shiny cuando existe", async () => {
     const { rerender } = render(<PokemonModel3D id={25} name="Pikachu" />);
 
     const viewer = await findViewer();
-    expect(viewer.getAttribute("src")).toBe("/models/25.glb");
+    const entry = getModelEntry(25);
+    const expected = modelUrl(entry!.file);
+    expect(viewer.getAttribute("src")).toBe(expected);
     expect(viewer.getAttribute("alt")).toBe("Modelo 3D: Pikachu");
     // El custom element se registra en tiempo de ejecución: sin AR.
     expect(viewer.hasAttribute("ar")).toBe(false);
@@ -28,7 +31,7 @@ describe("PokemonModel3D: selección del archivo", () => {
     rerender(<PokemonModel3D id={25} name="Pikachu" shiny />);
 
     expect(document.querySelector("model-viewer")?.getAttribute("src")).toBe(
-      "/models/25-shiny.glb"
+      modelUrl(entry!.shinyFile!)
     );
   });
 
@@ -36,7 +39,8 @@ describe("PokemonModel3D: selección del archivo", () => {
     render(<PokemonModel3D id={6} name="Charizard" shiny />);
 
     const viewer = await findViewer();
-    expect(viewer.getAttribute("src")).toBe("/models/6.glb");
+    const entry = getModelEntry(6);
+    expect(viewer.getAttribute("src")).toBe(modelUrl(entry!.file));
   });
 
   it("configura controles, encuadre y carga diferida sin robar el scroll táctil", async () => {

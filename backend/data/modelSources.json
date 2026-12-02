@@ -7,36 +7,42 @@
       "id": 6,
       "slug": "charizard",
       "file": "Nintendo Switch - Pokemon Scarlet _ Violet - Pokemon (1st Generation) - #0006 Charizard.zip",
+      "batch": "pilot",
       "assetUrl": null
     },
     {
       "id": 25,
       "slug": "pikachu",
       "file": "Nintendo Switch - Pokemon Scarlet _ Violet - Pokemon (1st Generation) - #0025 Pikachu.zip",
+      "batch": "pilot",
       "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/341477/"
     },
     {
       "id": 133,
       "slug": "eevee",
       "file": "Nintendo Switch - Pokemon Scarlet _ Violet - Pokemon (1st Generation) - #0133 Eevee.zip",
+      "batch": "pilot",
       "assetUrl": null
     },
     {
       "id": 197,
       "slug": "umbreon",
       "file": "Nintendo Switch - Pokemon Scarlet _ Violet - Pokemon (2nd Generation) - #0197 Umbreon.zip",
+      "batch": "pilot",
       "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/341565/"
     },
     {
       "id": 1007,
       "slug": "koraidon",
       "file": "Nintendo Switch - Pokemon Scarlet _ Violet - Pokemon (9th Generation) - #1007 Koraidon.zip",
+      "batch": "pilot",
       "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/342306/"
     },
     {
       "id": 1008,
       "slug": "miraidon",
       "file": "Nintendo Switch - Pokemon Scarlet _ Violet - Pokemon (9th Generation) - #1008 Miraidon.zip",
+      "batch": "pilot",
       "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/348753/"
     }
   ]

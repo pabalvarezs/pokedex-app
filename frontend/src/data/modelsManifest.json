@@ -1,54 +1,79 @@
 {
-  "generatedAt": "2026-12-01T23:43:54.162Z",
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-01T23:59:26.727Z",
   "attribution": "Modelos: The Models Resource (Pokémon Scarlet / Violet), copyright Nintendo / Game Freak. Uso no comercial con atribución.",
   "entries": {
     "6": {
       "id": 6,
       "slug": "charizard",
-      "file": "models/6.glb",
+      "file": "models/6-charizard-e3966bc0.glb",
       "shinyFile": null,
       "bytes": 124448,
-      "assetUrl": null
+      "sha256": "e3966bc08ea2e892275a132072f7fdd425b385a25dc7e7499de6fa7056632153",
+      "sourceSha256": "4a20fd44e414ce15ddb495179fb78fac7698f1a3ea33850ec979e443f5e065a0",
+      "assetUrl": null,
+      "selectedObj": "pm0006_00_00.obj",
+      "mtlFound": true
     },
     "25": {
       "id": 25,
       "slug": "pikachu",
-      "file": "models/25.glb",
-      "shinyFile": "models/25-shiny.glb",
+      "file": "models/25-pikachu-83b019b0.glb",
+      "shinyFile": "models/25-pikachu-shiny-0eb19aba.glb",
       "bytes": 217712,
-      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/341477/"
+      "sha256": "83b019b00776c056ceb8ad2a54d16a2ed339b7839fba009fde6c0289530bee10",
+      "sourceSha256": "061f6b8a8dd212ffe3c3f00138e9cc91534644ddd9ebf2188cf4db7c2e8611e6",
+      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/341477/",
+      "selectedObj": "pm0025_00_00.obj",
+      "mtlFound": true
     },
     "133": {
       "id": 133,
       "slug": "eevee",
-      "file": "models/133.glb",
+      "file": "models/133-eevee-a34f97bd.glb",
       "shinyFile": null,
       "bytes": 89316,
-      "assetUrl": null
+      "sha256": "a34f97bd8fe4ca863bca84a2b051518889316c11915321dcbb6a7a12a277569a",
+      "sourceSha256": "2604afd88d08e994ea68fa21230dea7d8bcd1053cc66a883ac70f798235cfc2d",
+      "assetUrl": null,
+      "selectedObj": "pm0133_00_00.obj",
+      "mtlFound": true
     },
     "197": {
       "id": 197,
       "slug": "umbreon",
-      "file": "models/197.glb",
+      "file": "models/197-umbreon-a100fa6c.glb",
       "shinyFile": null,
       "bytes": 134856,
-      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/341565/"
+      "sha256": "a100fa6c6f0268cda144c2194f40356a9aa6b0ab5ac5c39b886b892e3c38f1c6",
+      "sourceSha256": "96014cb2f36a58e1db43c5246570af67d2ce63d7e1b5d4491f32efccdc97ed9d",
+      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/341565/",
+      "selectedObj": "pm0197_00_00.obj",
+      "mtlFound": true
     },
     "1007": {
       "id": 1007,
       "slug": "koraidon",
-      "file": "models/1007.glb",
+      "file": "models/1007-koraidon-d0350414.glb",
       "shinyFile": null,
       "bytes": 227916,
-      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/342306/"
+      "sha256": "d0350414508bc27cb6afa9875a87244d1c2f121f1263659bf599eea12d2b0f2c",
+      "sourceSha256": "f35e7bbe17e72f79739b57051d045399c4c67a40083bd92913318cfbbf8e6d5d",
+      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/342306/",
+      "selectedObj": "koridon.obj",
+      "mtlFound": true
     },
     "1008": {
       "id": 1008,
       "slug": "miraidon",
-      "file": "models/1008.glb",
+      "file": "models/1008-miraidon-b0a2f645.glb",
       "shinyFile": null,
       "bytes": 186476,
-      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/348753/"
+      "sha256": "b0a2f645610f9a498edaf6c61c4ef235f5230c215bc2b2f1cfe4db373661d1e2",
+      "sourceSha256": "9aa8197fd8437017806c379c4250f65a7be901d602d413e2fd5eb1a93692b587",
+      "assetUrl": "https://models.spriters-resource.com/nintendo_switch/pokemonscarletviolet/asset/348753/",
+      "selectedObj": "Miraidon.obj",
+      "mtlFound": true
     }
   }
 }
