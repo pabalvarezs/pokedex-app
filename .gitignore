@@ -10,3 +10,7 @@ build/
 prisma/migrations/
 .playwright-cli/
 docs
+
+# ZIP de origen de los modelos 3D (~100 MB, se descargan a mano) y temporales
+backend/models/source/*.zip
+backend/models/.tmp/

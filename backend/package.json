@@ -7,7 +7,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "seed": "tsx prisma/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "convert-models": "node scripts/convert-models.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.10.0",
